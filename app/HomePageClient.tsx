@@ -2912,7 +2912,7 @@ export default function Home() {
           {workspaceView === "compose" && !gradeResult && !trialPreview && draftReady && resultReady &&
             (!signedInEmail ? !trialUsed : !workspace.loading && !workspace.error && workspace.data.assignments.length === 0) ?
             <QuickStartGuide key={signedInEmail || "guest"} disabled={workspaceBusy || isResumingCheckout}
-              initiallyOpen={!rubricText.trim() && !assignmentText.trim() && !rubricFiles.length && !assignmentFiles.length && rubricMode !== "library"}
+              initiallyOpen={Boolean(signedInEmail) && !rubricText.trim() && !assignmentText.trim() && !rubricFiles.length && !assignmentFiles.length && rubricMode !== "library"}
               onSignup={signedInEmail ? undefined : () => maybeOpenLoginModal(t("New here? Verify your email to create a free account. No password or payment card is needed."), true)} /> : null}
 
           {!signedInEmail && workspaceView === "compose" ? <>

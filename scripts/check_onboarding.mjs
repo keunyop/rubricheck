@@ -49,8 +49,15 @@ async function account() {
   return { dialog, trigger };
 }
 try {
+  await page.setViewportSize({ width: 390, height: 844 });
   await home();
   const guide = page.locator("details").filter({ hasText: "Your first check, in three steps" });
+  assert.equal(await guide.getAttribute("open"), null);
+  const rubricOptions = page.getByRole("group", { name: "Rubric input method" });
+  const optionsBounds = await rubricOptions.boundingBox();
+  assert.ok(optionsBounds && optionsBounds.y >= 0 && optionsBounds.y + optionsBounds.height <= 844, "Guest rubric options fit in the first mobile screen");
+  await guide.locator("summary").focus();
+  await page.keyboard.press("Enter");
   assert.equal(await guide.getAttribute("open"), "");
   await guide.getByText(/A rubric is your instructor/).waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0);
@@ -69,7 +76,7 @@ try {
   await page.getByRole("textbox", { name: "Assignment", exact: true }).waitFor();
   assert.equal(await guide.getAttribute("open"), null);
   assert.equal(await page.getByRole("textbox", { name: "Assignment", exact: true }).inputValue(), "My first assignment draft.");
-  pass("First visit explains rubric, inputs and result; guide is keyboard-collapsible, responsive and stays closed for a restored draft");
+  pass("First visit shows the rubric options, keeps the guide keyboard-accessible, and restores drafts with the guide closed");
 
   await guide.locator("summary").click();
   await guide.getByRole("button", { name: "Create free account", exact: true }).click();
