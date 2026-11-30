@@ -507,7 +507,6 @@ export function PricingClient() {
                 )}
               </div>
             </div>
-            <p className="mt-2 text-left text-sm text-slate-600 md:text-[15px]"> {t("Choose Pro for full access, or one-time top-ups for Strict Mode and full evaluation feedback.")} </p>
           </div>
 
           <PlanComparison />

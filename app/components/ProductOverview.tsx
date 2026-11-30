@@ -50,7 +50,6 @@ export function ProductOverview({ home = false }: { home?: boolean }) {
         </div>
         <div className={styles.hero} id="product-panel" role="tabpanel" aria-labelledby={`product-tab-${mode}`} tabIndex={0}>
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>{t(mode === "assignment" ? "From first draft to final review" : "Learn at your own pace")}</p>
           <h1 id="product-title">{mode === "assignment" ? <>{t("Know what to improve.")} <span>{t("Before you submit.")}</span></> : t("Turn your study materials into quizzes")}</h1>
           <p className={styles.intro}>{t(mode === "assignment" ? "Upload your assignment and rubric. Get clear feedback for your next draft." : "Create multiple-choice and true/false questions from assignments, PDFs, slides and notes.")}</p>
           <div className={styles.actions}>
@@ -79,26 +78,26 @@ export function ProductOverview({ home = false }: { home?: boolean }) {
       </section>
 
       <section id="how-it-works" className={styles.section} aria-labelledby="steps-title">
-        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t("A simple review loop")}</p><h2 id="steps-title">{t("Your rubric. Your draft. Your next step.")}</h2></div><p>{t("For students reviewing their work and educators guiding a revision.")}</p></div>
+        <div className={styles.sectionHeading}><h2 id="steps-title">{t("Your rubric. Your draft. Your next step.")}</h2></div>
         <ol className={styles.steps}>{steps.map(([title, description], index) => <li key={title}><span className={styles.stepNumber}>0{index + 1}</span><h3>{t(title)}</h3><p>{t(description)}</p></li>)}</ol>
       </section>
 
       <section className={styles.workflow} aria-labelledby="workflow-title">
-        <div><p className={styles.eyebrow}>{t("Built for the next draft, too")}</p><h2 id="workflow-title">{t("Give your revisions a home.")}</h2><p>{t("Sign in to keep your work organized, return to previous feedback, and reuse the rubrics you already added.")}</p><Link href={href("/help")} className={styles.textLink}>{t("Explore the help center")} <span aria-hidden="true">→</span></Link></div>
+        <div><h2 id="workflow-title">{t("Give your revisions a home.")}</h2><p>{t("Sign in to keep your work organized, return to previous feedback, and reuse the rubrics you already added.")}</p><Link href={href("/help")} className={styles.textLink}>{t("Explore the help center")} <span aria-hidden="true">→</span></Link></div>
         <div className={styles.featureList}>
           {[["01", "Assignment history", "Return to saved evaluations from Recents without uploading the same work again."], ["02", "Projects & versions", "Keep related drafts in a project so each version has its own feedback."], ["03", "Reusable rubrics", "Open My rubrics to use a saved rubric for your next assignment."]].map(([number, title, description]) => <article key={title}><span aria-hidden="true">{number}</span><div><h3>{t(title)}</h3><p>{t(description)}</p></div></article>)}
         </div>
       </section>
 
       <section className={styles.trust} aria-labelledby="trust-title">
-        <div><p className={styles.eyebrow}>{t("Clear expectations")}</p><h2 id="trust-title">{t("Useful feedback. Informed decisions.")}</h2></div>
+        <h2 id="trust-title">{t("Useful feedback. Informed decisions.")}</h2>
         <div className={styles.trustGrid}>
           <article><h3>{t("You stay in control")}</h3><p>{t("Review suggestions against your rubric and follow your institution’s rules. Your instructor determines the official grade.")}</p><Link href={href("/legal/ai-disclaimer")}>{t("AI feedback limitations")} <span aria-hidden="true">↗</span></Link></article>
           <article><h3>{t("Understand your data")}</h3><p>{t("Read what is processed, how saved work is retained, and how to request deletion before uploading sensitive information.")}</p><Link href={href("/legal/data-retention")}>{t("Data Retention")} <span aria-hidden="true">↗</span></Link></article>
           <article><h3>{t("Start with what you need")}</h3><p>{t("Try a preview, then sign up for {count} free checks. Credits and Pro unlock more feedback; rewrite suggestions require Pro.", { count: FREE_TRIAL_LIMIT })}</p><Link href={href("/pricing")}>{t("Compare plans")} <span aria-hidden="true">↗</span></Link></article>
         </div>
       </section>
-      <section className={styles.cta} aria-labelledby="cta-title"><div><p className={styles.eyebrow}>{t("Make your next revision count")}</p><h2 id="cta-title">{t("Start with the draft you have.")}</h2><p>{t("Bring your own rubric or use general criteria to get started.")}</p></div><Link href={href("/workspace")} className={styles.primary}>{t("Check my draft for free")} <span aria-hidden="true">↗</span></Link></section>
+      <section className={styles.cta} aria-labelledby="cta-title"><div><h2 id="cta-title">{t("Start with the draft you have.")}</h2><p>{t("Bring your own rubric or use general criteria to get started.")}</p></div><Link href={href("/workspace")} className={styles.primary}>{t("Check my draft for free")} <span aria-hidden="true">↗</span></Link></section>
       {home ? <HomeResources /> : null}
     </div>
   </main>;

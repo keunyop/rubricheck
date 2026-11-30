@@ -25,6 +25,8 @@ export const onboarding: Record<string, readonly [string, string]> = {
   "Improvement priorities": ["개선 우선순위", "Keutamaan pembaikan"],
   "Included": ["포함", "Disertakan"],
   "Not included": ["미포함", "Tidak disertakan"],
-  "Detailed criterion feedback": ["평가 항목별 상세 피드백", "Maklum balas terperinci mengikut kriteria"],
+  "Criterion feedback": ["평가 항목별 피드백", "Maklum balas mengikut kriteria"],
+  "Brief feedback": ["짧은 피드백", "Maklum balas ringkas"],
+  "Detailed feedback": ["상세 피드백", "Maklum balas terperinci"],
   "Before signing up, you can try one summary preview of your own assignment. The Free column describes the checks available after sign-up.": ["가입 전에는 내 과제의 요약 미리보기 1회를 이용할 수 있습니다. 표의 무료 항목은 가입 후 제공되는 점검을 설명합니다.", "Sebelum mendaftar, anda boleh mencuba satu pratonton ringkasan tugasan sendiri. Lajur Percuma menerangkan semakan yang tersedia selepas pendaftaran."],
 };

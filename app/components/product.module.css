@@ -17,7 +17,6 @@
 .heroSection .primary:hover { background: var(--hero-hover); }
 .heroSection .textLink { margin-top: 8px; }
 .heroSection :is(button, a, [role="tabpanel"]):focus-visible { outline: 3px solid var(--hero-accent); outline-offset: 4px; }
-.eyebrow { color: var(--rc-secondary); font-size: 13px; font-weight: 500; line-height: 1.6; }
 .hero h1 { margin: 20px 0 24px; max-width: 560px; font-size: clamp(36px, 4.2vw, 52px); line-height: 1.12; font-weight: 500; letter-spacing: -.035em; text-wrap: balance; }
 .hero h1 span { color: var(--rc-secondary); }
 .intro { max-width: 490px; font-size: 17px; line-height: 1.75; color: var(--rc-secondary); }
@@ -52,13 +51,12 @@
 .section { margin: 48px 0; border-block: 1px solid var(--rc-border); padding: 40px 32px; scroll-margin-top: 24px; }
 .sectionHeading { display: flex; align-items: end; justify-content: space-between; gap: 28px; }
 .section h2, .workflow h2, .trust h2, .cta h2 { margin-top: 10px; font-size: clamp(25px, 2.5vw, 32px); font-weight: 600; letter-spacing: -1px; line-height: 1.25; text-wrap: balance; }
-.sectionHeading > p { max-width: 290px; font-size: 13px; line-height: 1.8; color: #64748b; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 36px; }
 .stepNumber { display: block; padding-bottom: 16px; border-bottom: 1px solid #dfe5ee; color: #4f46e5; font-size: 12px; font-weight: 600; }
 .steps h3, .featureList h3, .trustGrid h3 { margin-top: 16px; font-size: 16px; font-weight: 600; }
 .steps p, .featureList p, .trustGrid p { margin-top: 12px; font-size: 14px; color: var(--rc-secondary); line-height: 1.75; }
 .workflow { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; padding: 20px 36px 44px; border-bottom: 1px solid #e2e8f0; }
-.workflow > div > p:not(.eyebrow) { color: #64748b; font-size: 14px; line-height: 1.9; margin-top: 18px; max-width: 340px; }
+.workflow > div > p { color: #64748b; font-size: 14px; line-height: 1.9; margin-top: 18px; max-width: 340px; }
 .textLink { display: inline-flex; gap: 14px; padding: 12px 0; margin-top: 20px; color: #4338ca; font-size: 13px; font-weight: 600; }
 .featureList article { display: flex; gap: 20px; padding: 20px 0; border-bottom: 1px solid #dfe5ee; }
 .featureList article:first-child { padding-top: 0; }
@@ -70,7 +68,7 @@
 .trustGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 16px; }
 .trustGrid a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 12px; font-size: 12px; color: #4338ca; font-weight: 600; }
 .cta { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 32px 40px; border: 1px solid var(--rc-border); border-radius: 12px; background: var(--rc-subtle); }
-.cta p:not(.eyebrow) { margin-top: 12px; color: #58677c; font-size: 13px; line-height: 1.8; }
+.cta p { margin-top: 12px; color: #58677c; font-size: 13px; line-height: 1.8; }
 .cta .primary { flex-shrink: 0; }
 @media (max-width: 900px) { .heroSection { padding: 24px; } .hero { gap: 28px; } .hero h1 { font-size: 39px; } .workflow { gap: 36px; padding: 30px; } }
 @media (max-width: 700px) {

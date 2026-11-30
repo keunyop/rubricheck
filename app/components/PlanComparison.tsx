@@ -18,8 +18,8 @@ export function PlanComparison() {
           <tr><th scope="row">{t("Evaluations")}</th><td>{t("{count} free checks", { count: FREE_TRIAL_LIMIT })}</td><td>{t("Per purchased pack")}</td><td>{t("Unlimited evaluations")}</td></tr>
           <tr><th scope="row">{t("Estimated scores")}</th>{ACCOUNT_FEATURE_TIERS.map(tier => <td key={tier}>{t("Included")}</td>)}</tr>
           <tr><th scope="row">{t("Improvement priorities")}</th>{ACCOUNT_FEATURE_TIERS.map(tier => <td key={tier}>{getVisibleTopImprovementsCount(tier)}</td>)}</tr>
+          <tr><th scope="row">{t("Criterion feedback")}</th>{ACCOUNT_FEATURE_TIERS.map(tier => <td key={tier}>{t(canAccessDetailedFeedback(tier) ? "Detailed feedback" : "Brief feedback")}</td>)}</tr>
           {[
-            { label: "Detailed criterion feedback", included: canAccessDetailedFeedback },
             { label: "Strict Mode", included: canUseStrictMode },
             { label: "Rewrite suggestions", included: canAccessRewriteSuggestions },
           ].map(feature => <tr key={feature.label}><th scope="row">{t(feature.label)}</th>{ACCOUNT_FEATURE_TIERS.map(tier => <td key={tier} data-included={feature.included(tier)}>{t(feature.included(tier) ? "Included" : "Not included")}</td>)}</tr>)}

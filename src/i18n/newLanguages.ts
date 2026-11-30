@@ -3996,11 +3996,11 @@ export const newLanguages: Record<string, readonly [string, string, string, stri
     "Credits và Pro khác nhau như thế nào?",
     "Credits 和 Pro 有什么区别？"
   ],
-  "Top-ups are one-time purchases for evaluations with Strict Mode and full evaluation feedback. Pro includes an evaluation allowance and rewrite suggestions. See Pricing for current plans, limits, and purchase options.": [
-    "टॉप-अप, सख्त मोड और पूरे मूल्यांकन फ़ीडबैक वाले मूल्यांकनों के लिए एक बार की खरीदारी हैं। Pro में मूल्यांकनों की एक तय संख्या और दोबारा लिखने के सुझाव शामिल हैं। मौजूदा प्लान, सीमाएँ और खरीदारी के विकल्प देखने के लिए मूल्य निर्धारण पेज देखें।",
-    "ٹاپ اَپس، سخت موڈ اور مکمل تشخیصی فیڈبیک والے جائزوں کے لیے ایک بار کی خریداری ہیں۔ Pro میں جائزوں کی ایک مقررہ تعداد اور دوبارہ لکھنے کے لیے تجاویز شامل ہیں۔ موجودہ پلانز، حدود اور خریداری کے اختیارات کے لیے قیمتوں کا صفحہ دیکھیں۔",
-    "Gói nạp thêm là giao dịch mua một lần để thực hiện các lượt đánh giá có Chế độ nghiêm ngặt và đầy đủ phản hồi đánh giá. Pro bao gồm một hạn mức đánh giá và các gợi ý viết lại. Xem Giá để biết các gói, giới hạn và tùy chọn mua hiện tại.",
-    "充值包是一次性购买，可用于启用严格模式并获取完整评估反馈的评估。Pro 包含一定额度的评估和改写建议。请查看“价格”，了解当前套餐、限额和购买选项。"
+  "Free accounts get brief feedback on each criterion. One-time credits add detailed feedback and Strict Mode. Pro includes unlimited evaluations, detailed feedback, Strict Mode and rewrite suggestions.": [
+    "मुफ़्त खातों को हर मानदंड पर संक्षिप्त प्रतिक्रिया मिलती है। एक बार खरीदे गए क्रेडिट से विस्तृत प्रतिक्रिया और सख्त मोड मिलते हैं। Pro में असीमित मूल्यांकन, विस्तृत प्रतिक्रिया, सख्त मोड और दोबारा लिखने के सुझाव शामिल हैं।",
+    "مفت اکاؤنٹس کو ہر معیار پر مختصر رائے ملتی ہے۔ ایک بار خریدے گئے کریڈٹس سے تفصیلی رائے اور سخت موڈ دستیاب ہوتے ہیں۔ Pro میں لامحدود جائزے، تفصیلی رائے، سخت موڈ اور دوبارہ لکھنے کی تجاویز شامل ہیں۔",
+    "Tài khoản miễn phí nhận phản hồi ngắn cho từng tiêu chí. Tín dụng mua một lần mở khóa phản hồi chi tiết và Chế độ nghiêm ngặt. Pro bao gồm đánh giá không giới hạn, phản hồi chi tiết, Chế độ nghiêm ngặt và gợi ý viết lại.",
+    "免费账户可获得每项评分标准的简短反馈。一次性购买的点数可解锁详细反馈和严格模式。Pro 包含不限次数的评估、详细反馈、严格模式和改写建议。"
   ],
   "Where can I manage billing or request a refund?": [
     "मैं बिलिंग कहाँ प्रबंधित कर सकता/सकती हूँ या रिफ़ंड का अनुरोध कर सकता/सकती हूँ?",
@@ -4272,11 +4272,23 @@ export const newLanguages: Record<string, readonly [string, string, string, stri
     "Không bao gồm",
     "不包含"
   ],
-  "Detailed criterion feedback": [
-    "हर मानदंड पर विस्तृत प्रतिक्रिया",
-    "ہر معیار پر تفصیلی رائے",
-    "Phản hồi chi tiết cho từng tiêu chí",
-    "各项评分标准的详细反馈"
+  "Criterion feedback": [
+    "हर मानदंड पर प्रतिक्रिया",
+    "ہر معیار پر رائے",
+    "Phản hồi theo tiêu chí",
+    "各项评分标准的反馈"
+  ],
+  "Brief feedback": [
+    "संक्षिप्त प्रतिक्रिया",
+    "مختصر رائے",
+    "Phản hồi ngắn",
+    "简短反馈"
+  ],
+  "Detailed feedback": [
+    "विस्तृत प्रतिक्रिया",
+    "تفصیلی رائے",
+    "Phản hồi chi tiết",
+    "详细反馈"
   ],
   "Before signing up, you can try one summary preview of your own assignment. The Free column describes the checks available after sign-up.": [
     "साइन अप करने से पहले, आप अपने असाइनमेंट के सारांश का एक पूर्वावलोकन आज़मा सकते हैं। मुफ़्त कॉलम में साइन अप करने के बाद उपलब्ध जाँचों का विवरण है।",
