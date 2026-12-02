@@ -161,6 +161,8 @@ try {
   assert.equal(evaluations, 2);
   assert.equal(await page.getByText("Only signed-in users see this criterion.").count(), 0);
   assert.equal(await summary.getByText("Top Improvements", { exact: true }).count(), 0);
+  await summary.getByText("Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.", { exact: true }).waitFor();
+  await summary.getByText("3 free checks · No card required", { exact: true }).waitFor();
   await summary.getByRole("button", { name: "Sign up to see criterion feedback", exact: true }).waitFor();
   const lockedCriteria = summary.getByRole("region", { name: "Locked evaluation criteria", exact: true });
   const backdrop = lockedCriteria.locator("[inert]");
@@ -188,6 +190,7 @@ try {
   pass("signup overlay stays inside blurred criteria on tablet and narrow mobile screens");
   await summary.getByRole("button", { name: "Sign up to see criterion feedback", exact: true }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByText("Sign up to see brief feedback on each criterion. 3 free checks · No card required.", { exact: true }).waitFor();
   await dialog.getByLabel("Email", { exact: true }).fill("student@example.com");
   await dialog.getByRole("button", { name: /Send/ }).click();
   await dialog.getByPlaceholder("123456").fill("123456");

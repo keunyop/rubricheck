@@ -3437,7 +3437,7 @@ export default function Home() {
 
         {trialPreview && (!sampleSelected || signedInEmail) && workspaceView !== "project" ? (
           <GuestSummary result={trialPreview} signedIn={Boolean(signedInEmail)} busy={!resultReady}
-            onUnlock={() => signedInEmail ? setTrialRestoreAttempt(value => value + 1) : openLoginModal(t("Sign up to see feedback for each criterion. 3 free checks · No card required."))} />
+            onUnlock={() => signedInEmail ? setTrialRestoreAttempt(value => value + 1) : openLoginModal(t("Sign up to see brief feedback on each criterion. 3 free checks · No card required."))} />
         ) : null}
 
         {displayedResult && resultOwnerEmail === signedInEmail && workspaceView !== "project" ? (

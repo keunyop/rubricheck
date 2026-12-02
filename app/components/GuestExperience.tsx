@@ -192,7 +192,7 @@ export function GuestSummary({ result: original, signedIn, busy, onUnlock }: { r
               </svg>
             </span>
             <h4 className="mt-4 text-lg font-semibold text-slate-900">{t("Criteria feedback is locked")}</h4>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{t("Sign up to see feedback for each criterion in this evaluation. Your preview is saved for 24 hours.")}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{t("Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.")}</p>
             <p className="mt-3 text-sm font-semibold text-indigo-700">{t("3 free checks · No card required")}</p>
             <button type="button" disabled={busy} onClick={onUnlock} className={button + " mt-5 w-full border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-500"}>
               {busy ? t("Opening feedback...") : signedIn ? t("Open criterion feedback") : t("Sign up to see criterion feedback")}

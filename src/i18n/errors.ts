@@ -108,7 +108,7 @@ export const errors: Record<string, readonly [string, string]> = {
   "Upload another format (DOCX/TXT).": ["다른 형식(DOCX/TXT)으로 올려 주세요.", "Muat naik dalam format lain (DOCX/TXT)."],
   "Switch to Paste Text.": ["텍스트 입력으로 전환해 주세요.", "Tukar kepada input teks."],
   "If it's a scanned PDF, run OCR first.": ["스캔한 PDF라면 먼저 문자 인식(OCR)을 실행해 주세요.", "Jika PDF diimbas, jalankan pengecaman teks (OCR) terlebih dahulu."],
-  "Sign up to see feedback for each criterion. 3 free checks · No card required.": ["가입하면 항목별 피드백을 볼 수 있습니다. 3회 무료 채점 · 카드 등록 불필요.", "Daftar untuk melihat maklum balas setiap kriteria. 3 penilaian percuma · Kad tidak diperlukan."],
+  "Sign up to see brief feedback on each criterion. 3 free checks · No card required.": ["가입하면 각 항목에 대한 짧은 피드백을 볼 수 있습니다. 3회 무료 채점 · 카드 등록 불필요.", "Daftar untuk melihat maklum balas ringkas bagi setiap kriteria. 3 penilaian percuma · Kad tidak diperlukan."],
   "Close daily limit warning": ["이용 한도 안내 닫기", "Tutup amaran had harian"],
   "Close Strict Mode upgrade prompt": ["엄격 모드 업그레이드 안내 닫기", "Tutup notis naik taraf mod ketat"],
   "Could not download this file. Try again.": ["파일을 다운로드하지 못했습니다. 다시 시도해 주세요.", "Fail tidak dapat dimuat turun. Cuba lagi."],

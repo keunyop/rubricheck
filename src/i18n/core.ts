@@ -98,7 +98,7 @@ export const core: Record<string, readonly [string, string]> = {
   "Start with your rubric and assignment draft.": ["채점 기준표와 과제 초안을 준비하세요.", "Mulakan dengan rubrik dan draf tugasan anda."],
   "Your evaluation preview": ["내 과제 미리보기 결과", "Pratonton penilaian anda"], "Free preview": ["무료 미리보기", "Pratonton percuma"],
   "Locked evaluation criteria": ["잠긴 평가 항목", "Kriteria penilaian terkunci"], "Criteria feedback is locked": ["항목별 피드백을 확인하려면 가입하세요", "Maklum balas kriteria terkunci"],
-  "Sign up to see feedback for each criterion in this evaluation. Your preview is saved for 24 hours.": ["가입하면 이 결과의 항목별 피드백을 볼 수 있습니다. 미리보기 결과는 24시간 동안 보관됩니다.", "Daftar untuk melihat maklum balas bagi setiap kriteria. Pratonton anda disimpan selama 24 jam."],
+  "Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.": ["가입하면 이 평가의 각 항목에 대한 짧은 피드백을 볼 수 있습니다. 미리보기 결과는 24시간 동안 보관됩니다.", "Daftar untuk melihat maklum balas ringkas bagi setiap kriteria dalam penilaian ini. Pratonton anda disimpan selama 24 jam."],
   "3 free checks · No card required": ["3회 무료 채점 · 카드 등록 불필요", "3 penilaian percuma · Kad tidak diperlukan"],
   "Opening feedback...": ["피드백을 여는 중…", "Sedang membuka maklum balas…"],
   "Open criterion feedback": ["항목별 피드백 보기", "Buka maklum balas kriteria"],

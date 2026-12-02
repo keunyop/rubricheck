@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 134, "Sitemap includes 16 public pages in seven languages plus twenty-two English blog routes");
+  assert.equal(urls.length, 135, "Sitemap includes 16 public pages in seven languages plus twenty-three English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/rubric-self-assessment-example"), "Rubric self-assessment guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/paragraph-transition-examples"), "Paragraph transition guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/essay-conclusion-example"), "Essay conclusion guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/topic-sentence-examples"), "Topic sentence guide is in the sitemap");
@@ -248,6 +249,15 @@ try {
         assert.match(html, /During the final review/, "Reflection guide includes its worked example in server HTML");
         assert.match(html, /schedule a group evidence check 72 hours before submission/, "Reflection action plan is present in server HTML");
         assert.match(html, /<table\b/, "Reflection guide includes an accessible rubric checklist");
+      } else if (barePath === "/blog/rubric-self-assessment-example") {
+        const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
+        assert.equal(posting?.datePublished, "2026-12-02");
+        assert.equal(posting?.url, url.href);
+        assert.match(html, /id="self-assessment-example"/);
+        assert.match(html, /I partially meet the criterion in the recommendation paragraph/);
+        assert.match(html, /<figure\b/);
+        assert.match(html, /<figcaption\b/);
+        assert.match(html, /from=blog-rubric-self-assessment/);
       } else {
         assert.match(html, /<table\b/, "Guide includes a rendered worked example");
       }

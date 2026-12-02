@@ -1062,11 +1062,11 @@ export const newLanguages: Record<string, readonly [string, string, string, stri
     "Phản hồi về tiêu chí đã bị khóa",
     "评估标准反馈已锁定"
   ],
-  "Sign up to see feedback for each criterion in this evaluation. Your preview is saved for 24 hours.": [
-    "इस मूल्यांकन के हर मानदंड पर प्रतिक्रिया देखने के लिए साइन अप करें। आपका पूर्वावलोकन 24 घंटे तक सेव रहेगा।",
-    "اس جائزے کے ہر معیار پر فیڈبیک دیکھنے کے لیے سائن اپ کریں۔ آپ کا پیش نظارہ 24 گھنٹے تک محفوظ رہے گا۔",
-    "Đăng ký để xem phản hồi cho từng tiêu chí trong bài đánh giá này. Bản xem trước của bạn được lưu trong 24 giờ.",
-    "注册即可查看本次评估中每项标准的反馈。您的预览将保存 24 小时。"
+  "Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.": [
+    "इस मूल्यांकन के हर मानदंड पर संक्षिप्त प्रतिक्रिया देखने के लिए साइन अप करें। आपका पूर्वावलोकन 24 घंटे तक सेव रहेगा।",
+    "اس جائزے کے ہر معیار پر مختصر فیڈبیک دیکھنے کے لیے سائن اپ کریں۔ آپ کا پیش نظارہ 24 گھنٹے تک محفوظ رہے گا۔",
+    "Đăng ký để xem phản hồi ngắn cho từng tiêu chí trong bài đánh giá này. Bản xem trước của bạn được lưu trong 24 giờ.",
+    "注册即可查看本次评估中每项标准的简短反馈。您的预览将保存 24 小时。"
   ],
   "3 free checks · No card required": [
     "3 मुफ़्त जाँचें · कार्ड की ज़रूरत नहीं",
@@ -1878,11 +1878,11 @@ export const newLanguages: Record<string, readonly [string, string, string, stri
     "Nếu đây là PDF được quét, hãy chạy OCR trước.",
     "如果这是扫描版 PDF，请先运行 OCR。"
   ],
-  "Sign up to see feedback for each criterion. 3 free checks · No card required.": [
-    "हर मानदंड पर फ़ीडबैक देखने के लिए साइन अप करें। 3 मुफ़्त जाँचें · कार्ड की ज़रूरत नहीं।",
-    "ہر معیار پر فیڈبیک دیکھنے کے لیے سائن اپ کریں۔ 3 مفت جانچیں · کارڈ کی ضرورت نہیں۔",
-    "Đăng ký để xem phản hồi cho từng tiêu chí. 3 lượt kiểm tra miễn phí · Không cần thẻ.",
-    "注册即可查看每项标准的反馈。3 次免费检查 · 无需银行卡。"
+  "Sign up to see brief feedback on each criterion. 3 free checks · No card required.": [
+    "हर मानदंड पर संक्षिप्त फ़ीडबैक देखने के लिए साइन अप करें। 3 मुफ़्त जाँचें · कार्ड की ज़रूरत नहीं।",
+    "ہر معیار پر مختصر فیڈبیک دیکھنے کے لیے سائن اپ کریں۔ 3 مفت جانچیں · کارڈ کی ضرورت نہیں۔",
+    "Đăng ký để xem phản hồi ngắn cho từng tiêu chí. 3 lượt kiểm tra miễn phí · Không cần thẻ.",
+    "注册即可查看每项标准的简短反馈。3 次免费检查 · 无需银行卡。"
   ],
   "Close daily limit warning": [
     "दैनिक सीमा की चेतावनी बंद करें",
