@@ -25,6 +25,8 @@ await context.route("**/*", async route => {
   const path = url.pathname;
   let json = {}, status = 200;
   if (path === "/api/account/summary") json = { signedIn, email: signedIn ? "student@example.com" : null, plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
+  else if (path === "/api/billing/status" && request.method() === "GET") json = { status: "active" };
+  else if (path === "/api/credits/refund" && request.method() === "GET") json = { supported: true, refundableCredits: 2, refundableAmount: 499, currency: "usd" };
   else if (path === "/api/account/preferences") json = { preferences: null };
   else if (path === "/api/entitlement") json = { plan: "free", status: "needs_restore" };
   else if (path === "/api/comparison-images") json = { images: [] };
@@ -195,6 +197,31 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("group", { name: "Plan type" }).getByRole("button", { name: "Upgrade to Pro", exact: true }).click();
   await page.screenshot({ path: join(directory, "pricing-desktop.png"), fullPage: true });
+  await ready("/billing/manage");
+  for (const name of ["Manage or cancel subscription", "Refund unused top-ups"]) {
+    const opener = page.getByRole("button", { name, exact: true });
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    for (const key of ["Shift+Tab", "Tab", "Tab", "Tab"]) {
+      await page.keyboard.press(key);
+      assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)));
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.ok(await opener.evaluate(node => node === document.activeElement));
+  }
+  pass("Account confirmations keep keyboard focus inside and return it to the opener on Escape");
+
+  await ready("/help");
+  const search = page.getByRole("searchbox");
+  await search.fill("zzzzzzzzzz");
+  await page.getByRole("button", { name: "Clear search and filters" }).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await search.inputValue(), "");
+  assert.ok(await search.evaluate(node => node === document.activeElement));
+  pass("Clearing an empty help search returns focus to the search field");
   assert.deepEqual(errors, []);
   writeFileSync(join(directory, "results.json"), JSON.stringify({ checks, dimensions, browserErrors: errors }, null, 2));
   console.log("All UI browser checks passed.");

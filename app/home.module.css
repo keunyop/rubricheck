@@ -19,7 +19,7 @@
 .modes { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-bottom: 16px; padding: 4px; border-radius: 10px; background: #f1f5f9; }
 .mode { min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--rc-secondary); cursor: pointer; }
 .mode:hover { color: #334155; }
-.mode[aria-pressed="true"] { background: #fff; color: #0f172a; box-shadow: 0 1px 4px #0f172a14; }
+.mode[aria-pressed="true"] { background: #fff; color: var(--rc-accent); box-shadow: inset 0 -2px var(--rc-accent); }
 .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 192px; border: 1px dashed #b4bbc6; border-radius: 8px; background: var(--rc-subtle); padding: 24px 16px; text-align: center; }
 .dropzone[data-dragging="true"] { border-color: #6366f1; background: #eef2ff; outline: 2px solid #e0e7ff; }
 .dropzone svg { margin-bottom: 10px; width: 24px; height: 24px; color: #94a3b8; }
@@ -35,6 +35,7 @@
 .submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; flex: 1; border-radius: 10px; background: #4f46e5; padding: 12px 20px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s; }
 .submit:hover { background: #4338ca; }
 .submit:disabled { opacity: .6; cursor: wait; }
+.submit[aria-busy="true"] { background: var(--rc-accent-soft); color: var(--rc-accent); opacity: 1; }
 @media (min-width: 1280px) { .inputGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .page { padding: 16px 12px 96px; }
@@ -43,7 +44,10 @@
   .brand { font-size: 16px; gap: 7px; }
   .brand img { width: 26px; }
   .title { margin-top: 24px; font-size: 25px; }
-  .inputCard { padding: 16px; }
+  .inputCard { padding: 16px 0 0; border: 0; border-top: 1px solid var(--rc-border); border-radius: 0; }
+  .dropzone { min-height: 152px; padding: 16px 12px; }
+  .modes { display: flex; }
+  .mode { flex: 1 1 auto; }
   .inputGrid { gap: 16px; }
   .textarea { font-size: 16px; }
   .fileButton, .cameraButton { min-height: 44px; }

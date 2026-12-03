@@ -1458,7 +1458,7 @@ export default function Home() {
 
     setShouldFocusEvaluationHeading(false);
     evaluationHeadingRef.current.focus();
-    evaluationHeadingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    evaluationHeadingRef.current.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     window.getSelection()?.removeAllRanges();
   }, [gradeResult, shouldFocusEvaluationHeading]);
 
@@ -2460,7 +2460,7 @@ export default function Home() {
         evaluationAttemptRef.current = null;
         requestAnimationFrame(() => {
           const heading = document.getElementById("guest-evaluation-summary");
-          heading?.scrollIntoView({ behavior: "smooth", block: "center" }); heading?.focus({ preventScroll: true });
+          heading?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" }); heading?.focus({ preventScroll: true });
           if (heading) trackGrowth("evaluation_result_viewed", { attempt: growthAttempt });
         });
         return;
@@ -3178,7 +3178,8 @@ export default function Home() {
                 className={styles.submit}
                 aria-busy={isLoading}
               >
-                {!signedInEmail ? trialUsed ? t("Sign up for 3 free checks") : t("Get my free summary") : t("Grade my assignment")}
+                {isLoading && <span aria-hidden="true" className="size-4 shrink-0 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />}
+                {isLoading ? t(loadingMessage) : !signedInEmail ? trialUsed ? t("Sign up for 3 free checks") : t("Get my free summary") : t("Grade my assignment")}
               </button>
               {signedInEmail ? <button
                 type="button"
@@ -3189,12 +3190,7 @@ export default function Home() {
                 <span>{t("Strict Mode")}</span>
               </button> : null}
             </div>
-            {isLoading ? (
-              <div role="status" className="inline-flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-600 md:text-sm">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
-                <span className="leading-5">{t(loadingMessage)}</span>
-              </div>
-            ) : null}
+            <span role="status" className="sr-only">{isLoading ? t(loadingMessage) : ""}</span>
             </fieldset>
           </form>
         </section>
@@ -3514,6 +3510,7 @@ export default function Home() {
                             : t("Share")}
                     </button>
                   </div>
+                  <p dir="auto" lang={displayedResult.language} className="mt-4 text-start text-sm leading-6 text-slate-700 md:text-[15px]">{displayedResult.summary}</p>
                   {shareFeedback !== "idle" && shareFeedback !== "copied" ? (
                     <p
                       aria-live="polite"
@@ -3536,7 +3533,6 @@ export default function Home() {
                     {t(SCORE_COMPARISON_NOTICE)}
                   </p>
                 </div>
-                <p dir="auto" lang={displayedResult.language} className="mt-4 text-start text-sm leading-6 text-slate-700 md:text-[15px]">{displayedResult.summary}</p>
                 {displayedResult.access_tier === "free" && !sampleSelected && <PlanFitNote evaluationId={displayedResult.evaluation_id} />}
               </div>
 

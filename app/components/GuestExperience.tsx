@@ -48,16 +48,16 @@ export function GuestChoices({ sampleSelected, disabled, onSelect }: { sampleSel
 
 function SummaryCard({ score, summary }: { score: string; summary: string }) {
   const { t } = useLanguage();
-  return <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 md:p-5">
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 md:p-5">
-      <p className="text-sm font-medium text-slate-600">{t("Estimated Score Range")}</p>
-      <p className="mt-2 text-3xl font-medium tabular-nums tracking-tight text-slate-900 md:text-4xl">
-        {score} <span className="text-xl md:text-2xl">/ 100</span>
-      </p>
-      <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-500 md:text-sm">{t(SCORE_RANGE_NOTICE)}</p>
-      <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-500 md:text-sm">{t(SCORE_COMPARISON_NOTICE)}</p>
+  return <div className={styles.summary}>
+    <div className={styles.summaryScore}>
+      <p>{t("Estimated Score Range")}</p>
+      <strong dir="ltr">{score} <small>/ 100</small></strong>
     </div>
-    <p dir="auto" className="mt-4 text-start text-sm leading-6 text-slate-700 md:text-[15px]">{summary}</p>
+    <p dir="auto" className={styles.summaryFeedback}>{summary}</p>
+    <div className={styles.scoreNotes}>
+      <p>{t(SCORE_RANGE_NOTICE)}</p>
+      <p>{t(SCORE_COMPARISON_NOTICE)}</p>
+    </div>
   </div>;
 }
 

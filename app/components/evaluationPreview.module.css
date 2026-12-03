@@ -1,3 +1,19 @@
+.summary {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--rc-border);
+}
+.summaryScore { border-inline-start: 3px solid var(--rc-accent); padding-inline-start: 12px; }
+.summaryScore p { color: var(--rc-secondary); font-size: 13px; font-weight: 500; }
+.summaryScore strong { display: inline-block; margin-top: 4px; color: var(--rc-accent); font-size: clamp(32px, 4vw, 42px); line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+.summaryScore small { color: var(--rc-muted); font-size: 15px; font-weight: 400; }
+.summaryFeedback { min-width: 0; max-width: 68ch; overflow-wrap: anywhere; font-size: 16px; line-height: 1.65; text-align: start; }
+.scoreNotes { grid-column: 1 / -1; display: grid; gap: 4px; max-width: 80ch; font-size: 13px; line-height: 1.6; color: var(--rc-secondary); }
+@media (min-width: 900px) {
+  .summary { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 28px; }
+}
 ﻿.criteriaTable,
 .lockedCriteria {
   overflow: hidden;

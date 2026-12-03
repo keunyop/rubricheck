@@ -19,11 +19,11 @@ export async function SeoLandingPage({ page }: { page: SeoLandingPageContent }) 
   ];
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#eef2ff_55%,#ffffff_100%)] px-4 py-10 text-slate-900">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-slate-50 px-4 py-6 md:py-10 text-slate-900">
       <JsonLd data={buildWebPageSchema({ title: page.title, description: page.description, path: page.path, locale })} />
       <JsonLd data={buildBreadcrumbSchema(breadcrumbItems)} />
       <div className="mx-auto w-full max-w-5xl space-y-8">
-        <section className="rounded-3xl border border-white/70 bg-white/90 p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.45)] md:p-8">
+        <section className="rounded-2xl border border-slate-200 bg-white px-5 py-6 md:p-8">
           <nav aria-label={t("Breadcrumb")} className="text-sm text-slate-600">
             <ol className="flex flex-wrap items-center gap-2">
               <li><Link href={href("/")} className="underline underline-offset-4">{t("Home")}</Link></li>
@@ -36,10 +36,10 @@ export async function SeoLandingPage({ page }: { page: SeoLandingPageContent }) 
             <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">{page.h1}</h1>
             <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">{page.intro}</p>
           </div>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link href={href(page.ctaHref)} className="inline-flex items-center justify-center rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">{page.ctaLabel}</Link>
-            <Link href={href(`/workspace?start=general&from=${page.slug}#rubric-checker`)} className="inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">{t("Check without a rubric")}</Link>
-            <Link href={href(`/workspace?start=library&from=${page.slug}#rubric-checker`)} className="inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700">{t("Use a saved rubric")}</Link>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href={href(page.ctaHref)} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[var(--rc-accent)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--rc-accent-hover)] sm:w-auto">{page.ctaLabel}</Link>
+            <Link href={href(`/workspace?start=general&from=${page.slug}#rubric-checker`)} className="inline-flex min-h-11 items-center text-sm font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-4 hover:decoration-current">{t("Check without a rubric")}</Link>
+            <Link href={href(`/workspace?start=library&from=${page.slug}#rubric-checker`)} className="inline-flex min-h-11 items-center text-sm font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-4 hover:decoration-current">{t("Use a saved rubric")}</Link>
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-600">
             {t("Try a free preview, or sign up for {count} free checks.", { count: FREE_TRIAL_LIMIT })}
@@ -59,15 +59,15 @@ export async function SeoLandingPage({ page }: { page: SeoLandingPageContent }) 
           <h2 id="worked-example" className="text-2xl font-semibold">{page.example.title}</h2>
           <p className="mt-3 leading-7 text-slate-700">{page.example.description}</p>
           <div role="region" aria-label={page.example.title} tabIndex={0} className="mt-5 overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline-2 focus-visible:outline-indigo-600">
-            <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+            <table className="w-full min-w-[36rem] border-collapse text-start text-sm">
               <caption className="sr-only">{page.example.title}</caption>
               <thead className="bg-indigo-50">
-                <tr>{page.example.columns.map((column) => <th key={column} scope="col" className="p-4 font-semibold">{column}</th>)}</tr>
+                <tr>{page.example.columns.map((column) => <th key={column} scope="col" className="p-4 text-start font-semibold">{column}</th>)}</tr>
               </thead>
               <tbody>
                 {page.example.rows.map((row) => (
                   <tr key={row[0]} className="border-t border-slate-200 align-top">
-                    <th scope="row" className="p-4 font-medium">{row[0]}</th>
+                    <th scope="row" className="p-4 text-start font-medium">{row[0]}</th>
                     <td className="p-4 leading-6 text-slate-700">{row[1]}</td>
                     <td className="p-4 leading-6 text-slate-700">{row[2]}</td>
                   </tr>

@@ -3,6 +3,7 @@ import { useLanguage } from "../../components/LanguageProvider";
 
 
 import Link from "next/link";
+import { Modal } from "../../components/Modal";
 import { useEffect, useState } from "react";
 
 import { useAccountSummary } from "../../components/AccountSummaryProvider";
@@ -66,15 +67,20 @@ function formatDateFromEpoch(seconds: number | null, locale = "en"): string | nu
 }
 
 export function BillingManageClient() {
+  const account = useAccountSummary();
+  return <BillingManageView key={account.signedInEmail} account={account} />;
+}
+
+function BillingManageView({ account }: { account: ReturnType<typeof useAccountSummary> }) {
   const { t, href, siteLanguage } = useLanguage();
-  const { signedInEmail, accountPlan, remainingEvaluations, creditBalance, refreshAccountSummary } = useAccountSummary();
+  const { signedInEmail, accountPlan, remainingEvaluations, creditBalance, refreshAccountSummary } = account;
   const [billingPortalError, setBillingPortalError] = useState("");
   const [isOpeningBillingPortal, setIsOpeningBillingPortal] = useState(false);
   const [showBillingPortalConfirm, setShowBillingPortalConfirm] = useState(false);
   const [showCreditRefundConfirm, setShowCreditRefundConfirm] = useState(false);
   const [creditRefundError, setCreditRefundError] = useState("");
   const [creditRefundNotice, setCreditRefundNotice] = useState("");
-  const [isLoadingCreditRefundSummary, setIsLoadingCreditRefundSummary] = useState(false);
+  const [isLoadingCreditRefundSummary, setIsLoadingCreditRefundSummary] = useState(Boolean(signedInEmail));
   const [isRefundingCredits, setIsRefundingCredits] = useState(false);
   const [creditRefundSummary, setCreditRefundSummary] = useState<{
     supported: boolean;
@@ -97,18 +103,11 @@ export function BillingManageClient() {
   const billingStatusDateLabel = formatDateFromEpoch(billingStatusPeriodEnd, siteLanguage);
 
   useEffect(() => {
-    if (!signedInEmail) {
-      setBillingStatus("none");
-      setBillingStatusPeriodEnd(null);
-      setBillingStatusError("");
-      return;
-    }
+    if (!signedInEmail) return;
 
     let cancelled = false;
 
     async function loadBillingStatus() {
-      setBillingStatusError("");
-
       try {
         const response = await fetch("/api/billing/status", {
           method: "GET",
@@ -146,24 +145,11 @@ export function BillingManageClient() {
   }, [signedInEmail]);
 
   useEffect(() => {
-    if (!signedInEmail) {
-      setCreditRefundSummary({
-        supported: false,
-        refundableCredits: 0,
-        refundableAmount: 0,
-        currency: null,
-      });
-      setCreditRefundError("");
-      setCreditRefundNotice("");
-      return;
-    }
+    if (!signedInEmail) return;
 
     let cancelled = false;
 
     async function loadCreditRefundSummary() {
-      setIsLoadingCreditRefundSummary(true);
-      setCreditRefundError("");
-
       try {
         const response = await fetch("/api/credits/refund", {
           method: "GET",
@@ -446,76 +432,50 @@ export function BillingManageClient() {
         )}
 
         {showBillingPortalConfirm ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button
-              type="button"
-              aria-label={t("Close subscription confirmation")}
-              onClick={() => setShowBillingPortalConfirm(false)}
-              className="absolute inset-0 bg-slate-950/45"
-            />
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="billing-portal-confirm-title"
-              className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-            >
-              <h2 id="billing-portal-confirm-title" className="text-lg font-semibold text-slate-900"> {t("Open Stripe billing?")} </h2>
-              <p className="mt-2 text-sm text-slate-600"> {t("You will be redirected to Stripe to manage or cancel your subscription. Continue?")} </p>
-              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowBillingPortalConfirm(false)}
-                  disabled={isOpeningBillingPortal}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                > {t("Cancel")} </button>
-                <button
-                  type="button"
-                  onClick={() => void handleOpenBillingPortal()}
-                  disabled={isOpeningBillingPortal}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isOpeningBillingPortal ? t("Opening billing...") : t("Continue")}
-                </button>
-              </div>
-            </section>
-          </div>
+          <Modal titleId="billing-portal-confirm-title" closeLabel={t("Close subscription confirmation")} onClose={() => setShowBillingPortalConfirm(false)}>
+            <h2 id="billing-portal-confirm-title" className="text-lg font-semibold text-slate-900"> {t("Open Stripe billing?")} </h2>
+            <p className="mt-2 text-sm text-slate-600"> {t("You will be redirected to Stripe to manage or cancel your subscription. Continue?")} </p>
+            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowBillingPortalConfirm(false)}
+                disabled={isOpeningBillingPortal}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              > {t("Cancel")} </button>
+              <button
+                type="button"
+                onClick={() => void handleOpenBillingPortal()}
+                disabled={isOpeningBillingPortal}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isOpeningBillingPortal ? t("Opening billing...") : t("Continue")}
+              </button>
+            </div>
+          </Modal>
         ) : null}
         {showCreditRefundConfirm ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button
-              type="button"
-              aria-label={t("Close top-up refund confirmation")}
-              onClick={() => setShowCreditRefundConfirm(false)}
-              className="absolute inset-0 bg-slate-950/45"
-            />
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="credit-refund-confirm-title"
-              className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-            >
-              <h2 id="credit-refund-confirm-title" className="text-lg font-semibold text-slate-900"> {t("Refund unused top-ups?")} </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                {t("This will refund {count} unused purchased credits for {amount}. Continue?", { count: creditRefundSummary.refundableCredits, amount: formatCurrencyAmount(creditRefundSummary.refundableAmount, creditRefundSummary.currency, siteLanguage) })}
-              </p>
-              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowCreditRefundConfirm(false)}
-                  disabled={isRefundingCredits}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                > {t("Cancel")} </button>
-                <button
-                  type="button"
-                  onClick={() => void handleRefundTopUps()}
-                  disabled={isRefundingCredits}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isRefundingCredits ? t("Refunding...") : t("Continue")}
-                </button>
-              </div>
-            </section>
-          </div>
+          <Modal titleId="credit-refund-confirm-title" closeLabel={t("Close top-up refund confirmation")} onClose={() => setShowCreditRefundConfirm(false)}>
+            <h2 id="credit-refund-confirm-title" className="text-lg font-semibold text-slate-900"> {t("Refund unused top-ups?")} </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              {t("This will refund {count} unused purchased credits for {amount}. Continue?", { count: creditRefundSummary.refundableCredits, amount: formatCurrencyAmount(creditRefundSummary.refundableAmount, creditRefundSummary.currency, siteLanguage) })}
+            </p>
+            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCreditRefundConfirm(false)}
+                disabled={isRefundingCredits}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              > {t("Cancel")} </button>
+              <button
+                type="button"
+                onClick={() => void handleRefundTopUps()}
+                disabled={isRefundingCredits}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isRefundingCredits ? t("Refunding...") : t("Continue")}
+              </button>
+            </div>
+          </Modal>
         ) : null}
       </section>
     </main>
