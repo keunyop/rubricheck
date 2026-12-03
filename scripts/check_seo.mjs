@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 135, "Sitemap includes 16 public pages in seven languages plus twenty-three English blog routes");
+  assert.equal(urls.length, 136, "Sitemap includes 16 public pages in seven languages plus twenty-four English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/annotated-bibliography-example"), "Annotated bibliography guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/rubric-self-assessment-example"), "Rubric self-assessment guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/paragraph-transition-examples"), "Paragraph transition guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/essay-conclusion-example"), "Essay conclusion guide is in the sitemap");
@@ -127,7 +128,16 @@ try {
       breadcrumb.itemListElement.forEach((item, index) => assert.equal(item.position, index + 1));
       assert.equal(breadcrumb.itemListElement[0].item, publicOrigin + homePath);
       assert.equal(breadcrumb.itemListElement.at(-1).item, url.href);
-      if (barePath === "/blog/integrating-a-quotation-example") {
+      if (barePath === "/blog/annotated-bibliography-example") {
+        const posting = schemas.find(item => item["@type"] === "BlogPosting");
+        assert.equal(posting?.datePublished, "2026-12-03");
+        assert.equal(posting?.dateModified, "2026-12-03");
+        assert.equal(posting?.url, url.href);
+        assert.match(html, /id="annotation-example"/);
+        assert.match(html, /<figure/);
+        assert.match(html, /<figcaption/);
+        assert.match(html, /from=blog-annotated-bibliography/);
+      } else if (barePath === "/blog/integrating-a-quotation-example") {
         const posting = schemas.find(item => item["@type"] === "BlogPosting");
         assert.equal(posting?.datePublished, "2026-11-27");
         assert.equal(posting?.dateModified, "2026-11-27");
@@ -266,6 +276,7 @@ try {
     assert.doesNotMatch(visible, /SEO entry points|search intent|close to conversion|transactional page|keyword cluster|SEO themes/);
   }
 
+  assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/annotated-bibliography-example"), "Blog index links to the annotated bibliography guide");
   const home = pages.get("/");
   assert.match(home, /id="sample-feedback"/);
   assert.doesNotMatch(home, /id="rubric-checker"/);
@@ -340,6 +351,9 @@ try {
   const missing = await get("/__seo_page_that_does_not_exist__");
   assert.equal(missing.status, 404, "Unknown URLs return a real 404");
   for (const path of ["/ko/unknown-page", "/ms/api/grade", "/fr"]) assert.equal((await get(path)).status, 404);
+  for (const locale of ["ko", "ms", "hi", "ur", "vi", "zh"]) {
+    assert.equal((await get("/" + locale + "/blog/annotated-bibliography-example")).status, 404, "Do not publish a missing translated article");
+  }
   assert.equal((await get("/en/pricing")).status, 308, "English alias redirects to its canonical URL");
 
   console.log("SEO checks passed for " + urls.length + " public pages: rendered content, unique metadata, canonical URLs, internal links, structured data, sitemap, robots, noindex, redirects, 404, and 1200x630 OG image.");

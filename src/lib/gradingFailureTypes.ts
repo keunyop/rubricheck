@@ -30,3 +30,47 @@ export type GradingFailureDetail = GradingFailureSummary & {
   captureNote: string | null;
 };
 export type GradingFailurePage = { items: GradingFailureSummary[]; nextOffset: number | null };
+
+// This vocabulary is deliberately closed: review metadata must never become a
+// second place to retain student text, account identifiers or error messages.
+export const FAILURE_METADATA_CODES = ["OPENAI_TIMEOUT", "RUBRIC_STRUCTURE_FAILED", "RUBRIC_TOTAL_MISMATCH", "RUBRIC_MODEL_UNAVAILABLE", "EVALUATION_FAILED", "FILE_PARSE_FAILED", "OCR_UNAVAILABLE", "UNSUPPORTED_FILE_TYPE", "TEXT_EXTRACTION_FAILED"] as const;
+export const FAILURE_REVIEW_DECISIONS = ["recovered", "closed_without_recovery"] as const;
+export const FAILURE_REVIEW_REASONS = ["technical_failure", "expected_validation", "duplicate", "unresolved"] as const;
+export const FAILURE_REVIEW_EVIDENCE = ["metadata_only", "synthetic_regression", "same_flow_verified", "source_verified", "duplicate_verified"] as const;
+export const FAILURE_REVIEW_OBSERVATIONS = ["server_failure_time_match", "rubric_structure_time_match", "rubric_total_mismatch_time_match"] as const;
+export type FailureReviewInput = {
+  decision: typeof FAILURE_REVIEW_DECISIONS[number];
+  reason: typeof FAILURE_REVIEW_REASONS[number];
+  evidence: typeof FAILURE_REVIEW_EVIDENCE[number];
+  observation?: typeof FAILURE_REVIEW_OBSERVATIONS[number];
+};
+export function validFailureReview(input: FailureReviewInput): boolean {
+  if (!FAILURE_REVIEW_DECISIONS.includes(input.decision) || !FAILURE_REVIEW_REASONS.includes(input.reason) || !FAILURE_REVIEW_EVIDENCE.includes(input.evidence)) return false;
+  if (input.observation !== undefined && !FAILURE_REVIEW_OBSERVATIONS.includes(input.observation)) return false;
+  if (input.decision === "recovered" && input.evidence !== "same_flow_verified") return false;
+  if (input.decision === "closed_without_recovery" && input.evidence === "same_flow_verified") return false;
+  if (input.reason === "expected_validation" && !["source_verified", "same_flow_verified"].includes(input.evidence)) return false;
+  if (input.reason === "duplicate" && input.evidence !== "duplicate_verified") return false;
+  return true;
+}
+export type FailureReview = FailureReviewInput & {
+  id: string;
+  createdAt: number;
+  stage: GradingFailureStage | "unknown";
+  code: typeof FAILURE_METADATA_CODES[number] | "UNKNOWN";
+};
+export type GradingFailureMetadata = {
+  id: string;
+  createdAt: number | null;
+  expiresAt: number | null;
+  stage: GradingFailureStage | "unknown";
+  code: typeof FAILURE_METADATA_CODES[number] | "UNKNOWN";
+  mode: "standard" | "strict" | "unknown";
+  captureStatus: "complete" | "metadata_only" | "unknown";
+  metadataAvailable: boolean;
+  legacyMetadata: boolean;
+  originalsRetained: boolean;
+  review: FailureReview | null;
+  reviewCount: number;
+};
+export type GradingFailureMetadataPage = { items: GradingFailureMetadata[]; nextOffset: number | null };

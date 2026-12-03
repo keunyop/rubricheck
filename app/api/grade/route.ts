@@ -566,6 +566,11 @@ async function runGrade(request: Request) {
       if (error instanceof Error && error.message === "RUBRIC_MODEL_UNAVAILABLE") {
         return errorResponse(context, 503, "RUBRIC_MODEL_UNAVAILABLE", "The AI rubric reader is temporarily unavailable. Please try again shortly.", undefined, usageHeaders);
       }
+      if (diagnosticCode === "RUBRIC_TOTAL_MISMATCH") {
+        return errorResponse(context, 503, "RUBRIC_STRUCTURE_FAILED",
+          "We could not reconcile the extracted criterion points with the rubric total. Paste the complete rubric table or upload a clearer copy.",
+          { field: "rubric", reason: "model_total_mismatch" }, usageHeaders);
+      }
       console.error("RUBRIC_STRUCTURE_FAILED", { requestId: context.requestId, error });
       return errorResponse(context, 503, "RUBRIC_STRUCTURE_FAILED", "We could not finish reading the rubric. Please retry, or provide a clearer copy of the same rubric.", undefined, usageHeaders);
     }
@@ -648,14 +653,13 @@ async function runGrade(request: Request) {
       return errorResponse(context, 500, "EVALUATION_FAILED", "We hit an unexpected error while grading. Please retry.", undefined, usageHeaders);
     }
   } catch (error) {
-    // Protected Office files and unreadable thumbnails are valid user inputs
-    // that need actionable upload guidance, not unexpected-failure retention.
-    diagnosticCode = error instanceof Error &&
-      (error.message.startsWith("PROTECTED_FILE:") || error.message.startsWith("IMAGE_TOO_SMALL:") || error.message.startsWith("EXTERNAL_DOCX_IMAGE:"))
+    const inputCode = error instanceof Error ? error.message.split(":", 1)[0] : "";
+    const expectedInputError = ["UNSUPPORTED_FILE_TYPE", "PROTECTED_FILE", "IMAGE_TOO_SMALL", "EXTERNAL_DOCX_IMAGE", "MISSING_INPUT", "MULTI_FILE_IMAGES_ONLY"].includes(inputCode);
+    diagnosticCode = expectedInputError
       ? undefined
       : gradingFailureCode(error, error instanceof FileParseValidationError ? "FILE_PARSE_FAILED" : "INTERNAL_SERVER_ERROR");
     await releaseReservation();
-    if (!(error instanceof Error && error.message.startsWith("EXTERNAL_DOCX_IMAGE:"))) {
+    if (!expectedInputError) {
       console.error("GRADE_REQUEST_FAILED", { requestId: context.requestId, stage, billingSource: usage?.billingSource, error });
     }
     if (error instanceof Error && error.message === "UPSTASH_REDIS_CONFIG_MISSING") {

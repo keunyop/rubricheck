@@ -91,7 +91,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   if (sourceAudit.kind === "incomplete" || sourceAudit.kind === "points_conflict") {
     throw new Error(sourceAudit.kind === "incomplete" ? "RUBRIC_INCOMPLETE" : "RUBRIC_POINTS_CONFLICT");
   }
-  if (sourceAudit.layout === "weightage") {
+  if (sourceAudit.layout === "weightage" || sourceAudit.layout === "points_table") {
     return RubricSchema.parse(sourceAudit.rubric);
   }
   const cacheRedis = options.cacheRedisOverride === undefined ? getOptionalCacheRedisClient() : options.cacheRedisOverride;
@@ -234,6 +234,9 @@ export async function structureRubric(rubricText: string, options: StructureRubr
       continue;
     }
     console.error("RUBRIC_SCHEMA_VALIDATION_FAILED", { requestId, issues });
+    if (issues.length === 1 && issues[0].code === "custom" && issues[0].path === "total_score") {
+      throw new Error("RUBRIC_TOTAL_MISMATCH");
+    }
     throw new Error("RUBRIC_STRUCTURE_FAILED");
   }
   if (!rubric) throw new Error("RUBRIC_STRUCTURE_FAILED");

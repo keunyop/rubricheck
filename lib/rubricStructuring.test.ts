@@ -275,7 +275,7 @@ test("persistent total mismatch fails without changing weights, replacing totals
     cacheIdentity: { userIdType: "emailhash", userIdValue: "persistent-test" },
     cacheRedisOverride: redis,
     modelCaller: async () => { calls++; return invalid; },
-  }), /RUBRIC_STRUCTURE_FAILED/);
+  }), /RUBRIC_TOTAL_MISMATCH/);
   assert.equal(calls, 2);
   assert.equal(redis.setCalls.length, 0);
   assert.equal(invalid.total_score, 100);

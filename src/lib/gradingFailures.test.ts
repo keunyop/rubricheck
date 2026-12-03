@@ -6,13 +6,74 @@ const hashes = new Map<string, Map<string, string>>();
 const sorted = new Map<string, Map<string, number>>();
 const expires = new Map<string, number>();
 const counts = new Map<string, number>();
+const lists = new Map<string, string[]>();
+const reads: Array<{ key: string; field: string }> = [];
 let failChunks = false;
+let countsAsObject = false;
+const scriptCalls: Array<{ script: string; keys: string[]; args: Array<string | number> }> = [];
 function purge(key: string) {
-  if ((expires.get(key) ?? Infinity) <= Date.now()) { hashes.delete(key); sorted.delete(key); counts.delete(key); expires.delete(key); }
+  if ((expires.get(key) ?? Infinity) <= Date.now()) { hashes.delete(key); sorted.delete(key); counts.delete(key); lists.delete(key); expires.delete(key); }
 }
 class MemoryRedis {
   async eval(script: string, keys: string[], args: Array<string | number>) {
+    scriptCalls.push({ script, keys, args });
     keys.forEach(purge);
+    const append = (record: string, review: string, proposed: string) => {
+      purge(record); purge(review);
+      const current = lists.get(review)?.at(-1);
+      if (current) {
+        const previous = JSON.parse(current), next = JSON.parse(proposed);
+        return [["decision", "reason", "evidence", "observation"].every(key => previous[key] === next[key]) ? 2 : 0, current] as const;
+      }
+      const ttl = (expires.get(record) ?? 0) - Date.now();
+      if (ttl <= 0 || !hashes.get(record)?.has("manifest")) return [-1, ""] as const;
+      lists.set(review, [proposed]); expires.set(review, Date.now() + ttl);
+      return [1, proposed] as const;
+    };
+    if (script.includes("failure:review-by-timestamp")) {
+      assert.match(script, /return \{result\[1\], 1\}/);
+      assert.doesNotMatch(script, /'HGET', [^\n]+, 'manifest'/);
+      const ids = [...(sorted.get(keys[0])?.entries() ?? [])].filter(([, score]) => score === Number(args[0])).slice(0, 2).map(([id]) => id);
+      if (!ids.length) return [-1, 0];
+      if (ids.length !== 1) return [-3, 2];
+      const prefix = keys[0].slice(0, -":index".length), id = ids[0];
+      const record = prefix + ":record:" + id, review = prefix + ":review:" + id;
+      purge(record); purge(review);
+      if ((expires.get(record) ?? 0) <= Date.now() || !hashes.get(record)?.has("manifest")) return [-1, 0];
+      const metadata = JSON.parse(hashes.get(record)?.get("admin_metadata") ?? "{}");
+      const proposed = { ...JSON.parse(String(args[1])), id, stage: ["file_parsing", "rubric_structuring", "ai_evaluation", "finalization", "trial_result_storage"].includes(metadata.stage) ? metadata.stage : "unknown", code: ["RUBRIC_TOTAL_MISMATCH", "RUBRIC_STRUCTURE_FAILED"].includes(metadata.code) ? metadata.code : "UNKNOWN" };
+      const result = append(record, review, JSON.stringify(proposed));
+      return [result[0], 1];
+    }
+    if (script.includes("failure:review-counts")) {
+      assert.doesNotMatch(script, /ZREM|EXPIRE|HSET|RPUSH|\bDEL\b/i);
+      assert.doesNotMatch(script, /'HGET', [^\n]+, 'manifest'/);
+      const ids = [...(sorted.get(keys[0])?.entries() ?? [])].filter(([, score]) => score <= Number(args[0]) && score >= Number(args[1]))
+        .sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0])).slice(Number(args[2]), Number(args[2]) + Number(args[3]) + 1).map(([id]) => id);
+      const prefix = keys[0].slice(0, -":index".length), n = Math.min(ids.length, Number(args[3]));
+      const counts = { scanned: n, active: 0, open: 0, closed: 0, recovered: 0, closedWithoutRecovery: 0, unavailable: 0, nextOffset: ids.length > n ? Number(args[2]) + n : -1 };
+      for (const id of ids.slice(0, n)) {
+        const record = prefix + ":record:" + id, review = prefix + ":review:" + id;
+        purge(record); purge(review);
+        if ((expires.get(record) ?? 0) <= Date.now() || !hashes.get(record)?.has("manifest")) { counts.unavailable++; continue; }
+        counts.active++;
+        const current = lists.get(review)?.at(-1);
+        if (!current) { counts.open++; continue; }
+        const decision = JSON.parse(current).decision;
+        if (decision === "recovered") { counts.closed++; counts.recovered++; }
+        else if (decision === "closed_without_recovery") { counts.closed++; counts.closedWithoutRecovery++; }
+        else counts.unavailable++;
+      }
+      return countsAsObject ? counts : JSON.stringify(counts);
+    }
+    if (script.includes("failure:metadata-page")) {
+      assert.doesNotMatch(script, /ZREM|EXPIRE|HSET|DEL/i);
+      return [...(sorted.get(keys[0])?.entries() ?? [])].filter(([, score]) => score >= Number(args[0]))
+        .sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0])).slice(Number(args[1]), Number(args[1]) + Number(args[2])).map(([id]) => id);
+    }
+    if (script.includes("failure:review-append")) {
+      return append(keys[0], keys[1], String(args[0]));
+    }
     if (script.includes("failure:limit")) {
       const count = (counts.get(keys[0]) ?? 0) + 1; counts.set(keys[0], count);
       if (count === 1) expires.set(keys[0], Date.now() + 3600000);
@@ -31,6 +92,7 @@ class MemoryRedis {
     if (script.includes("failure:commit")) {
       if (!hashes.has(keys[0])) return 0;
       hashes.get(keys[0])!.set("manifest", String(args[0])); hashes.get(keys[0])!.delete("pending");
+      if (args[5]) hashes.get(keys[0])!.set("admin_metadata", String(args[5]));
       for (const key of keys.slice(1)) {
         await this.zremrangebyscore(key, "-inf", Number(args[4]));
         if (!sorted.has(key)) sorted.set(key, new Map());
@@ -44,7 +106,8 @@ class MemoryRedis {
     }
     throw new Error("Unknown script");
   }
-  async hget(key: string, field: string) { purge(key); return hashes.get(key)?.get(field) ?? null; }
+  async hget(key: string, field: string) { reads.push({ key, field }); purge(key); return hashes.get(key)?.get(field) ?? null; }
+  async lrange(key: string, start: number, end: number) { purge(key); return (lists.get(key) ?? []).slice(start, end === -1 ? undefined : end + 1); }
   async zrange(key: string, start: number, end: number, options?: { rev: boolean }) {
     purge(key);
     const rows = [...(sorted.get(key)?.entries() ?? [])].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
@@ -57,7 +120,7 @@ class MemoryRedis {
   async del(key: string) { hashes.delete(key); sorted.delete(key); expires.delete(key); return 1; }
 }
 mock.module("@upstash/redis", { namedExports: { Redis: MemoryRedis } });
-const { saveGradingFailure, listGradingFailures, getGradingFailure, deleteGradingFailure, deleteGradingFailuresForAccount } = await import("./gradingFailures.ts");
+const { saveGradingFailure, listGradingFailures, getGradingFailure, getGradingFailureMetadata, getGradingFailureReview, listGradingFailureMetadata, recordGradingFailureReview, recordGradingFailureReviewByTimestamp, getGradingFailureReviewCounts, deleteGradingFailure, deleteGradingFailuresForAccount } = await import("./gradingFailures.ts");
 
 test("failure archives protect exact originals, expire, paginate and support early deletion", async t => {
   const previousEnv = { ...process.env };
@@ -140,6 +203,147 @@ test("failure archives protect exact originals, expire, paginate and support ear
       clock.mock.restore();
     });
   } finally {
+    for (const key of Object.keys(process.env)) if (!(key in previousEnv)) delete process.env[key];
+    Object.assign(process.env, previousEnv);
+  }
+});
+
+test("privacy-safe metadata and immutable reviews never read originals or extend their retention", async t => {
+  const previousEnv = { ...process.env };
+  process.env.ENTITLEMENT_SESSION_SECRET = "synthetic-encryption-key";
+  process.env.UPSTASH_REDIS_REST_URL = "https://redis.invalid";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "test-only";
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const secret = "private-student-text@example.com";
+  const input: GradingFailureInput = {
+    requestId: secret, stage: "rubric_structuring", code: "RUBRIC_TOTAL_MISMATCH", accountEmail: secret,
+    clientIp: "192.0.2.9", mode: "standard", language: secret,
+    inputs: { rubricSource: "provided", rubricId: null, rubricText: secret, assignmentText: secret, assignmentInstructions: secret, extractedRubricText: secret, extractedAssignmentText: secret },
+    files: [{ field: "assignment", file: new File([secret], secret, { type: "text/plain" }) }],
+  };
+  try {
+    const id = (await saveGradingFailure(input))!;
+    const key = [...hashes.keys()].find(key => key.endsWith(":record:" + id))!;
+    const originalExpiry = expires.get(key)!;
+    const originalCiphertext = hashes.get(key)!.get("c:0");
+    reads.length = 0;
+    const metadata = (await getGradingFailureMetadata(id))!;
+    assert.equal(metadata.code, "RUBRIC_TOTAL_MISMATCH");
+    assert.equal(metadata.legacyMetadata, false);
+    assert.ok(!JSON.stringify(metadata).includes(secret));
+    assert.deepEqual(reads.map(read => read.field), ["admin_metadata"]);
+    // Older records have only an encrypted manifest. The store may project
+    // that small manifest, but must not read the encrypted original chunks.
+    hashes.get(key)!.delete("admin_metadata");
+    reads.length = 0;
+    const legacy = (await getGradingFailureMetadata(id))!;
+    assert.equal(legacy.legacyMetadata, true);
+    assert.equal(legacy.code, "RUBRIC_TOTAL_MISMATCH");
+    assert.ok(!JSON.stringify(legacy).includes(secret));
+    assert.deepEqual(reads.map(read => read.field), ["admin_metadata", "manifest"]);
+    const snapshot = JSON.stringify({ hashes: [...hashes].map(([key, value]) => [key, [...value]]), sorted: [...sorted].map(([key, value]) => [key, [...value]]), expires: [...expires], counts: [...counts] });
+    await listGradingFailureMetadata();
+    assert.equal(JSON.stringify({ hashes: [...hashes].map(([key, value]) => [key, [...value]]), sorted: [...sorted].map(([key, value]) => [key, [...value]]), expires: [...expires], counts: [...counts] }), snapshot, "metadata GET does not prune, write, or refresh TTL");
+
+    // Review operators need neither the legacy manifest nor its decryption key.
+    delete process.env.ENTITLEMENT_SESSION_SECRET;
+    reads.length = 0;
+    const disposition = { decision: "closed_without_recovery", reason: "technical_failure", evidence: "metadata_only", observation: "rubric_total_mismatch_time_match" } as const;
+    const review = await recordGradingFailureReview(id, disposition);
+    assert.equal(review.code, "UNKNOWN", "legacy absence of safe code must not be guessed");
+    assert.equal(review.observation, "rubric_total_mismatch_time_match");
+    assert.deepEqual(reads.map(read => read.field), ["admin_metadata"]);
+    const reviewStorageKey = [...lists.keys()].find(key => key.endsWith(id))!;
+    assert.equal(expires.get(reviewStorageKey), originalExpiry);
+    assert.equal(expires.get(key), originalExpiry);
+    assert.equal(hashes.get(key)!.get("c:0"), originalCiphertext);
+    now += 1000;
+    const repeated = await Promise.all([recordGradingFailureReview(id, disposition), recordGradingFailureReview(id, disposition)]);
+    assert.deepEqual(repeated, [review, review]);
+    assert.equal(lists.get(reviewStorageKey)!.length, 1);
+    assert.equal(expires.get(reviewStorageKey), originalExpiry, "repeat does not extend audit retention");
+    reads.length = 0;
+    assert.deepEqual(await getGradingFailureReview(id), review);
+    assert.deepEqual(reads, [], "review-only reread does not fetch a manifest or metadata");
+    await assert.rejects(recordGradingFailureReview(id, { ...disposition, observation: "server_failure_time_match" }), /FAILURE_REVIEW_CONFLICT/);
+    for (const invalid of [
+      { decision: "recovered", reason: "technical_failure", evidence: "metadata_only" },
+      { decision: "closed_without_recovery", reason: "expected_validation", evidence: "metadata_only" },
+      { decision: "closed_without_recovery", reason: "duplicate", evidence: "synthetic_regression" },
+      { ...disposition, observation: secret },
+    ]) await assert.rejects(recordGradingFailureReview(id, invalid as Parameters<typeof recordGradingFailureReview>[1]), /FAILURE_REVIEW_INVALID/);
+    now = originalExpiry + 1000;
+    assert.equal(await getGradingFailureReview(id), null);
+    await assert.rejects(recordGradingFailureReview(id, disposition), /FAILURE_NOT_FOUND/);
+    assert.equal(hashes.has(key), false, "expired originals must not be recreated");
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in previousEnv)) delete process.env[key];
+    Object.assign(process.env, previousEnv);
+  }
+});
+
+test("internal timestamp review and bounded counts keep individual IDs entirely inside storage", async t => {
+  const previousEnv = { ...process.env };
+  for (const map of [hashes, sorted, expires, counts, lists]) map.clear();
+  reads.length = 0; scriptCalls.length = 0;
+  process.env.ENTITLEMENT_SESSION_SECRET = "synthetic-encryption-key";
+  process.env.UPSTASH_REDIS_REST_URL = "https://redis.invalid";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "test-only";
+  let now = 1_700_000_000_000;
+  t.mock.method(Date, "now", () => now);
+  const input: GradingFailureInput = {
+    requestId: "private request", stage: "rubric_structuring", code: "RUBRIC_TOTAL_MISMATCH", accountEmail: null,
+    clientIp: "192.0.2.5", mode: "standard", language: "en", files: [],
+    inputs: { rubricSource: "provided", rubricId: null, rubricText: "private rubric", assignmentText: "private assignment", assignmentInstructions: "", extractedRubricText: null, extractedAssignmentText: null },
+  };
+  try {
+    const captured = now, id = (await saveGradingFailure(input))!;
+    const record = [...hashes.keys()].find(key => key.endsWith(":record:" + id))!;
+    hashes.get(record)!.delete("admin_metadata"); // realistic legacy record
+    const expiry = expires.get(record)!;
+    now++;
+    const ambiguousTime = now;
+    const duplicateIds = [(await saveGradingFailure(input))!, (await saveGradingFailure(input))!];
+    delete process.env.ENTITLEMENT_SESSION_SECRET;
+    reads.length = 0; scriptCalls.length = 0;
+    const initial = await getGradingFailureReviewCounts();
+    assert.equal(initial.active, 3); assert.equal(initial.open, 3); assert.equal(initial.closed, 0);
+    assert.equal(initial.nextOffset, null, "numeric -1 wire sentinel becomes an explicit null");
+    countsAsObject = true;
+    assert.deepEqual(await getGradingFailureReviewCounts(), initial, "Upstash automatic object deserialization also works");
+    countsAsObject = false;
+    const firstPage = await getGradingFailureReviewCounts(0, 1);
+    assert.equal(firstPage.scanned, 1); assert.equal(firstPage.nextOffset, 1);
+    const nextPage = await getGradingFailureReviewCounts(firstPage.nextOffset!, 1);
+    assert.equal(nextPage.scanned, 1); assert.equal(nextPage.nextOffset, 2);
+    const disposition = { decision: "closed_without_recovery", reason: "technical_failure", evidence: "metadata_only", observation: "rubric_structure_time_match" } as const;
+    assert.deepEqual(await recordGradingFailureReviewByTimestamp(captured, disposition), { outcome: "recorded", matchedRecords: 1, decision: "closed_without_recovery" });
+    const repeated = await recordGradingFailureReviewByTimestamp(captured, disposition);
+    assert.equal(repeated.outcome, "already_recorded");
+    assert.equal((await recordGradingFailureReviewByTimestamp(captured, { ...disposition, observation: "rubric_total_mismatch_time_match" })).outcome, "conflict");
+    assert.equal((await recordGradingFailureReviewByTimestamp(ambiguousTime, disposition)).outcome, "ambiguous");
+    assert.equal((await recordGradingFailureReviewByTimestamp(captured - 1234, disposition)).outcome, "not_found");
+    const final = await getGradingFailureReviewCounts();
+    assert.equal(final.active, initial.active); assert.equal(final.open, 2); assert.equal(final.closedWithoutRecovery, 1);
+    assert.equal(final.recovered, 0);
+    assert.equal(expires.get(record), expiry);
+    assert.deepEqual(reads, [], "operator helpers never fetch even an encrypted manifest into the app");
+    for (const value of [initial, repeated, final, scriptCalls.map(call => ({ keys: call.keys, args: call.args }))]) {
+      const exported = JSON.stringify(value);
+      for (const hidden of [id, ...duplicateIds, input.requestId, input.inputs.rubricText!, input.inputs.assignmentText!]) assert.ok(!exported.includes(hidden));
+    }
+    const rawReview = JSON.parse([...lists.values()][0][0]);
+    assert.equal(rawReview.code, "UNKNOWN");
+    assert.equal(rawReview.observation, "rubric_structure_time_match");
+    now = expiry + 1;
+    assert.equal((await recordGradingFailureReviewByTimestamp(captured, disposition)).outcome, "not_found");
+    assert.equal(await getGradingFailureMetadata(id), null);
+    assert.equal(hashes.has(record), false);
+    await assert.rejects(getGradingFailureReviewCounts(-1), /FAILURE_REVIEW_INVALID/);
+    await assert.rejects(getGradingFailureReviewCounts(0, 101), /FAILURE_REVIEW_INVALID/);
+  } finally {
+    countsAsObject = false;
     for (const key of Object.keys(process.env)) if (!(key in previousEnv)) delete process.env[key];
     Object.assign(process.env, previousEnv);
   }

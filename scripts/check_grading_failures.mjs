@@ -20,13 +20,14 @@ const errors = [];
 page.on("pageerror", error => errors.push(error.message));
 const timestamp = Date.now();
 let items = Array.from({ length: 26 }, (_, i) => ({
-  id: `11111111-1111-4111-8111-${String(i + 1).padStart(12, "0")}`, requestId: "request-" + i,
+  id: `11111111-1111-4111-8111-${String(i + 1).padStart(12, "0")}`,
   createdAt: timestamp - i * 1000, expiresAt: timestamp + 7 * 86400000 - i * 1000,
-  stage: "rubric_structuring", code: "RUBRIC_STRUCTURE_FAILED", accountEmail: `student${i}@example.com`, mode: "standard", language: "en", captureStatus: i === 1 ? "metadata_only" : "complete",
+  stage: "rubric_structuring", code: "RUBRIC_STRUCTURE_FAILED", mode: "standard", captureStatus: i === 1 ? "metadata_only" : "complete",
+  metadataAvailable: true, legacyMetadata: i === 0, originalsRetained: i !== 1, review: null, reviewCount: 0,
 }));
 const privateText = 'Original assignment <script>window.exposed = true</script>\nSecond line.';
 const originalBytes = Buffer.from([0, 1, 255, 42]);
-let failList = true, expired = false, detailReads = 0, deletes = 0;
+let failList = true, failReview = true, expired = false, detailReads = 0, deletes = 0, reviewWrites = 0;
 await context.addCookies([{ name: "admin_secret", value: process.env.TEST_ADMIN_SECRET ?? "local-grading-failures-test", url: base }]);
 await context.route("**/*", async route => {
   const request = route.request(), url = new URL(request.url());
@@ -34,15 +35,25 @@ await context.route("**/*", async route => {
   if (!url.pathname.startsWith("/api/")) return route.continue();
   let json = {}, status = 200;
   if (url.pathname === "/api/admin/grading-failures") {
-    if (request.method() === "DELETE") {
+    if (request.method() === "POST") {
+      reviewWrites++;
+      const { id, ...input } = request.postDataJSON();
+      assert.deepEqual(Object.keys(input).sort(), ["decision", "evidence", "observation", "reason"]);
+      const item = items.find(item => item.id === id);
+      if (failReview) { status = 503; json = { message: "Could not record the disposition. Retry the same decision safely." }; }
+      else if (item.review) { status = 409; json = { message: "A terminal disposition has already been recorded." }; }
+      else { item.review = { id, ...input, stage: item.stage, code: item.code, createdAt: timestamp }; item.reviewCount = 1; json = { ok: true, review: item.review }; }
+    } else if (request.method() === "DELETE") {
       deletes++; items = items.filter(item => item.id !== request.postDataJSON().id); json = { ok: true };
     } else if (url.searchParams.has("id")) {
-      detailReads++;
       const item = items.find(item => item.id === url.searchParams.get("id"));
+      if (url.searchParams.get("metadata") === "1") return route.fulfill({ json: item });
+      if (url.searchParams.get("review") === "1") return route.fulfill({ json: { review: item.review } });
+      detailReads++;
       if (expired || !item) { status = 404; json = { message: "This record has expired or was deleted." }; }
       else if (url.searchParams.has("file")) return route.fulfill({ body: originalBytes, headers: { "content-type": "application/octet-stream", "content-disposition": 'attachment; filename="assignment.pdf"' } });
       else {
-        json = { ...item, inputs: { rubricSource: "provided", rubricId: null, rubricText: "Holistic rubric", assignmentText: item.captureStatus === "complete" ? privateText : null, assignmentInstructions: "", extractedRubricText: null, extractedAssignmentText: null },
+        json = { ...item, accountEmail: "synthetic-private@example.com", requestId: "private-request", language: "en", inputs: { rubricSource: "provided", rubricId: null, rubricText: "Holistic rubric", assignmentText: item.captureStatus === "complete" ? privateText : null, assignmentInstructions: "", extractedRubricText: null, extractedAssignmentText: null },
           files: [{ field: "assignment", name: "assignment.pdf", type: "application/pdf", size: originalBytes.length }], structureModel: "test-model", evaluationModel: "test-model", deployment: "test-revision", captureNote: item.captureStatus === "metadata_only" ? "Collection limit reached; only metadata was retained." : null };
       }
     } else if (failList) { status = 503; json = { message: "Unable to load grading failures. Please retry." }; }
@@ -71,17 +82,45 @@ try {
   await panel.getByRole("alert").waitFor();
   failList = false;
   await panel.getByRole("button", { name: "Retry loading failures" }).click();
-  await panel.getByText("student0@example.com", { exact: false }).waitFor();
+  await panel.locator("article").first().waitFor();
   assert.equal(await panel.locator("article").count(), 25);
   assert.equal(detailReads, 0);
   assert.ok(!(await panel.innerText()).includes(privateText));
+  assert.ok(!(await panel.innerText()).includes("synthetic-private@example.com"));
   await panel.getByRole("button", { name: "Load older failures" }).click();
-  await panel.getByText("student25@example.com", { exact: false }).waitFor();
+  await panel.locator("article").nth(25).waitFor();
   assert.equal(await panel.locator("article").count(), 26);
   pass("failure inbox recovers from storage errors and paginates metadata without loading originals");
 
   const first = panel.locator("article").first();
-  await first.getByRole("button", { name: "View details" }).click();
+  await first.getByRole("button", { name: "Review disposition" }).click();
+  await first.getByRole("combobox", { name: /^Disposition\b/ }).selectOption("recovered");
+  assert.equal(await first.getByRole("button", { name: "Record terminal disposition" }).isDisabled(), true);
+  await first.getByRole("combobox", { name: /^Disposition\b/ }).selectOption("closed_without_recovery");
+  await first.getByRole("combobox", { name: /^Reason\b/ }).selectOption("technical_failure");
+  await first.getByRole("combobox", { name: /^Observation\b/ }).selectOption("rubric_total_mismatch_time_match");
+  await first.getByRole("button", { name: "Record terminal disposition" }).click();
+  await panel.getByRole("alert").waitFor();
+  assert.equal(reviewWrites, 1);
+  assert.equal(detailReads, 0);
+  failReview = false;
+  await first.getByRole("button", { name: "Record terminal disposition" }).click();
+  await panel.getByRole("status").filter({ hasText: "Disposition recorded" }).waitFor();
+  assert.equal(reviewWrites, 2);
+  assert.equal(detailReads, 0);
+  assert.equal(deletes, 0, "a disposition must not delete or fetch originals");
+  await panel.getByLabel("Show reviews").selectOption("closed");
+  assert.equal(await panel.locator("article").count(), 1);
+  assert.ok((await panel.innerText()).includes("Closed without recovery"));
+  assert.ok((await panel.innerText()).includes("rubric total mismatch time match"));
+  assert.equal(await panel.getByRole("button", { name: "Review disposition" }).count(), 0);
+  pass("evidence-gated terminal review survives a retry, remains visible as closed, and does not load or delete originals");
+
+  await panel.getByLabel("Show reviews").selectOption("all");
+  const originalId = items[0].id;
+  await first.getByRole("button", { name: "Original archive", exact: true }).click();
+  assert.equal(detailReads, 0, "opening original controls does not fetch sensitive data");
+  await first.getByRole("button", { name: "Inspect originals", exact: true }).click();
   await first.getByText("Original assignment text", { exact: true }).waitFor();
   assert.ok((await first.innerText()).includes(privateText));
   assert.equal(await page.evaluate(() => window.exposed), undefined);
@@ -97,22 +136,27 @@ try {
   assert.equal(deletes, 0);
   await first.getByRole("button", { name: "Delete record" }).click();
   await first.getByRole("button", { name: "Delete permanently" }).click();
-  await panel.getByText("student0@example.com", { exact: false }).waitFor({ state: "hidden" });
+  await panel.getByText("Record: " + originalId, { exact: true }).waitFor({ state: "hidden" });
   assert.equal(deletes, 1);
   pass("early deletion requires confirmation and refreshes the list");
 
-  await panel.locator("article").first().getByRole("button", { name: "View details" }).click();
+  await panel.locator("article").first().getByRole("button", { name: "Original archive", exact: true }).click();
+  await panel.locator("article").first().getByRole("button", { name: "Inspect originals", exact: true }).click();
   await panel.getByText("Collection limit reached; only metadata was retained.", { exact: true }).waitFor();
   assert.equal(await panel.getByRole("link", { name: "Download original", exact: true }).count(), 0);
   expired = true;
-  await panel.locator("article").nth(1).getByRole("button", { name: "View details" }).click();
+  await panel.locator("article").nth(1).getByRole("button", { name: "Original archive", exact: true }).click();
+  await panel.locator("article").nth(1).getByRole("button", { name: "Inspect originals", exact: true }).click();
   await panel.getByText("This record has expired or was deleted.", { exact: false }).waitFor();
   pass("metadata-only and expired records have clear states and no unusable file links");
   expired = false;
   await panel.getByRole("button", { name: "Refresh failures" }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await panel.getByRole("button", { name: "View details" }).first().waitFor();
-  assert.equal(await panel.evaluate(element => element.scrollWidth <= element.clientWidth), true);
+  await panel.getByRole("button", { name: "Review disposition" }).first().waitFor();
+  await panel.getByRole("button", { name: "Review disposition" }).first().click();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await panel.evaluate(element => element.scrollWidth <= element.clientWidth), true, `expanded metadata review fits ${width}px`);
+  }
   await panel.screenshot({ path: ".next/grading-failures-mobile.png" });
   assert.deepEqual(errors, []);
   pass("admin failure panel fits a mobile viewport without browser errors");

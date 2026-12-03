@@ -175,6 +175,21 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
         weightedFixture = false;
       }
     });
+    await t.test("pasted points table with a verified total reaches a result even when model extraction would mis-sum", async () => {
+      calls.length = 0; capturedFailures.length = 0; failure = "rubricMismatchAlways";
+      const beforeStructures = structureCalls;
+      const source = "Criterion | Max points | Description\nThesis | 10 | State a clear argument.\nTotal | 10 |";
+      try {
+        const response = await POST(request("standard", "pasted-points", source));
+        assert.equal(response.status, 200);
+        const result = await response.json();
+        assert.equal(result.score_calculation.rubric_total, 10);
+        assert.equal(result.criteria[0].max_score, 10);
+        assert.equal(structureCalls, beforeStructures);
+        assert.equal(capturedFailures.length, 0);
+        assert.equal(settlements().length, 1);
+      } finally { failure = null; }
+    });
     await t.test("source-proven missing rows and contradictory totals release free/paid usage without model calls or archiving", async () => {
       const sources = [
         ["RUBRIC_INCOMPLETE", "Criterion\nScore\nEvidence\n/2\nOrganization\n/3\nOverall Score\n/20"],
@@ -230,6 +245,10 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
           }
           assert.equal(capturedFailures.length, persistent ? 1 : 0);
           if (persistent) assert.equal(capturedFailures[0].stage, "rubric_structuring");
+          if (kind === "rubricMismatchAlways") {
+            assert.equal(capturedFailures[0].code, "RUBRIC_TOTAL_MISMATCH");
+            assert.equal(payload.details.reason, "model_total_mismatch");
+          }
         }
       }
       reserveStatus = "reserved"; credits = 0; failure = null;
@@ -324,7 +343,7 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
       assert.equal((await POST(request("strict"))).status, 403);
       assert.ok(!calls.some(c => c.name.includes("reserve")));
     });
-    await t.test("file parsing failure happens before reservation", async () => {
+    await t.test("unsupported upload returns field guidance before reservation without archiving originals", async () => {
       calls.length = 0; capturedFailures.length = 0;
       const form = new FormData();
       form.set("rubric", new File(["unparseable"], "rubric.xyz"));
@@ -333,10 +352,10 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
       const response = await POST(new Request(req.url, { method: "POST", headers: { cookie: req.headers.get("cookie")! }, body: form }));
       assert.equal(response.status, 400);
       assert.ok(!calls.some(c => c.name.includes("reserve")));
-      assert.equal(capturedFailures.length, 1);
-      assert.equal(capturedFailures[0].stage, "file_parsing");
-      assert.equal(capturedFailures[0].files[0].file.name, "rubric.xyz");
-      assert.equal(await capturedFailures[0].files[0].file.text(), "unparseable");
+      const payload = await response.json();
+      assert.equal(payload.code, "UNSUPPORTED_FILE_TYPE");
+      assert.equal(payload.details.field, "rubric");
+      assert.equal(capturedFailures.length, 0);
     });
     await t.test("organization-protected DOCX gives actionable guidance without billing or diagnostic retention", async () => {
       calls.length = 0; capturedFailures.length = 0; failure = null;

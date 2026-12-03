@@ -213,3 +213,21 @@ test("genuine model quotations cannot turn a section subtotal into a whole-rubri
   }), /RUBRIC_STRUCTURE_FAILED/);
   assert.equal(calls, 2);
 });
+
+test("a complete pasted points table reconciles source cells without model arithmetic", async () => {
+  const table = ["Criterion | Max points | Description", "Evidence | 12.5 | Cite the observations.",
+    "Design | 7.5 | Explain the method.", "Total | 20 |"];
+  for (const source of [table.join("\n"), table.map(line => line.replaceAll(" | ", "\t").replace(/ \|$/, "\t")).join("\n"),
+    [table[0], "--- | --- | ---", ...table.slice(1)].map(line => "| " + line.replace(/ \|$/, "") + " |").join("\n")]) {
+    const result = await structureRubric(source, { cacheRedisOverride: null, modelCaller: async () => assert.fail("unexpected model call") });
+    assert.deepEqual(result.criteria.map(row => row.max_score), [12.5, 7.5]);
+    assert.equal(result.total_score, 20);
+    assert.equal(result.criteria[1].description, "Explain the method.");
+  }
+  for (const source of [table.join("\n").replace("20", "100"), table.join("\n") + "\nLate penalty: 2 points",
+    table.join("\n").replace("Explain the method.", "Deduct five points for a late submission."),
+    table.join("\n").replace("Design", "Bonus"), table.join("\n").replace("Design", "Evidence"),
+    table.join("\n").replace("Max points", "Earned points"), table.slice(0, 3).join("\n")]) {
+    assert.equal(auditRubricSource(source).rubric, undefined);
+  }
+});

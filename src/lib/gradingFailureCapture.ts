@@ -3,7 +3,7 @@ import { saveGradingFailure, type GradingFailureInput } from "./gradingFailures"
 
 export function gradingFailureCode(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message.split(":")[0] : "";
-  return ["OPENAI_TIMEOUT", "RUBRIC_STRUCTURE_FAILED", "RUBRIC_MODEL_UNAVAILABLE", "EVALUATION_FAILED", "FILE_PARSE_FAILED", "OCR_UNAVAILABLE", "UNSUPPORTED_FILE_TYPE", "TEXT_EXTRACTION_FAILED"].includes(message) ? message : fallback;
+  return ["OPENAI_TIMEOUT", "RUBRIC_STRUCTURE_FAILED", "RUBRIC_TOTAL_MISMATCH", "RUBRIC_MODEL_UNAVAILABLE", "EVALUATION_FAILED", "FILE_PARSE_FAILED", "OCR_UNAVAILABLE", "UNSUPPORTED_FILE_TYPE", "TEXT_EXTRACTION_FAILED"].includes(message) ? message : fallback;
 }
 
 export function queueGradingFailure(input: GradingFailureInput): void {

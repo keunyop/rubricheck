@@ -6,7 +6,7 @@ export type RubricSourceAudit = {
   rubric?: Rubric;
   rowMaxima?: number[];
   statedTotals?: number[];
-  layout?: "weightage";
+  layout?: "weightage" | "points_table";
 };
 
 const numberPattern = String.raw`\d+(?:\.\d+)?`;
@@ -75,11 +75,45 @@ function auditWeightageTable(text: string, totals: number[]): RubricSourceAudit 
   return result.rubric ? { ...result, layout: "weightage" } : result;
 }
 
+// Pasted tables from a spreadsheet or Markdown have explicit cell boundaries.
+function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
+  if (lines.length < 3) return;
+  const cells = (line: string) => line.includes("\t")
+    ? line.split("\t").map(cell => cell.trim())
+    : line.replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
+  const header = cells(lines[0]).map(cell => cell.toLowerCase());
+  if (header.length !== 3 || !["criterion", "criteria"].includes(header[0]) ||
+      !["max points", "maximum points", "max marks", "maximum marks"].includes(header[1]) ||
+      header[2] !== "description") return;
+  const rows = lines.slice(1).map(cells);
+  if (rows[0].length === 3 && rows[0].every(cell => /^:?-{3,}:?$/.test(cell))) rows.shift();
+  const footer = rows.pop();
+  const points = /^\d+(?:\.\d+)?$/;
+  if (!footer || footer.length > 3 || !/^(?:grand )?total(?: points| marks)?$/i.test(footer[0]) ||
+      !points.test(footer[1]) || footer[2] || !rows.length) return;
+  const criteria: SourceCriterion[] = [];
+  const names = new Set<string>();
+  for (const row of rows) {
+    const [name, maximum, description] = row;
+    if (row.length !== 3 || !name || !description || !points.test(maximum) ||
+        /\b(?:total|subtotal|bonus|deduction|penalty|extra credit)\b/i.test(name) ||
+        names.has(fold(name))) return;
+    names.add(fold(name));
+    criteria.push({ name, max_score: Number(maximum), description });
+  }
+  const source = lines.join("\n");
+  if (/\b(?:bonus|extra credit|deduct(?:ion|ed|ions|s)?|penalt(?:y|ies))\b/i.test(source) || hasPointAdjustments(source) || hasScoreConversion(source)) return;
+  const result = finish(criteria, [Number(footer[1])]);
+  return result.rubric ? { ...result, layout: "points_table" } : undefined;
+}
+
 /** Conservative, offline audit of recognizable scoring layouts. Unknown layouts
  * are delegated to extraction; a model mismatch alone is never source evidence. */
 export function auditRubricSource(source: string): RubricSourceAudit {
   const text = source.replace(/\r\n?/g, "\n");
   const lines = text.split("\n").map(line => line.trim()).filter(Boolean);
+  const pointsTable = auditPointsTable(lines);
+  if (pointsTable) return pointsTable;
   const totals: number[] = [];
   for (let i = 0; i < lines.length; i++) {
     const normalized = fold(lines[i]);
