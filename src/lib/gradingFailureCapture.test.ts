@@ -19,5 +19,6 @@ test("capture runs after the response and storage failures cannot escape or log 
   await callbacks.shift()!();
   assert.deepEqual(warnings.mock.calls[0].arguments, ["GRADING_FAILURE_SAVE_FAILED", { requestId: "test-request" }]);
   assert.equal(gradingFailureCode(new Error("OCR_UNAVAILABLE:assignment"), "FALLBACK"), "OCR_UNAVAILABLE");
+  for (const code of ["EVALUATION_PROVIDER_FAILED", "EVALUATION_OUTPUT_INVALID", "EVALUATION_OUTPUT_TRUNCATED"]) assert.equal(gradingFailureCode(new Error(code), "EVALUATION_FAILED"), code);
   assert.equal(gradingFailureCode(new Error("private input"), "FALLBACK"), "FALLBACK");
 });

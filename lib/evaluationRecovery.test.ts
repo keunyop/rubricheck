@@ -53,7 +53,7 @@ test("evaluation recovers invalid model output without inventing scores or unbou
   });
   await t.test("persistent invalid output is rejected after one recovery", async () => {
     responses = [negative, negative]; prompts.length = 0;
-    await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment"), /EVALUATION_FAILED/);
+    await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment"), /EVALUATION_OUTPUT_INVALID/);
     assert.equal(prompts.length, 2);
   });
   await t.test("invalid JSON can recover; provider failures and timeouts are not retried", async () => {
@@ -62,7 +62,7 @@ test("evaluation recovers invalid model output without inventing scores or unbou
     assert.equal(prompts.length, 2);
     for (const error of [new Error("OPENAI_TIMEOUT"), Object.assign(new Error("private-provider-body secret-key"), { status: 429 })]) {
       responses = [error]; prompts.length = 0;
-      await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment"), /OPENAI_TIMEOUT|EVALUATION_FAILED/);
+      await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment"), /OPENAI_TIMEOUT|EVALUATION_PROVIDER_FAILED/);
       assert.equal(prompts.length, 1);
     }
     assert.doesNotMatch(JSON.stringify(logs), /private-provider-body|secret-key|Synthetic assignment/);
@@ -74,7 +74,7 @@ test("evaluation recovers invalid model output without inventing scores or unbou
     };
     logs.length = 0; prompts.length = 0;
     responses = [new ModelOutputError(diagnostics), new ModelOutputError(diagnostics)];
-    await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment", "standard", { requestId: "synthetic-request" }), /EVALUATION_FAILED/);
+    await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment", "standard", { requestId: "synthetic-request" }), /EVALUATION_OUTPUT_TRUNCATED/);
     assert.equal(prompts.length, 2);
     assert.equal(logs.length, 2);
     assert.deepEqual(logs.map(log => log[0]), ["EVALUATION_OUTPUT_RETRY", "EVALUATION_SCHEMA_VALIDATION_FAILED"]);
@@ -84,6 +84,40 @@ test("evaluation recovers invalid model output without inventing scores or unbou
     }
     responses = [new ModelOutputError(diagnostics), valid]; prompts.length = 0;
     assert.deepEqual(await evaluateAssignment(rubric, "Synthetic assignment"), valid);
+    assert.equal(prompts.length, 2);
+  });
+  await t.test("malformed, filtered and refused outputs remain invalid instead of a fabricated or partial grade", async () => {
+    for (const diagnostics of [
+      { reason: "invalid_json", responseStatus: "completed", incompleteReason: "none", hasText: true, hasRefusal: false },
+      { reason: "incomplete", responseStatus: "incomplete", incompleteReason: "content_filter", hasText: false, hasRefusal: false },
+      { reason: "refusal", responseStatus: "completed", incompleteReason: "none", hasText: true, hasRefusal: true },
+    ] as const) {
+      responses = [new ModelOutputError(diagnostics), new ModelOutputError(diagnostics)]; prompts.length = 0;
+      await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment"), /EVALUATION_OUTPUT_INVALID/);
+      assert.equal(prompts.length, 2);
+    }
+  });
+  await t.test("integer adjustment text preserves bounds, names and strict evidence validation", async () => {
+    const withRule = { ...rubric, adjustments: [{ name: "Missing citation", kind: "deduction" as const, max_points: 5, description: "Deduct up to 5 for a missing citation." }] };
+    for (const mode of ["standard", "strict"] as const) {
+      responses = [{ ...valid, score_adjustments: [{ name: "Missing citation", points: "5", rationale: "Required citation missing." }] }]; prompts.length = 0;
+      const result = await evaluateAssignment(withRule, "Synthetic assignment", mode);
+      assert.equal(result.score_adjustments![0].points, 5); assert.equal(prompts.length, 1);
+      for (const scores of [
+        [{ name: "Missing citation", points: "6", rationale: "Too large." }],
+        [{ name: "Missing citation", points: "-1", rationale: "Negative." }],
+        [{ name: "Wrong name", points: "5", rationale: "Incorrect rule name." }],
+        [{ name: "Missing citation", points: "2", rationale: "First." }, { name: "Missing citation", points: "2", rationale: "Duplicate." }],
+      ]) {
+        const invalid = { ...valid, score_adjustments: scores };
+        responses = [invalid, invalid]; prompts.length = 0;
+        await assert.rejects(evaluateAssignment(withRule, "Synthetic assignment", mode), /EVALUATION_OUTPUT_INVALID/);
+        assert.equal(prompts.length, 2);
+      }
+    }
+    const noEvidence = { ...valid, criteria_scores: [{ ...valid.criteria_scores[0], evidence: [] }] };
+    responses = [noEvidence, noEvidence]; prompts.length = 0;
+    await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment", "strict"), /EVALUATION_OUTPUT_INVALID/);
     assert.equal(prompts.length, 2);
   });
 });

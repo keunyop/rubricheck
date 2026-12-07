@@ -63,3 +63,19 @@ test("evaluation summaries accept ordinary abbreviations and decimal punctuation
 
   assert.equal(EvaluationSchema.safeParse({ ...(normalized as object), summary: "   " }).success, false);
 });
+
+test("integer text in adjustment points preserves numeric meaning without inventing or rounding amounts", () => {
+  const base = {
+    summary: "A synthetic evaluation.", top_improvements: ["Cite evidence.", "Explain reasoning.", "Clarify the conclusion."],
+    criteria_scores: [{ name: "Reasoning", score: "8", estimated_range: ["7", "9"], rationale: "Clear reasoning.", feedback: "Develop the support." }],
+  };
+  for (const points of ["0", "2", " 5 "]) {
+    const result = normalizeModelEvaluation({ ...base, score_adjustments: [{ name: "Citations", points, rationale: "Apply the supplied rule." }] });
+    const parsed = EvaluationSchema.safeParse(result);
+    assert.equal(parsed.success, true, "numeric text already supported for criterion scores must also preserve exact integer adjustment values");
+    if (parsed.success) assert.equal(parsed.data.score_adjustments![0].points, Number(points));
+  }
+  for (const points of [null, true, false, "", " ", "2.5", "-2", "2 points", "1e2", "Infinity", "9007199254740992"]) {
+    assert.equal(EvaluationSchema.safeParse(normalizeModelEvaluation({ ...base, score_adjustments: [{ name: "Citations", points, rationale: "Do not fabricate an amount." }] })).success, false);
+  }
+});

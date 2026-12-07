@@ -33,7 +33,7 @@ export type GradingFailurePage = { items: GradingFailureSummary[]; nextOffset: n
 
 // This vocabulary is deliberately closed: review metadata must never become a
 // second place to retain student text, account identifiers or error messages.
-export const FAILURE_METADATA_CODES = ["OPENAI_TIMEOUT", "RUBRIC_STRUCTURE_FAILED", "RUBRIC_TOTAL_MISMATCH", "RUBRIC_MODEL_UNAVAILABLE", "EVALUATION_FAILED", "FILE_PARSE_FAILED", "OCR_UNAVAILABLE", "UNSUPPORTED_FILE_TYPE", "TEXT_EXTRACTION_FAILED"] as const;
+export const FAILURE_METADATA_CODES = ["OPENAI_TIMEOUT", "RUBRIC_STRUCTURE_FAILED", "RUBRIC_TOTAL_MISMATCH", "RUBRIC_MODEL_UNAVAILABLE", "EVALUATION_FAILED", "EVALUATION_PROVIDER_FAILED", "EVALUATION_OUTPUT_INVALID", "EVALUATION_OUTPUT_TRUNCATED", "FILE_PARSE_FAILED", "OCR_UNAVAILABLE", "UNSUPPORTED_FILE_TYPE", "TEXT_EXTRACTION_FAILED"] as const;
 export const FAILURE_REVIEW_DECISIONS = ["recovered", "closed_without_recovery"] as const;
 export const FAILURE_REVIEW_REASONS = ["technical_failure", "expected_validation", "duplicate", "unresolved"] as const;
 export const FAILURE_REVIEW_EVIDENCE = ["metadata_only", "synthetic_regression", "same_flow_verified", "source_verified", "duplicate_verified"] as const;

@@ -5,6 +5,7 @@ import { gradingFailureCode } from "../../../src/lib/gradingFailureCapture.ts";
 import type { GradingFailureInput } from "../../../src/lib/gradingFailures.ts";
 import { makePdf } from "../../../lib/testFixtures/pdf.ts";
 import { docxFixture } from "../../../lib/testFixtures/docx.ts";
+import { ModelOutputError } from "../../../lib/modelOutput.ts";
 
 const capturedFailures: GradingFailureInput[] = [];
 mock.module("../../../src/lib/gradingFailureCapture.ts", { namedExports: {
@@ -12,7 +13,7 @@ mock.module("../../../src/lib/gradingFailureCapture.ts", { namedExports: {
   queueGradingFailure: (input: GradingFailureInput) => { capturedFailures.push(input); },
 } });
 
-let failure: "rubric" | "missingCriteria" | "rubricProvider" | "rubricTimeout" | "rubricMismatchOnce" | "rubricMismatchAlways" | "rubricJsonOnce" | "rubricRetryTimeout" | "evaluation" | "timeout" | "finalization" | "negativeOnce" | "negativeAlways" | null = null;
+let failure: "rubric" | "missingCriteria" | "rubricProvider" | "rubricTimeout" | "rubricMismatchOnce" | "rubricMismatchAlways" | "rubricJsonOnce" | "rubricRetryTimeout" | "evaluation" | "timeout" | "finalization" | "negativeOnce" | "negativeAlways" | "adjustmentStrings" | "evaluationProvider" | "evaluationTruncated" | null = null;
 let structureCalls = 0;
 let rubricFailureCalls = 0;
 let evaluationCalls = 0;
@@ -24,6 +25,10 @@ const evaluation = {
   summary: "Clear argument", top_improvements: ["Add evidence", "Add detail", "Revise conclusion"],
   criteria_scores: [{ name: "Thesis", score: 8, rationale: "Clear", estimated_range: [7, 9], feedback: "Add detail" }],
 };
+const adjustmentRules = [
+  { name: "Citations", kind: "deduction", max_points: 2, description: "Deduct 2 when the required citation is missing." },
+  { name: "Reflection", kind: "bonus", max_points: 1, description: "Award 1 for the optional reflection." },
+];
 // Keep the real rubric parser/schema in the route test: a model response with one
 // valid criterion previously failed here even though the mocked route passed.
 mock.module("../../../lib/openai.ts", { namedExports: {
@@ -39,6 +44,7 @@ mock.module("../../../lib/openai.ts", { namedExports: {
     }
     if (failure === "rubricRetryTimeout") throw new Error("OPENAI_TIMEOUT");
     if (failure === "rubricJsonOnce" && rubricFailureCalls++ === 0) throw new Error("MODEL_JSON_PARSE_FAILED");
+    if (failure === "adjustmentStrings") return { ...rubric, adjustments: adjustmentRules };
     return failure === "rubric" ? { criteria: [{ ...rubric.criteria[0], max_score: 0 }] } : rubric;
   },
   callEvaluationModel: async () => {
@@ -49,6 +55,9 @@ mock.module("../../../lib/openai.ts", { namedExports: {
     ] };
     if (failure === "timeout") throw new Error("OPENAI_TIMEOUT");
     if (failure === "evaluation") throw new Error("EVALUATION_FAILED");
+    if (failure === "evaluationProvider") throw Object.assign(new Error("private-provider-body private-api-key"), { status: 429 });
+    if (failure === "evaluationTruncated") throw new ModelOutputError({ reason: "incomplete", responseStatus: "incomplete", incompleteReason: "max_output_tokens", hasText: true, hasRefusal: false });
+    if (failure === "adjustmentStrings") return { ...evaluation, score_adjustments: [{ name: "Citations", points: "2", rationale: "The required citation is missing." }, { name: "Reflection", points: "1", rationale: "An optional reflection is supplied." }] };
     if (failure === "negativeAlways" || (failure === "negativeOnce" && negativeCalls++ === 0)) {
       return { ...evaluation, criteria_scores: [{ ...evaluation.criteria_scores[0], score: -5 }] };
     }
@@ -99,6 +108,58 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
   }
   const settlements = () => calls.filter(c => c.name === "rubricheck_settle_free_evaluate");
   try {
+    await t.test("numeric adjustment text returns a valid grade once within the same free or paid reservation", async () => {
+      const source = "Thesis: 10 points. Deduct 2 points when the required citation is missing. Bonus 1 point for the optional reflection.";
+      for (const paid of [false, true]) {
+        calls.length = 0; capturedFailures.length = 0; failure = "adjustmentStrings";
+        reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+        const beforeStructures = structureCalls, beforeEvaluations = evaluationCalls;
+        const response = await POST(request("standard", "synthetic-adjustments", source));
+        assert.equal(response.status, 200);
+        const result = await response.json();
+        assert.equal(result.score_calculation.rubric_total, 10);
+        assert.equal(result.score_calculation.rubric_adjustment, -1);
+        assert.deepEqual(result.overall_range, [60, 80]);
+        assert.equal(structureCalls - beforeStructures, 1);
+        assert.equal(evaluationCalls - beforeEvaluations, 1);
+        assert.equal(capturedFailures.length, 0);
+        assert.equal(calls.filter(call => call.name === (paid ? "rubricheck_reserve_one_credit" : "rubricheck_reserve_free_evaluate")).length, 1);
+        assert.equal(calls.filter(call => call.name === "rubricheck_refund_credit_reservation").length, 0);
+        if (!paid) { assert.equal(settlements().length, 1); assert.equal(settlements()[0].body.p_succeeded, true); }
+      }
+      reserveStatus = "reserved"; credits = 0; failure = null;
+    });
+    await t.test("evaluation failure diagnostics distinguish provider, invalid output and truncation without changing client or billing contracts", async () => {
+      const diagnostics: unknown[][] = [];
+      const errors = t.mock.method(console, "error", (...args: unknown[]) => diagnostics.push(args));
+      const warnings = t.mock.method(console, "warn", (...args: unknown[]) => diagnostics.push(args));
+      try {
+        for (const paid of [false, true]) for (const [kind, expectedCode, expectedCalls] of [
+          ["evaluationProvider", "EVALUATION_PROVIDER_FAILED", 1],
+          ["negativeAlways", "EVALUATION_OUTPUT_INVALID", 2],
+          ["evaluationTruncated", "EVALUATION_OUTPUT_TRUNCATED", 2],
+        ] as const) {
+          calls.length = 0; capturedFailures.length = 0; failure = kind;
+          reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+          const before = evaluationCalls;
+          const response = await POST(request());
+          assert.equal(response.status, 500);
+          const payload = await response.json();
+          assert.equal(payload.code, "EVALUATION_FAILED", "archive subcodes must not change the client response contract");
+          assert.equal(evaluationCalls - before, expectedCalls);
+          assert.equal(capturedFailures.length, 1);
+          assert.equal(capturedFailures[0].stage, "ai_evaluation");
+          assert.equal(capturedFailures[0].code, expectedCode);
+          assert.equal(calls.filter(call => call.name === (paid ? "rubricheck_reserve_one_credit" : "rubricheck_reserve_free_evaluate")).length, 1);
+          if (paid) assert.equal(calls.filter(call => call.name === "rubricheck_refund_credit_reservation").length, 1);
+          else { assert.equal(settlements().length, 1); assert.equal(settlements()[0].body.p_succeeded, false); }
+        }
+        assert.doesNotMatch(JSON.stringify(diagnostics), /private-provider-body|private-api-key/);
+      } finally {
+        errors.mock.restore(); warnings.mock.restore();
+        reserveStatus = "reserved"; credits = 0; failure = null;
+      }
+    });
     await t.test("malformed multipart request returns input guidance without a grading failure", async () => {
       calls.length = 0; capturedFailures.length = 0; failure = null;
       const response = await POST(new Request("https://example.com/api/grade", {
@@ -129,7 +190,7 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
         assert.equal(settlements()[0].body.p_succeeded, false);
         assert.ok(!calls.some(c => c.name === "rubricheck_reserve_one_credit"));
         assert.equal(capturedFailures.length, 1);
-        assert.equal(capturedFailures[0].code, code);
+        assert.equal(capturedFailures[0].code, kind === "evaluation" ? "EVALUATION_PROVIDER_FAILED" : code);
         assert.equal(capturedFailures[0].inputs.rubricText, "Thesis 10 points");
         assert.equal(capturedFailures[0].inputs.assignmentText, "A clear argument with support.");
       });

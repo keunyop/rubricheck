@@ -85,6 +85,8 @@ export async function evaluateAssignment(
           continue;
         }
         console.error("EVALUATION_SCHEMA_VALIDATION_FAILED", log);
+        throw new Error(error instanceof ModelOutputError && error.diagnostics.reason === "incomplete" && error.diagnostics.incompleteReason === "max_output_tokens"
+          ? "EVALUATION_OUTPUT_TRUNCATED" : "EVALUATION_OUTPUT_INVALID");
       } else {
         const status = error && typeof error === "object" && "status" in error ? error.status : undefined;
         console.error("EVALUATION_MODEL_CALL_FAILED", {
@@ -92,8 +94,8 @@ export async function evaluateAssignment(
           ...(typeof status === "number" ? { upstreamStatus: status } : {}),
         });
       }
-      throw new Error("EVALUATION_FAILED");
+      throw new Error("EVALUATION_PROVIDER_FAILED");
     }
   }
-  throw new Error("EVALUATION_FAILED");
+  throw new Error("EVALUATION_OUTPUT_INVALID");
 }

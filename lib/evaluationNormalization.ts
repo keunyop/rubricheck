@@ -77,6 +77,14 @@ function toRoundedInteger(value: unknown): number | null {
   return Math.round(numeric);
 }
 
+function normalizeAdjustmentPoints(value: unknown): unknown {
+  // Preserve an explicit integer's meaning; never fill missing amounts, coerce
+  // booleans/null, parse units, or round fractional deductions and bonuses.
+  if (typeof value !== "string" || !/^\d+$/.test(value.trim())) return value;
+  const points = Number(value.trim());
+  return Number.isSafeInteger(points) ? points : value;
+}
+
 function normalizeCriteriaScores(value: unknown): unknown {
   if (!Array.isArray(value)) {
     return value;
@@ -155,7 +163,7 @@ export function normalizeModelEvaluation(modelResult: unknown): unknown {
       const rest = { ...row };
       delete rest.evidence;
       const evidence = normalizeEvidence(row.evidence);
-      return { ...rest, rationale: typeof row.rationale === "string" ? sanitizeSingleLine(row.rationale, MAX_RATIONALE_LENGTH) : row.rationale,
+      return { ...rest, points: normalizeAdjustmentPoints(row.points), rationale: typeof row.rationale === "string" ? sanitizeSingleLine(row.rationale, MAX_RATIONALE_LENGTH) : row.rationale,
         ...(evidence ? { evidence } : {}) };
     }) } : {}),
   };

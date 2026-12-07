@@ -31,7 +31,7 @@ import { RubricLibrary, RubricDownloads } from "./components/RubricLibrary";
 import type { SavedRubricDetail } from "../src/lib/rubricLibraryTypes";
 import { generalRubric, ASSIGNMENT_INSTRUCTIONS_LIMIT } from "../lib/generalRubric";
 import { GuestChoices, SampleExperience, GuestSummary } from "./components/GuestExperience";
-import { isTrialPreview, type TrialPreview } from "../src/lib/trialPreview";
+import { isTrialPreview, TRIAL_TEXT_LIMIT, type TrialPreview } from "../src/lib/trialPreview";
 import { AssignmentProjectView } from "./components/AssignmentProjectView";
 import { useAssignmentWorkspace } from "./components/useAssignmentWorkspace";
 import { projectVersions, type AssignmentHistoryItem, type AssignmentProject } from "../src/lib/assignmentWorkspaceTypes";
@@ -2236,8 +2236,14 @@ export default function Home() {
     );
   }
 
+  const canPreviewAsGuest = hasLoadedAccountSummary && !signedInEmail && !trialUsed;
+  const previewTextTooLong = canPreviewAsGuest && (
+    (rubricMode === "text" && rubricText.trim().length > TRIAL_TEXT_LIMIT) ||
+    (assignmentMode === "text" && assignmentText.trim().length > TRIAL_TEXT_LIMIT)
+  );
+
   async function submitGrade(selectedMode: GradingMode) {
-    if (preferencesLoading) return;
+    if (preferencesLoading || previewTextTooLong) return;
     if (evaluationInFlightRef.current) return;
     if (isLoading || !draftReady || isResumingCheckout) {
       return;
@@ -3158,7 +3164,7 @@ export default function Home() {
                 </ul>
               </div>
             ) : null}
-            {error && errorCode !== "OPENAI_TIMEOUT" && errorCode !== "FILE_PARSE_FAILED" ? (
+            {error && !(canPreviewAsGuest && errorCode === "TRIAL_INPUT_TOO_LONG") && errorCode !== "OPENAI_TIMEOUT" && errorCode !== "FILE_PARSE_FAILED" ? (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <p>{t(error)}</p>
                 {errorCode === "RUBRIC_CRITERIA_NOT_FOUND" && (rubricMode === "text" || rubricMode === "file") ? (
@@ -3175,10 +3181,19 @@ export default function Home() {
               </div>
             ) : null}
 
+            {canPreviewAsGuest && (previewTextTooLong || (error && errorCode === "TRIAL_INPUT_TOO_LONG")) && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <p role="status">{t("For a free preview, use up to 20,000 characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.")}</p>
+                <button type="button" onClick={() => openLoginModal(undefined, true)} disabled={isLoading}
+                  className="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold">
+                  {t("Sign up for 3 free checks")}
+                </button>
+              </div>
+            )}
             <div className={styles.submitRow}>
               <button
                 type="submit"
-                disabled={isLoading || !draftReady || isResumingCheckout || preferencesLoading}
+                disabled={previewTextTooLong || isLoading || !draftReady || isResumingCheckout || preferencesLoading}
                 className={styles.submit}
                 aria-busy={isLoading}
               >

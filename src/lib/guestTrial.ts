@@ -10,7 +10,7 @@ export const TRIAL_COOKIE = "rubricheck_guest_trial";
 const LIMIT_TTL = 365 * 86400;
 const LOCK_TTL = 600;
 const NETWORK_TTL = 86400;
-export const TRIAL_TEXT_LIMIT = 20000;
+export { TRIAL_TEXT_LIMIT } from "./trialPreview";
 import type { TrialPreview } from "./trialPreview";
 type TrialRecord = Omit<EvaluationRecord, "owner"> & { owner: string | null };
 export type TrialIdentity = { token: string; keys: string[] };

@@ -1,5 +1,7 @@
 import type { FinalEvaluation } from "../../lib/gradeFinalization";
 
+export const TRIAL_TEXT_LIMIT = 20_000;
+
 export type TrialPreview = Pick<FinalEvaluation, "title" | "overall_range" | "summary" | "grading_basis" | "language"> & { guest_preview: true };
 
 export function isTrialPreview(value: unknown): value is TrialPreview {

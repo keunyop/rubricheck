@@ -930,6 +930,12 @@ export const newLanguages: Record<string, readonly [string, string, string, stri
     "Đã chọn {count} tệp ({size})",
     "已选择 {count} 个文件（{size}）"
   ],
+  "For a free preview, use up to 20,000 characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.": [
+    "मुफ़्त पूर्वावलोकन में रूब्रिक और असाइनमेंट, दोनों के लिए अलग-अलग 20,000 अक्षरों की सीमा है। लंबे हिस्से को छोटा करें या पूरे ड्राफ़्ट के साथ आगे बढ़ने के लिए साइन अप करें।",
+    "مفت پیش نظارے میں روبرک اور اسائنمنٹ کے لیے الگ الگ 20,000 حروف کی حد ہے۔ طویل متن مختصر کریں یا پورے مسودے کے ساتھ کام جاری رکھنے کے لیے سائن اپ کریں۔",
+    "Bản xem trước miễn phí cho phép tối đa 20.000 ký tự cho mỗi phần: bảng tiêu chí và bài làm. Hãy rút ngắn phần vượt giới hạn hoặc đăng ký để tiếp tục với toàn bộ bản nháp.",
+    "免费预览中，评分标准和作业各限 20,000 个字符。请缩短超出限制的内容，或注册后继续使用完整草稿。"
+  ],
   "Sign up for 3 free checks": [
     "3 मुफ़्त जाँचों के लिए साइन अप करें",
     "3 مفت جانچ کے لیے سائن اپ کریں",

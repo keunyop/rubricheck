@@ -233,6 +233,13 @@ test("privacy-safe metadata and immutable reviews never read originals or extend
     assert.equal(metadata.legacyMetadata, false);
     assert.ok(!JSON.stringify(metadata).includes(secret));
     assert.deepEqual(reads.map(read => read.field), ["admin_metadata"]);
+    for (const code of ["EVALUATION_PROVIDER_FAILED", "EVALUATION_OUTPUT_INVALID", "EVALUATION_OUTPUT_TRUNCATED"]) {
+      const diagnosticId = (await saveGradingFailure({ ...input, stage: "ai_evaluation", code }))!;
+      const diagnostic = (await getGradingFailureMetadata(diagnosticId))!;
+      assert.equal(diagnostic.code, code);
+      assert.equal(diagnostic.stage, "ai_evaluation");
+      assert.ok(!JSON.stringify(diagnostic).includes(secret));
+    }
     // Older records have only an encrypted manifest. The store may project
     // that small manifest, but must not read the encrypted original chunks.
     hashes.get(key)!.delete("admin_metadata");
