@@ -170,6 +170,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   const startedAt = Date.now();
   let rubric: Rubric | undefined = sourceAudit.rubric;
   let retryInstruction = "";
+  let retryRequiresTotal = false;
   const prepareRetry = (issues: { code: string; path: string }[], result?: unknown): string => {
     console.warn("RUBRIC_OUTPUT_RETRY", { requestId, attempt: 1, issues });
     return [
@@ -224,13 +225,19 @@ export async function structureRubric(rubricText: string, options: StructureRubr
       throw new Error("RUBRIC_CRITERIA_NOT_FOUND");
     }
     const parsed = RubricSchema.safeParse(modelResult);
-    if (parsed.success) {
+    if (parsed.success && (!retryRequiresTotal || parsed.data.total_score !== undefined)) {
       rubric = parsed.data;
       break;
     }
-    const issues = parsed.error.issues.map(issue => ({ code: issue.code, path: issue.path.join(".") }));
+    // Legacy/first-pass rubrics may omit a total. After an explicit sum failure,
+    // omission cannot establish that the extraction was actually reconciled.
+    // Never fill the total or freeze the first model response's numeric value.
+    const issues = parsed.success ? [{ code: "custom", path: "total_score" }]
+      : parsed.error.issues.map(issue => ({ code: issue.code, path: issue.path.join(".") }));
     if (attempt === 0) {
+      retryRequiresTotal = issues.length === 1 && issues[0].code === "custom" && issues[0].path === "total_score";
       retryInstruction = prepareRetry(issues, modelResult);
+      if (retryRequiresTotal) retryInstruction += "\nThis retry must include an explicit numeric total_score. Re-read the source and verify the stated overall base total against the base criterion sum. If the source gives no overall total, report the sum of its base criterion weights. Do not omit it to bypass the mismatch. Do not change source weights or copy an incorrect previous total.";
       continue;
     }
     console.error("RUBRIC_SCHEMA_VALIDATION_FAILED", { requestId, issues });

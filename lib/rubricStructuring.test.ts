@@ -282,6 +282,52 @@ test("persistent total mismatch fails without changing weights, replacing totals
   assert.equal(invalid.criteria[0].max_score, 110);
 });
 
+test("a sole total mismatch cannot recover by omitting total_score on its one retry", async () => {
+  const redis = createRedisStub();
+  const criteria = [{ name: "Reasoning", max_score: 12, description: "Explain the claim." }, { name: "Organization", max_score: 8, description: "Connect the paragraphs." }];
+  const invalid = { total_score: 30, criteria };
+  const prompts: string[] = [];
+  await assert.rejects(structureRubric("Reasoning 12 points; Organization 8 points. Total 20.", {
+    cacheIdentity: { userIdType: "emailhash", userIdValue: "synthetic-total-omission" },
+    cacheRedisOverride: redis,
+    modelCaller: async prompt => { prompts.push(prompt); return prompts.length === 1 ? invalid : { criteria }; },
+  }), /RUBRIC_TOTAL_MISMATCH/);
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /must include an explicit numeric total_score/);
+  assert.equal(redis.setCalls.length, 0);
+  assert.equal(invalid.total_score, 30);
+  assert.deepEqual(criteria.map(row => row.max_score), [12, 8]);
+});
+
+test("a sole total mismatch can recover with a source-faithful explicit corrected total", async () => {
+  const redis = createRedisStub();
+  const criteria = [{ name: "Reasoning", max_score: 12, description: "Explain the claim." }, { name: "Organization", max_score: 8, description: "Connect the paragraphs." }];
+  let calls = 0;
+  const result = await structureRubric("Reasoning 12 points; Organization 8 points. Total 20.", {
+    cacheIdentity: { userIdType: "emailhash", userIdValue: "synthetic-corrected-total" },
+    cacheRedisOverride: redis,
+    modelCaller: async () => ({ total_score: ++calls === 1 ? 30 : 20, criteria }),
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.total_score, 20);
+  assert.deepEqual(result.criteria, criteria);
+  assert.equal(redis.setCalls.length, 1);
+});
+
+test("an ambiguous table mismatch stays technical rather than becoming a source-proven input conflict", async () => {
+  const redis = createRedisStub();
+  const criteria = ["Reasoning", "Organization", "Evidence"].map(name => ({ name, max_score: 10, description: "Choose any two criteria." }));
+  const source = "Criterion | Max points | Description\nReasoning | 10 | Choose any two criteria.\nOrganization | 10 | Choose any two criteria.\nEvidence | 10 | Choose any two criteria.\nTotal | 20 |";
+  let models = 0;
+  await assert.rejects(structureRubric(source, {
+    cacheIdentity: { userIdType: "emailhash", userIdValue: "synthetic-ambiguous-table" },
+    cacheRedisOverride: redis,
+    modelCaller: async () => { models++; return models === 1 ? { total_score: 20, criteria } : { criteria }; },
+  }), /RUBRIC_TOTAL_MISMATCH/);
+  assert.equal(models, 2);
+  assert.equal(redis.setCalls.length, 0);
+});
+
 test("numeric strings and malformed JSON can recover, while provider failures and timeouts keep their classifications", async () => {
   const invalidNumber = { criteria: [{ ...holisticRubric.criteria[0], max_score: "100" }] };
   for (const invalid of [invalidNumber, new Error("MODEL_JSON_PARSE_FAILED")]) {

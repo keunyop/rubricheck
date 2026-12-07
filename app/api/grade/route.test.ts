@@ -13,7 +13,7 @@ mock.module("../../../src/lib/gradingFailureCapture.ts", { namedExports: {
   queueGradingFailure: (input: GradingFailureInput) => { capturedFailures.push(input); },
 } });
 
-let failure: "rubric" | "missingCriteria" | "rubricProvider" | "rubricTimeout" | "rubricMismatchOnce" | "rubricMismatchAlways" | "rubricJsonOnce" | "rubricRetryTimeout" | "evaluation" | "timeout" | "finalization" | "negativeOnce" | "negativeAlways" | "adjustmentStrings" | "evaluationProvider" | "evaluationTruncated" | null = null;
+let failure: "rubric" | "missingCriteria" | "rubricProvider" | "rubricTimeout" | "rubricMismatchOnce" | "rubricRetryOmitsTotal" | "rubricMismatchAlways" | "rubricJsonOnce" | "rubricRetryTimeout" | "evaluation" | "timeout" | "finalization" | "negativeOnce" | "negativeAlways" | "adjustmentStrings" | "evaluationProvider" | "evaluationTruncated" | null = null;
 let structureCalls = 0;
 let rubricFailureCalls = 0;
 let evaluationCalls = 0;
@@ -39,9 +39,11 @@ mock.module("../../../lib/openai.ts", { namedExports: {
     if (failure === "rubricTimeout") throw new Error("OPENAI_TIMEOUT");
     if (failure === "missingCriteria") return { total_score: 0, criteria: [], adjustments: [] };
     if (failure === "rubricMismatchAlways" ||
-        ((failure === "rubricMismatchOnce" || failure === "rubricRetryTimeout") && rubricFailureCalls++ === 0)) {
+        ((failure === "rubricMismatchOnce" || failure === "rubricRetryOmitsTotal" || failure === "rubricRetryTimeout") && rubricFailureCalls++ === 0)) {
       return { ...rubric, total_score: 20 };
     }
+    if (failure === "rubricMismatchOnce") return { ...rubric, total_score: 10 };
+    if (failure === "rubricRetryOmitsTotal") return rubric;
     if (failure === "rubricRetryTimeout") throw new Error("OPENAI_TIMEOUT");
     if (failure === "rubricJsonOnce" && rubricFailureCalls++ === 0) throw new Error("MODEL_JSON_PARSE_FAILED");
     if (failure === "adjustmentStrings") return { ...rubric, adjustments: adjustmentRules };
@@ -285,11 +287,11 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
     await t.test("rubric output recovery shares one free or paid reservation and never archives a recovered attempt", async () => {
       for (const paid of [false, true]) {
         reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
-        for (const kind of ["rubricMismatchOnce", "rubricMismatchAlways", "rubricJsonOnce", "rubricRetryTimeout"] as const) {
+        for (const kind of ["rubricMismatchOnce", "rubricRetryOmitsTotal", "rubricMismatchAlways", "rubricJsonOnce", "rubricRetryTimeout"] as const) {
           calls.length = 0; capturedFailures.length = 0; rubricFailureCalls = 0; failure = kind;
           const previousStructures = structureCalls;
           const previousEvaluations = evaluationCalls;
-          const persistent = kind === "rubricMismatchAlways" || kind === "rubricRetryTimeout";
+          const persistent = kind === "rubricMismatchAlways" || kind === "rubricRetryOmitsTotal" || kind === "rubricRetryTimeout";
           const response = await POST(request());
           assert.equal(response.status, kind === "rubricRetryTimeout" ? 504 : persistent ? 503 : 200);
           const payload = await response.json();
@@ -306,7 +308,7 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
           }
           assert.equal(capturedFailures.length, persistent ? 1 : 0);
           if (persistent) assert.equal(capturedFailures[0].stage, "rubric_structuring");
-          if (kind === "rubricMismatchAlways") {
+          if (kind === "rubricMismatchAlways" || kind === "rubricRetryOmitsTotal") {
             assert.equal(capturedFailures[0].code, "RUBRIC_TOTAL_MISMATCH");
             assert.equal(payload.details.reason, "model_total_mismatch");
           }

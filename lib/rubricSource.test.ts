@@ -231,3 +231,24 @@ test("a complete pasted points table reconciles source cells without model arith
     assert.equal(auditRubricSource(source).rubric, undefined);
   }
 });
+
+test("point table headers and footer alone do not establish an additive policy for source conflicts", () => {
+  const table = ["Criterion | Max points | Description", "Reasoning | 12.5 | Explain the claim.", "Organization | 7.5 | Connect the paragraphs.", "Total | 30 |"];
+  for (const source of [table.join("\n"), table.map(line => line.replaceAll(" | ", "\t").replace(/ \|$/, "\t")).join("\n"),
+    [table[0], "--- | --- | ---", ...table.slice(1)].map(line => "| " + line.replace(/ \|$/, "") + " |").join("\n")]) {
+    const result = auditRubricSource(source);
+    assert.equal(result.kind, "unknown");
+    assert.equal(result.rubric, undefined);
+  }
+  for (const source of [
+    table.join("\n").replace("30", "0"), table.join("\n").replace("12.5", "0"),
+    table.join("\n").replace("12.5", "9".repeat(400)), table.join("\n").replace("Organization", "Reasoning"),
+    table.join("\n").replace("Connect the paragraphs.", ""), table.slice(0, 3).join("\n"),
+    table.join("\n").replace("Max points", "Earned points"),
+    table.join("\n").replace("Explain the claim.", "Deduct 2 points for missing references."),
+    table.join("\n").replace("Explain the claim.", "The raw score is converted to a mark out of 100."),
+    table.join("\n") + "\n" + table.join("\n"),
+    "Criterion | Max points | Description\nReasoning | 10 | Choose any two criteria.\nOrganization | 10 | Choose any two criteria.\nEvidence | 10 | Choose any two criteria.\nTotal | 20 |",
+    "Criterion | Max points | Description\nReasoning | 10 | 전체 점수 상한은 15점입니다.\nEvidence | 10 | 선택 기준의 설명입니다.\nTotal | 15 |",
+  ]) assert.equal(auditRubricSource(source).kind, "unknown");
+});
