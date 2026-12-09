@@ -2057,7 +2057,7 @@ export default function Home() {
     }
 
     if (message === "RUBRIC_STRUCTURE_FAILED" && data.details?.reason === "model_total_mismatch") {
-      return t("We could not read the grading criteria. Check that the criterion points add up to the stated total; if no point breakdown is given, ask for one. You can also paste the rubric text or upload a clearer copy.");
+      return t("We could not match the points we read to the rubric total. Paste the complete scoring table, including its total if shown, or upload a clearer copy.");
     }
 
     if (message === "SERVICE_UNAVAILABLE" || message === "RUBRIC_MODEL_UNAVAILABLE" || message === "RUBRIC_STRUCTURE_FAILED") {
@@ -2451,7 +2451,9 @@ export default function Home() {
       if (!response.ok) {
         if ((apiCode || apiError) === "EVALUATION_ALREADY_COMPLETED") evaluationAttemptRef.current = null;
         setError(mapApiError((data ?? {}) as GradeErrorResponse));
-        setErrorCode(apiCode || apiError);
+        const code = apiCode || apiError;
+        setErrorCode(code === "RUBRIC_STRUCTURE_FAILED" && apiErrorResponse.details?.reason === "model_total_mismatch"
+          ? "RUBRIC_TOTAL_MISMATCH" : code);
         if ((apiCode || apiError) === "OPENAI_TIMEOUT") {
           setOpenAiTimeoutCount((prev) => prev + 1);
         } else {
@@ -3012,7 +3014,7 @@ export default function Home() {
                       <p>{t("Drag and drop a file here")}</p>
                       <p className={styles.formats}>{t("PDF, DOCX, TXT or images · Up to 10 MB each")}</p>
                       <div className={styles.fileActions}>
-                        <button type="button" onClick={() => rubricInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
+                        <button id="rubric-entry-control" type="button" onClick={() => rubricInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
                         <button type="button" onClick={() => rubricCameraInputRef.current?.click()} className={styles.cameraButton}> {t("Take Photo")} </button>
                       </div>
                     </div>
@@ -3037,6 +3039,7 @@ export default function Home() {
                 ) : (
                   <textarea
                     rows={7}
+                    id="rubric-entry-control"
                     aria-labelledby="rubric-input-title"
                     value={rubricText}
                     onChange={(event) => setRubricText(event.target.value)}
@@ -3167,6 +3170,13 @@ export default function Home() {
             {error && !(canPreviewAsGuest && errorCode === "TRIAL_INPUT_TOO_LONG") && errorCode !== "OPENAI_TIMEOUT" && errorCode !== "FILE_PARSE_FAILED" ? (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <p>{t(error)}</p>
+                {(errorCode === "RUBRIC_TOTAL_MISMATCH" || errorCode === "RUBRIC_INCOMPLETE" || errorCode === "RUBRIC_POINTS_CONFLICT") &&
+                  (rubricMode === "text" || rubricMode === "file") ? (
+                    <button type="button" onClick={() => document.getElementById("rubric-entry-control")?.focus()} disabled={isLoading}
+                      className="mt-2 min-h-11 rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold disabled:opacity-50">
+                      {t("Back to rubric input")}
+                    </button>
+                  ) : null}
                 {errorCode === "RUBRIC_CRITERIA_NOT_FOUND" && (rubricMode === "text" || rubricMode === "file") ? (
                   <button type="button" onClick={swapRubricAndAssignment} disabled={isLoading}
                     className="mt-3 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50">

@@ -53,8 +53,9 @@ try {
       else if (url.pathname === "/api/trial") json = { used: false, pending: false, result: null };
       else if (url.pathname === "/api/evaluate") {
         attempts.push({ key: request.headers()["idempotency-key"], inputs: await readInputs(request) });
-        status = code ? 400 : 200;
-        json = code ? { code, details: { field: "rubric" }, requestId: "swap-browser-test" } : result;
+        status = code === "RUBRIC_STRUCTURE_FAILED" ? 503 : code ? 400 : 200;
+        const details = code === "RUBRIC_STRUCTURE_FAILED" ? { field: "rubric", reason: "model_total_mismatch" } : { field: "rubric" };
+        json = code ? { code, details, requestId: "swap-browser-test" } : result;
       } else if (url.pathname.startsWith("/api/growth/")) json = { ok: true };
       else throw new Error("Unexpected API: " + url.pathname);
       await route.fulfill({ status, json });
@@ -102,11 +103,21 @@ try {
         }, second.inputs.rubric?.map(file => file.name).join(",") ?? "");
       }
       await page.reload();
+      code = "RUBRIC_STRUCTURE_FAILED";
+      await submit.click();
+      const back = page.getByRole("button", { name: { en: "Back to rubric input", ko: "기준표 입력으로 돌아가기", ms: "Kembali ke input rubrik" }[locale], exact: true });
+      await back.focus();
+      await page.keyboard.press("Enter");
+      const activeControl = page.locator("#rubric-entry-control");
+      assert.equal(await activeControl.evaluate(el => el === document.activeElement), true);
+      assert.equal(await activeControl.evaluate(el => el.tagName), assignmentMode === "text" ? "TEXTAREA" : "BUTTON");
+      assert.equal(attempts.length, 3, "returning to the rubric must not submit or reopen a file picker");
       code = "";
       await submit.click();
       await page.getByText(result.summary, { exact: true }).waitFor();
-      assert.equal(attempts.length, 3);
+      assert.equal(attempts.length, 4);
       assert.deepEqual(attempts[2].inputs, second.inputs, "corrected inputs survive reload");
+      assert.deepEqual(attempts[3].inputs, second.inputs, "returning to input preserves text and files");
       assert.deepEqual(errors, []);
       console.log(`PASS ${locale} ${rubricMode}/${assignmentMode}: guidance, explicit swap, file order/bytes, new retry key, reload and success`);
     } finally { await context.close(); }

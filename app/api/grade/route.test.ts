@@ -241,16 +241,22 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
     await t.test("pasted points table with a verified total reaches a result even when model extraction would mis-sum", async () => {
       calls.length = 0; capturedFailures.length = 0; failure = "rubricMismatchAlways";
       const beforeStructures = structureCalls;
-      const source = "Criterion | Max points | Description\nThesis | 10 | State a clear argument.\nTotal | 10 |";
+      const sources = [
+        "Criterion | Max points | Description\nThesis | 10 | State a clear argument.\nTotal | 10 |",
+        "Criterion\tDescription\tMax points\nThesis\tState a clear argument.\t10\nTotal\t\t10",
+      ];
       try {
-        const response = await POST(request("standard", "pasted-points", source));
-        assert.equal(response.status, 200);
-        const result = await response.json();
-        assert.equal(result.score_calculation.rubric_total, 10);
-        assert.equal(result.criteria[0].max_score, 10);
-        assert.equal(structureCalls, beforeStructures);
-        assert.equal(capturedFailures.length, 0);
-        assert.equal(settlements().length, 1);
+        for (const [index, source] of sources.entries()) {
+          calls.length = 0;
+          const response = await POST(request("standard", "pasted-points-" + index, source));
+          assert.equal(response.status, 200);
+          const result = await response.json();
+          assert.equal(result.score_calculation.rubric_total, 10);
+          assert.equal(result.criteria[0].max_score, 10);
+          assert.equal(structureCalls, beforeStructures);
+          assert.equal(capturedFailures.length, 0);
+          assert.equal(settlements().length, 1);
+        }
       } finally { failure = null; }
     });
     await t.test("source-proven missing rows and contradictory totals release free/paid usage without model calls or archiving", async () => {

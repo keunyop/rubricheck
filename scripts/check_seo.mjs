@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 137, "Sitemap includes 16 public pages in seven languages plus twenty-five English blog routes");
+  assert.equal(urls.length, 138, "Sitemap includes 16 public pages in seven languages plus twenty-six English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/copy-rubric-table-from-pdf"), "Rubric transcription guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/literature-review-matrix-example"), "Literature review matrix guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/annotated-bibliography-example"), "Annotated bibliography guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/rubric-self-assessment-example"), "Rubric self-assessment guide is in the sitemap");

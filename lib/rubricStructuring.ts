@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { Redis } from "@upstash/redis";
 
+import { observeRubricModelExtraction } from "./rubricModelObservation";
 import { callStructureModel } from "./openai";
 import { RubricSchema, type Rubric } from "./schema";
 import { RUBRIC_CACHE_VERSION } from "./rubricVersion";
@@ -137,6 +138,30 @@ export async function structureRubric(rubricText: string, options: StructureRubr
     }
   }
 
+  const extract = () => extractModelRubric(rubricText, requestId, options.modelCaller ?? callStructureModel);
+  const rubric = sourceAudit.rubric ?? await (options.modelCaller ? extract() : observeRubricModelExtraction(extract));
+
+  // Redis Lua cjson turns empty arrays into objects on a library metadata edit.
+  if (rubric.adjustments?.length === 0) delete rubric.adjustments;
+  if (cacheRedis && cacheKey) {
+    try {
+      await cacheRedis.set(cacheKey, JSON.stringify(rubric), { ex: RUBRIC_CACHE_TTL_SECONDS });
+    } catch (cacheSetError) {
+      const reason = classifyCacheSetFailure(cacheSetError);
+      incrementCounter(cacheRedis, "rubric_cache_set_failed");
+      console.warn("RUBRIC_STRUCT_CACHE_SET_FAILED", {
+        requestId,
+        reason,
+        keyPrefix: cacheKey.slice(0, 32),
+      });
+      // Ignore cache write errors and return fresh model output.
+    }
+  }
+
+  return rubric;
+}
+
+async function extractModelRubric(rubricText: string, requestId: string | undefined, modelCaller: typeof callStructureModel): Promise<Rubric> {
   const prompt = [
     "Extract rubric criteria from the text.",
     "Return JSON only, matching this schema exactly:",
@@ -168,7 +193,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   ].join("\n");
 
   const startedAt = Date.now();
-  let rubric: Rubric | undefined = sourceAudit.rubric;
+  let rubric: Rubric | undefined;
   let retryInstruction = "";
   let retryRequiresTotal = false;
   const prepareRetry = (issues: { code: string; path: string }[], result?: unknown): string => {
@@ -188,7 +213,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   for (let attempt = 0; !rubric && attempt < 2; attempt++) {
     let modelResult: unknown;
     try {
-      modelResult = await (options.modelCaller ?? callStructureModel)(prompt + retryInstruction, { startedAt });
+      modelResult = await modelCaller(prompt + retryInstruction, { startedAt });
     } catch (error) {
       if (error instanceof Error && error.message === "OPENAI_TIMEOUT") {
         throw error;
@@ -247,23 +272,5 @@ export async function structureRubric(rubricText: string, options: StructureRubr
     throw new Error("RUBRIC_STRUCTURE_FAILED");
   }
   if (!rubric) throw new Error("RUBRIC_STRUCTURE_FAILED");
-
-  // Redis Lua cjson turns empty arrays into objects on a library metadata edit.
-  if (rubric.adjustments?.length === 0) delete rubric.adjustments;
-  if (cacheRedis && cacheKey) {
-    try {
-      await cacheRedis.set(cacheKey, JSON.stringify(rubric), { ex: RUBRIC_CACHE_TTL_SECONDS });
-    } catch (cacheSetError) {
-      const reason = classifyCacheSetFailure(cacheSetError);
-      incrementCounter(cacheRedis, "rubric_cache_set_failed");
-      console.warn("RUBRIC_STRUCT_CACHE_SET_FAILED", {
-        requestId,
-        reason,
-        keyPrefix: cacheKey.slice(0, 32),
-      });
-      // Ignore cache write errors and return fresh model output.
-    }
-  }
-
   return rubric;
 }

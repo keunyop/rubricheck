@@ -82,19 +82,20 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
     ? line.split("\t").map(cell => cell.trim())
     : line.replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
   const header = cells(lines[0]).map(cell => cell.toLowerCase());
+  const maximumColumn = header.findIndex(cell => ["max points", "maximum points", "max marks", "maximum marks"].includes(cell));
+  const descriptionColumn = header.indexOf("description");
   if (header.length !== 3 || !["criterion", "criteria"].includes(header[0]) ||
-      !["max points", "maximum points", "max marks", "maximum marks"].includes(header[1]) ||
-      header[2] !== "description") return;
+      maximumColumn < 1 || descriptionColumn < 1) return;
   const rows = lines.slice(1).map(cells);
   if (rows[0].length === 3 && rows[0].every(cell => /^:?-{3,}:?$/.test(cell))) rows.shift();
   const footer = rows.pop();
   const points = /^\d+(?:\.\d+)?$/;
   if (!footer || footer.length > 3 || !/^(?:grand )?total(?: points| marks)?$/i.test(footer[0]) ||
-      !points.test(footer[1]) || footer[2] || !rows.length) return;
+      !points.test(footer[maximumColumn]) || footer[descriptionColumn] || !rows.length) return;
   const criteria: SourceCriterion[] = [];
   const names = new Set<string>();
   for (const row of rows) {
-    const [name, maximum, description] = row;
+    const name = row[0], maximum = row[maximumColumn], description = row[descriptionColumn];
     if (row.length !== 3 || !name || !description || !points.test(maximum) ||
         /\b(?:total|subtotal|bonus|deduction|penalty|extra credit)\b/i.test(name) ||
         names.has(fold(name))) return;
@@ -102,8 +103,12 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
     criteria.push({ name, max_score: Number(maximum), description });
   }
   const source = lines.join("\n");
+  // Row maxima alone cannot encode a choice of rows or an overall score cap.
+  const selectsScoredRows = /\b(?:choose|select|pick|count|keep|use|drop|omit|ignore|score|best|highest|lowest)\s+(?:(?:only|any|the|these|following|best|highest|lowest|between|of|up to|at most|one|two|three|four|five|\d+)\s+){0,7}(?:rows?|criteria|criterion|categories|sections?|components?)\b/i;
+  const capsScore = /\b(?:score|total|marks|points|grade)\s+(?:(?:is|are|will be|must be)\s+)?(?:capped|limited)\b|\b(?:cap|limit)\s+(?:the\s+)?(?:overall\s+|final\s+)?(?:total|score|marks|points|grade)\b|\b(?:overall|point|score) cap\b/i;
+  if (selectsScoredRows.test(source) || capsScore.test(source)) return;
   if (/\b(?:bonus|extra credit|deduct(?:ion|ed|ions|s)?|penalt(?:y|ies))\b/i.test(source) || hasPointAdjustments(source) || hasScoreConversion(source)) return;
-  const result = finish(criteria, [Number(footer[1])]);
+  const result = finish(criteria, [Number(footer[maximumColumn])]);
   return result.rubric ? { ...result, layout: "points_table" } : undefined;
 }
 

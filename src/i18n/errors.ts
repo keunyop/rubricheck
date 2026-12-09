@@ -1,4 +1,5 @@
 export const errors: Record<string, readonly [string, string]> = {
+  "Back to rubric input": ["기준표 입력으로 돌아가기", "Kembali ke input rubrik"],
   "Part of the scoring table is missing. Upload all rubric pages or paste the complete table, including every criterion and its points.": [
     "배점표의 일부가 누락되어 있습니다. 루브릭의 모든 페이지를 올리거나 항목별 배점을 포함한 전체 표를 붙여 넣어 주세요.",
     "Sebahagian jadual pemarkahan tiada. Muat naik semua halaman rubrik atau tampal jadual lengkap, termasuk setiap kriteria dan markahnya.",
@@ -16,9 +17,9 @@ export const errors: Record<string, readonly [string, string]> = {
     'Tiada kriteria pemarkahan ditemui dalam input rubrik. Semak sama ada rubrik dan tugasan anda tertukar. Gunakan arahan penilaian sebagai rubrik, atau pilih "{noRubric}".',
   ],
   "Swap rubric and assignment": ["루브릭과 과제 서로 바꾸기", "Tukar tempat rubrik dan tugasan"],
-  'We could not read the grading criteria. Check that the criterion points add up to the stated total; if no point breakdown is given, ask for one. You can also paste the rubric text or upload a clearer copy.': [
-    '채점 기준을 읽지 못했습니다. 항목별 배점 합계가 표시된 총점과 일치하는지 확인하고, 배점 내역이 없다면 담당자에게 문의해 주세요. 기준을 텍스트로 붙여 넣거나 더 선명한 파일을 올릴 수도 있습니다.',
-    'Kriteria pemarkahan tidak dapat dibaca. Semak sama ada jumlah markah setiap kriteria sepadan dengan jumlah keseluruhan; jika tiada pecahan markah, minta pecahan itu. Anda juga boleh menampal teks rubrik atau memuat naik salinan yang lebih jelas.',
+  "We could not match the points we read to the rubric total. Paste the complete scoring table, including its total if shown, or upload a clearer copy.": [
+    "읽어 낸 항목별 배점과 기준표 총점을 대조할 수 없습니다. 총점이 표시되어 있다면 이를 포함해 배점표 전체를 붙여 넣거나 더 선명한 사본을 올려 주세요.",
+    "Kami tidak dapat memadankan markah yang dibaca dengan jumlah markah rubrik. Tampalkan jadual pemarkahan lengkap berserta jumlahnya jika dinyatakan, atau muat naik salinan yang lebih jelas.",
   ],
   "We could not finish grading this assignment. Please try again in a moment.": [
     "과제 채점을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.",

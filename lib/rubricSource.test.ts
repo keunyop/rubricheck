@@ -232,6 +232,37 @@ test("a complete pasted points table reconciles source cells without model arith
   }
 });
 
+test("a final maximum column is read by its header, with the same strict source checks", async () => {
+  const table = ["Criterion | Description | Maximum marks", "Evidence | Cite the observations. | 12.5",
+    "Design | Explain the method. | 7.5", "Total | | 20"];
+  const selectedRows = [
+    "Criterion | Description | Maximum marks", "Evidence | Only the best two rows count. | 10",
+    "Analysis | Explain the reasoning. | 10", "Design | Explain the design. | 10", "Total | | 30",
+  ].join("\n");
+  assert.equal(auditRubricSource(selectedRows).rubric, undefined);
+  const ordinaryTsv = ["Criterion\tDescription\tMaximum marks", "Evidence\tSelect relevant evidence. Use the best example.\t12.5",
+    "Style\tChoose a precise verb.\t7.5", "Total\t\t20"].join("\n");
+  const result = await structureRubric(ordinaryTsv, { cacheRedisOverride: null, modelCaller: async () => assert.fail("unexpected model call") });
+  assert.deepEqual(result.criteria.map(row => row.max_score), [12.5, 7.5]);
+  for (const source of [table.join("\n"), table.map(line => "| " + line + " |").join("\n")]) {
+    const audit = auditRubricSource(source);
+    assert.equal(audit.layout, "points_table");
+    assert.equal(audit.rubric?.total_score, 20);
+    assert.deepEqual(audit.rubric?.criteria.map(row => [row.name, row.description, row.max_score]), [
+      ["Evidence", "Cite the observations.", 12.5], ["Design", "Explain the method.", 7.5],
+    ]);
+    for (const ambiguous of [source.replace("20", "25"), source.replace("Maximum marks", "Earned marks"),
+      source.replace("Total | | 20", "Total | after conversion | 20"), source.replace("Design", "Subtotal"),
+      source.replace("Explain the method.", "Deduct two points if the method is missing."),
+      source.replace("Cite the observations.", "Count only the best row."),
+      source.replace("Explain the method.", "The final score is capped at 15."),
+      source.replace("Explain the method.", "Choose between the two criteria."),
+      source.replace("7.5", ""), source.replace("Design", "Evidence")]) {
+      assert.equal(auditRubricSource(ambiguous).rubric, undefined);
+    }
+  }
+});
+
 test("point table headers and footer alone do not establish an additive policy for source conflicts", () => {
   const table = ["Criterion | Max points | Description", "Reasoning | 12.5 | Explain the claim.", "Organization | 7.5 | Connect the paragraphs.", "Total | 30 |"];
   for (const source of [table.join("\n"), table.map(line => line.replaceAll(" | ", "\t").replace(/ \|$/, "\t")).join("\n"),
