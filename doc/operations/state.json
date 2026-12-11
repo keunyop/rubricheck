@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-11-23-weekly",
-  "last_run_record": "doc/operations/runs/2026-11-23-weekly.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-11-23-weekly",
-  "mode": "weekly",
-  "status": "weekly_review_complete_baseline_corrected_no_growth_claim; same_rubric_archive_retained_unresolved; stripe_read_restored_current_renewal_past_due_auto_retry_pending; dev_security_audit_zero_verified_production; transition_article_verified_production; stale_reports",
+  "last_run": "2026-12-10-daily",
+  "last_run_record": "doc/operations/runs/2026-12-10-daily.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-10-daily",
+  "mode": "daily",
+  "status": "content_verified_local_pending_release; grading_structure_archive_open; account_summary_timing_fix_held",
   "repository_visibility": "public",
-  "base_commit": "32ae534",
+  "base_commit": "76723ee",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
@@ -29,8 +29,8 @@
       "coverage": "authenticated complete GET200 nextOffsetnull; no new unreplied feedback; no outgoing message"
     },
     "grading_inbox": {
-      "checked_on": "2026-11-23",
-      "coverage": "authenticated complete GET200 nextOffsetnull; private IDs exactly same as11-22; no new entries; unchanged ambiguous OCR failure unresolved actual model issues missing; no paid replay, code weakening or deletion"
+      "checked_on": "2026-12-10",
+      "coverage": "Prior authenticated metadata review found post-release rubric-structuring records. No original access, replay, disposition, or deletion."
     },
     "gsc": {
       "checked_on": "2026-11-23",
@@ -43,9 +43,8 @@
       "coverage": "aggregate landing and acquisition 2026-08-12 through 11-09; no daily split; key event configuration/timezone/threshold/complete-date manifest unknown"
     },
     "report_upload": {
-      "checked_on": "2026-11-23",
-      "latest_reported_date": "2026-11-09",
-      "status": "8 uploaded reports same hashes and actual dates; GSC11-08/GA4LP-acquisition11-09 stale; no manifest timezone key-event daily comparable breakdown; no fresh search-demand claim"
+      "checked_on": "2026-12-10",
+      "status": "No complete newer GSC demand data in the isolated checkout. The supplied two-week GA4 comparison does not measure mobile grade-to-result attainment."
     },
     "quiz_admin": {
       "checked_on": "2026-11-23",
@@ -296,6 +295,9 @@
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Verify the analytic versus holistic rubric article in production after release; count review windows from verified publication, not draft date.",
+    "Correlate open rubric-structuring cases using content-free parser-path evidence; do not relax validation or infer causal recurrence.",
+    "For result display latency, preserve account identity and stale-summary protection; test logout/account switching before changing the account summary wait.",
     "2026-11-30 review paragraph transition article indexability internal links CTA collection;2026-12-21 complete-window URL/query and first linked valid result",
     "2026-11-24 after08:40:14Z read Stripe automatic retry invoice/subscription result; current renewal past_due despite older invoice paid; no manual billing action",
     "2026-11-24 inspect new/retained archive and unlinked network diagnostics with concrete validation or request evidence; no speculative scoring patch",
@@ -318,7 +320,7 @@
     "2026-11-30 review English rubric-checker search-to-tool paths when fresh complete query/page and country reports arrive; current stale reports cannot support acquisition effect"
   ],
   "review_dates": {
-    "next_daily": "2026-11-24",
+    "next_daily": "2026-12-11",
     "last_daily": "2026-11-23",
     "next_weekly": "2026-11-30",
     "next_report_upload": "2026-11-30",
