@@ -1,5 +1,21 @@
 # Rubricheck 단일 운영 backlog
 
+## 2026-12-09 재확인
+
+- GRADE-001: 새 오류 유형을 검토하고 보관 처분을 완료했다. 12월 10일 운영 로그 보존 창에서 모델 구조화 분모·최종 사유를 대조한다.
+- GROW-002: 다음 성숙한 7일 코호트와 GA4 기기별 보고서를 별도로 대조한다.
+- CONTENT-DAILY: PDF 표 복사 예시의 색인·사용은 12월 16일과 1월 6일에 확인한다.
+
+
+11월 24일 후속 승인으로 Thesis 예시 글을 게시했다. 아래 로컬 검증 기록에 이어 [배포 기록](runs/2026-11-24-thesis-release.md)에 운영 확인과 후속 일정을 남겼다.
+
+## 2026-11-24 daily 로컬 인수인계
+
+- BILL-001: 같은 현재 갱신 invoice 자동재시도 paid·subscription active·latest invoice identity 일치.11/25 신규 실패만 읽기 확인.
+- DATA-001/ACCESS-001: 최신 워크북 원본 무변경. GSC 기간 비교는 갱신했으나 확정일/시간대/필터·GA4 권한 공백 유지. Pages 실제 행과 rubric-points URL 집계 존재를 확인해 이전 별도 검토의 빈 시트 해석을 정정했다. 현재 색인/CTA/성장 인과는 미확인.
+- GRADE-001: terminal 읽기 대조 완료. 목록 GET의 Redis 만료 색인 쓰기를 피하여 보관함 현재 신규 유무는 미확인, 이전 실패는 미해결 유지.
+- CONTENT-DAILY: thesis 글2파일 미연결 초안·비공개 통합build/TypeScript/lint/SEO132/모바일6사례 검증. 오늘 사용자 범위는 게시·업로드·push·배포 금지여서 unpublished·published_on/url null. root registry/route/SEO 원본 유지. 별도 승인 시 실제 게시일에 맞춰 통합·영향 검증 제안. rubric-points12/15 후속 유지.
+
 공개 가능한 기술 근거만 기록한다. 실제 사업/사용자 집계와 요청 ID는 비공개 운영 자료에서 조회한다. 완료와 배포는 별개다.
 
 ## 2026-11-23 weekly 인수인계

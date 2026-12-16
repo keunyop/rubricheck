@@ -1,0 +1,9 @@
+# 2026-12-10 grading failure follow-up
+
+The archive had five unreviewed rubric-structuring failures at the initial check, including one new entry since the article release. Metadata and retained production logs showed four requests that failed the final total or required-total check and one that failed the positive-number check on the total and four maxima. They failed after retry. Original submissions and rubric text were not retrieved. The rubric formats, user impact, and result recovery remain unverified.
+
+The existing archive review path recorded each as closed without recovery after a technical failure. Recheck confirmed one audit per case, unchanged expiration, and zero unreviewed entries at that time.
+
+The actual grade API fixture reproduced a 503 when a maximum-points table with an unscored row and a standalone total went through the model and returned a mismatched extraction. The verified table reader now preserves explicit unscored requirements in the description and keeps scored rows intact. Exact matching to the source total remains required. The extraction prompt clarifies separately how to handle unweighted criteria, explicit zero-point rows, and missing scores. The retry still rejects non-positive score values or an unreconciled total. The fixture does not establish the original input format.
+
+Production deployment dpl_2s1BzAGew3Q33AoGbr4d9J4KqzcK was READY at commit 6f18840460f5d82eda2ce00708ff81735796831a on both custom aliases. The focused suite passed 76 checks, the full suite 381, and changed-file lint and final production build passed. Windows cross-drive Webpack compilation failed before the same-drive exact-source build succeeded. Mobile EN/KO and desktop EN fixture browser checks passed locally and against public production, including the unauthenticated admin boundary. Production grading calls were intercepted. The final queue snapshot had zero unreviewed entries and the archive retained the records.

@@ -1,56 +1,61 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-11-23-weekly",
-  "last_run_record": "doc/operations/runs/2026-11-23-weekly.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-11-23-weekly",
-  "mode": "weekly",
-  "status": "weekly_review_complete_baseline_corrected_no_growth_claim; same_rubric_archive_retained_unresolved; stripe_read_restored_current_renewal_past_due_auto_retry_pending; dev_security_audit_zero_verified_production; transition_article_verified_production; stale_reports",
+  "last_run": "2026-12-14-daily",
+  "last_run_record": "doc/operations/runs/2026-12-14-daily.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-14-daily",
+  "mode": "daily",
+  "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "32ae534",
+  "base_commit": "6f18840460f5d82eda2ce00708ff81735796831a",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
     "stripe": {
-      "checked_on": "2026-11-23",
-      "last_successful_on": "2026-11-23",
-      "details": "Rubricheck live account complete invoices and all-status subscriptions read; past target invoice paid but current same-subscription renewal open/past_due; automatic next attempt2026-11-24T08:40:14Z; no payment/refund/contact; currency-separated private gross recurring snapshot"
+      "checked_on": "2026-11-28",
+      "last_successful_on": "2026-11-28",
+      "details": "Read-only live invoices and completed Checkout Sessions. Mature first-payment transactions corroborated with Stripe digests and product kind. Exact analytic Checkout Session identity remains unknown."
     },
     "supabase": {
-      "checked_on": "2026-11-23",
-      "coverage": "Source clock UTC72h11-20T19:05 to11-23T19:05 exclusive plus24h; observed starts/server terminals reconcile; input/rubric/file/access separated; unlinked network signals not unique server failures; right-censoring and approx1h host/source gap;8 fully mature cohort windows rechecked with civil UTC07; no DB change"
+      "checked_on": "2026-12-06",
+      "coverage": "168h mature Nov15–21 and Nov22–28 visit and eligible result cohorts; guest to linked result, first payments by product/currency; 24h and 72h attempts through Dec7 05:45Z. Nov23–29 whole cohort matures Dec7 07Z."
     },
     "vercel": {
-      "checked_on": "2026-11-23",
-      "coverage": "c31c1f1 exactSHA production READY custom aliases;7 public paths200 new and due articles index sitemap workspace rubric-checker; canonical dates figure caption sourceCTA; local9 cases3widths WCAG new actual general mode; recent15m error/fatal top25 grouped requestPath empty with retention limits"
+      "checked_on": "2026-12-06",
+      "coverage": "Fixed pre-release validation-code aggregate Dec6 06:45Z–Dec7 05:45Z. Exact production SHA READY and canonical domain verified. Older incident outside 24h log retention."
     },
     "feedback": {
-      "checked_on": "2026-11-23",
-      "coverage": "authenticated complete GET200 nextOffsetnull; no new unreplied feedback; no outgoing message"
+      "checked_on": "2026-12-06",
+      "coverage": "Retained feedback and items without a sent reply counted server-side; no originals or recipients returned; no external contact."
     },
     "grading_inbox": {
-      "checked_on": "2026-11-23",
-      "coverage": "authenticated complete GET200 nextOffsetnull; private IDs exactly same as11-22; no new entries; unchanged ambiguous OCR failure unresolved actual model issues missing; no paid replay, code weakening or deletion"
+      "checked_on": "2026-12-06",
+      "last_successful_on": "2026-12-06",
+      "coverage": "Seven-day retained archive at Dec7 05:45Z, prior cases separated, new case time-correlated to one guest/server terminal. Unique audited closure without recovery, original/expiry preserved; current post-release reread complete. Pre-comparison only.",
+      "incident_2026_12_07": "Scoped review only, target archive metadata and review state read. Technical total mismatch confirmed; individual recovery and impact unverified. Full inbox checkpoint remains independent.",
+      "daily_2026_12_09": "Metadata-only disposition with originals and retention preserved; scoped receipts in private local operations folder."
     },
     "gsc": {
-      "checked_on": "2026-11-23",
-      "latest_complete_date": "2026-11-08",
-      "coverage": "two complete 28-day chart windows; longer country/page breakdowns; query-by-page newly available with exact period missing"
+      "checked_on": "2026-11-27",
+      "latest_reported_date": "2026-11-25",
+      "latest_complete_date": "2026-11-22",
+      "coverage": "Workbook daily Nov9–25; Nov23–25 latest tail provisional. Keep different tables and periods separate."
     },
     "ga4": {
-      "checked_on": "2026-11-23",
-      "latest_reported_date": "2026-11-09",
-      "coverage": "aggregate landing and acquisition 2026-08-12 through 11-09; no daily split; key event configuration/timezone/threshold/complete-date manifest unknown"
+      "checked_on": "2026-12-06",
+      "latest_reported_date": "2026-11-29",
+      "latest_complete_date": "2026-11-29",
+      "coverage": "Dec2 refreshed Explore workbook; completed Nov16–22/23–29 totals. Engagement is minute-precision display; no raw seconds or customer identity."
     },
     "report_upload": {
-      "checked_on": "2026-11-23",
-      "latest_reported_date": "2026-11-09",
-      "status": "8 uploaded reports same hashes and actual dates; GSC11-08/GA4LP-acquisition11-09 stale; no manifest timezone key-event daily comparable breakdown; no fresh search-demand claim"
+      "checked_on": "2026-12-06",
+      "latest_reported_date": "2026-11-29",
+      "status": "Read-only Dec2 refreshed GA4 weekly report used, hash unchanged."
     },
     "quiz_admin": {
-      "checked_on": "2026-11-23",
+      "checked_on": "2026-11-27",
       "status": "available",
-      "coverage": "authenticated GET200 coverage complete current bounded retained namespace metrics; generation and attempts observed; small sample no period cohort and cannot join public discovery funnel; source-generated timestamp preserved"
+      "coverage": "Authenticated bounded aggregate complete; no period adoption inference."
     }
   },
   "work": {
@@ -88,16 +93,19 @@
       "production_verified": true
     },
     "BILL-001": {
-      "investigation": "live_read_restored_old_invoice_paid_current_renewal_past_due",
-      "validation": "2026-11-23 complete current invoice/subscription snapshot; old paid invoice not current recovery; same subscription latest open invoice has automatic retry2026-11-24T08:40:14Z",
-      "review": "2026-11-24 after08:40:14Z verify source invoice/subscription retry result; no manual retry charge refund or contact",
+      "investigation": "same_current_renewal_recovered_by_automatic_retry",
+      "validation": "2026-11-24 complete live invoices/all-status subscription read; exact previous renewal paid_at08:40:14Z and linked current subscription active with latest_invoice exact match; no manual billing or contact",
+      "review": "2026-11-27 Stripe paid-transaction identity checked and initial subscription distinguished from one-time credit. 11/28 observe new payment anomalies.",
       "deployment": "not_applicable"
     },
     "DATA-001": {
       "investigation": "ga4_form_event_definition_break_identified",
       "validation": "event_dates_and_code_history",
       "first_party_reconciliation": "2026-11-23 canonical initial11-14 baseline reproduced with official UTC07 local boundaries and linked result view within168h;11-16 stale runtime UTC08 correction superseded without overwriting historical snapshot; exact private2x viewer goal restored,90pct target retained; planning minimum and buffer separated; weekly mature windows compared; no growth effect attribution or complete28vsprior28 history",
-      "review": "2026-11-30 same-definition mature cohorts, identity/consent/test exclusions and fresh reports; actual guide exposure/release alignment needed; source/host clock gap preserved"
+      "review": "2026-11-30 obtain finalized date/timezone/filter metadata and GA4 access; combine source-valid complete reports with canonical mature cohorts; do not attribute aggregate trend to a page or release",
+      "report_review": "2026-11-24 new workbook read-only unchanged hash;92 daily GSC rows checked; incl11-23 and shifted exclude11-23 full28vs28 provisional windows; actual Pages and rubric-points URL present; GA4 permissions missing; finalized date timezone filter and usable target query-by-page still unavailable; private aggregates only",
+      "revenue_funnel_review": "Same known non-payer mature linked-view denominator for checkout and first paid. Older complete cohort has strict observed first payment; latest complete cohort has none in observations. All strict candidate payment digests confirmed in live Stripe; not exact Checkout session match.",
+      "revenue_funnel_release": "Build, TypeScript, scoped lint, unit8, SEO134, six browser cases, local admin-to-API fixture passed. Exact Vercel production SHA READY and domain verified. Four public paths 200; unauthenticated admin redirects and API401; authenticated GET200 shared denominator and product totals validated."
     },
     "SEO-001": {
       "investigation": "new_query_page_export_supports_existing_english_tool_intent",
@@ -106,10 +114,10 @@
       "validation": "full320; focused browser14 groups; changed lint; production build passed"
     },
     "QUIZ-001": {
-      "investigation": "authenticated retained quiz generation/attempt counters reread complete11-23; tiny sample and no period cohort means adoption bottleneck inconclusive",
+      "investigation": "2026-11-24 authenticated complete aggregate-only retained namespace GET; small non-period snapshot remains inconclusive for adoption bottleneck",
       "implementation": "verified_local",
       "deployment": "verified_production",
-      "measurement": "public GA4 discovery only plus complete bounded current admin retained metrics; no identified same-user funnel or causal conversion",
+      "measurement": "current bounded retained quiz counters plus public discovery instrumentation; not same-visitor causal funnel; source timestamp about1h behind host retained",
       "validation": "full320; focused browser14 groups; changed lint; production build passed"
     },
     "GROW-002": {
@@ -134,7 +142,7 @@
       "publication": "verified_production",
       "published_on": "2026-11-17",
       "url": "https://rubricheck.com/blog/check-rubric-points-and-weights",
-      "review": "2026-11-24 index, internal links and CTA collection; 2026-12-15 complete-window URL/query traffic and first linked result path; no measured search or conversion effect yet"
+      "review": "2026-11-24 local due route metadata figure rubricCTA and3width WCAG verified with original/modified11-17 unchanged; workbook URL-period search observation exists but current indexing and CTA/effect unknown;12-15 complete-window outcome review"
     },
     "CONTENT-DAILY-2026-11-16": {
       "implementation": "english_rubric_feedback_revision_guide_published",
@@ -164,16 +172,39 @@
       "implementation": "conservative source-layout audit; faithful LMS_Pts and weighted_rows; shared holistic scale; incomplete and conflicting source points guidance; cache_version4; unknown layouts defer; one numeric-diagnostic retry",
       "validation": "full355; final affected62 after independent review; retained-original offline parse_or_guidance with zero provider calls; browser7_languages input_retention explicit_corrected_retry and new_key; TypeScript; changed_lint; home_legacy_effect_warnings7; final build and SEO before release; release_build_pass; seo127_pass; production_exact_SHA_READY_alias; synthetic_guidance400_and_preview_release; runtime_errors_empty_with_retention_limits",
       "deployment": "verified_production",
-      "cleanup": "all verified retained IDs deleted200/ok after production verification; full-list reread empty/nextOffset null; originals local snapshot removed; private receipt preserved",
+      "cleanup": "2026-11-27 user-authorized per-ID cleanup after best effort; reviewed IDs absent in reread; remaining=0. Closure is not completed grading.",
       "limits": "No original assignment result restoration or downstream user correction claimed; original source model baseline unavailable due local401; no credential workaround; new failure-rate impact unmeasured",
-      "review": "2026-11-23 same unresolved archive IDs as11-22; no new source/model issues or original recovery proof; retain;11-24 new evidence;11-26 quality",
+      "review": "2026-11-28 inspect newly recorded failures and follow-up outcomes of the deployed PDF fix. Do not re-open cleaned archive as pending records.",
       "new_failure_diagnosis": {
         "checked_on": "2026-11-22",
-        "status": "unresolved",
+        "status": "closed_after_user_authorized_cleanup_without_score_recovery",
         "cause": "ambiguous OCR scoring layout; actual model response and validation issues missing",
         "action": "retain archive; preserve scoring validation; no source alteration no paid retry no deletion",
         "verification": "zero-provider three synthetic paths;45 related regressions pass",
-        "next_review": "2026-11-23"
+        "next_review": null
+      },
+      "latest_incident": {
+        "run": "2026-11-27-grading-incident",
+        "commit": "e90232a533a54128294c78e4d8b10037586568d1",
+        "deployment": "dpl_6KxBiHxsv264M5S8sohe9KAwGo28",
+        "status": "verified_production_partial_mitigation",
+        "validation": "full360; focused91 incl actual route with synthetic model; build; public protected archive401 and pre-evaluation validation; en/ko manual retry workflow",
+        "remaining": "No original end-to-end result; ambiguous layouts remain unresolved; no archive removal",
+        "followup": {
+          "run": "2026-11-27-grading-cleanup",
+          "commit": "9bd9d4e2cd8a993db189486463b37fbcc1034488",
+          "deployment": "dpl_CixD93oxgLKToj4erftJ7WDhyu4R",
+          "status": "verified_production",
+          "sourceValidation": "explicit weighted rubric text and native PDF verified offline against archived originals; exact score maxima and total preserved",
+          "verification": "363 regressions, local PDF entry, build and production public/401/pre-model smoke",
+          "cleanup": {
+            "removed": 4,
+            "structured": 2,
+            "closed_without_recovery": 2,
+            "already_absent": 0,
+            "remaining": 0
+          }
+        }
       }
     },
     "SEC-009": {
@@ -253,6 +284,41 @@
       "url": "https://rubricheck.com/blog/paragraph-transition-examples",
       "review": "2026-11-30 indexability internal links CTA collection;2026-12-21 complete-window URL/query and linked first valid result; actual indexing/conversion unmeasured",
       "local_status": "verified_local"
+    },
+    "CONTENT-DAILY-2026-11-24": {
+      "implementation": "english_thesis_statement_comparison_with_original_four_step_figure",
+      "validation": "Local build, TypeScript, scoped lint, SEO132 and 6 browser cases passed. Production exact SHA READY on rubricheck.com; four public paths HTTP200, canonical, dates, figure, CTA destination, index and sitemap verified.",
+      "local_status": "verified_local",
+      "publication": "verified_production",
+      "published_on": "2026-11-24",
+      "url": "https://rubricheck.com/blog/thesis-statement-example",
+      "source_files": [
+        "app/blog/ThesisStatementArticle.tsx",
+        "app/blog/_components/ThesisStatementFigure.tsx"
+      ],
+      "integration": "Verified draft and tested integration released on main.",
+      "review": "2026-12-01 indexability and CTA collection; 2026-12-22 complete-window search and linked first result. Actual indexing and conversion unmeasured."
+    },
+    "CONTENT-DAILY-2026-11-25": {
+      "implementation": "english_paraphrasing_example_and_figure",
+      "validation": "Local build, TypeScript, lint, SEO133, seven report tests, six blog cases, and real local admin-to-API path passed. Exact production source READY on rubricheck.com; article, list, sitemap and CTA verified. Anonymous admin redirect and API401 preserved. Authenticated read-only GET 200 returned the linked result-to-checkout step with pending counts.",
+      "publication": "verified_production",
+      "local_status": "verified_local",
+      "published_on": "2026-11-25",
+      "url": "https://rubricheck.com/blog/paraphrasing-example",
+      "source_files": [
+        "app/blog/ParaphrasingArticle.tsx",
+        "app/blog/_components/ParaphrasingFigure.tsx"
+      ],
+      "review": "2026-12-02 indexability and CTA collection; 2026-12-23 complete-window search and linked first result. Actual indexing and conversion unmeasured."
+    },
+    "CONTENT-DAILY-2026-11-27": {
+      "implementation": "integrating_a_quotation_worked_example_with_figure",
+      "validation": "Build, TypeScript, scoped lint, unit8, SEO134, six browser cases, local admin-to-API fixture passed. Exact Vercel production SHA READY and domain verified. Four public paths 200; unauthenticated admin redirects and API401; authenticated GET200 shared denominator and product totals validated.",
+      "publication": "verified_production",
+      "published_on": "2026-11-27",
+      "url": "https://rubricheck.com/blog/integrating-a-quotation-example",
+      "review": "2026-12-04 indexability and CTA; 2026-12-25 complete-window URL/query and linked first result."
     }
   },
   "release": {
@@ -265,7 +331,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "c31c1f1a1ccc9cdf884db2ea7a96ab7b22c862d3",
+    "commit": "9bd9d4e2cd8a993db189486463b37fbcc1034488",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -282,32 +348,40 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_4SJy2NBKJjNWRizzcQ5STsrTcv57",
-      "url": "https://rubricheck.com",
+      "deployment_id": "dpl_CixD93oxgLKToj4erftJ7WDhyu4R",
       "status": "READY",
-      "smoke": "2026-11-23 exactSHA READY custom domains;7 public paths200 canonical dates figure caption sourceCTA index sitemap; local9cases3widths WCAG general mode",
-      "runtime_errors": {
-        "scan": "source deployment recent15m error/fatal grouped requestPath; top25 retention limited",
-        "observed": 0
-      },
-      "limits": "Production public GET smoke; local anonymous fixtures cover actual mode and mobile flow. No paid evaluation/payment. Search indexing, event collection, conversion and unrelated archive recovery unmeasured."
+      "url": "https://rubricheck.com",
+      "smoke": "workspace en/ko 200, archive401, pre-model invalid JSON400"
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Dec 10: compare fixed production extraction start/finish and mismatch event counts within Vercel retention. A structured rubric is not necessarily a viewed result.",
+    "Dec 14 after 07:00Z: compare mature 7-day Nov30–Dec6 first-result cohorts. Refresh GA4 when a same-property verified export is available.",
+    "Dec 16 and Jan 6: review indexing then acquisition and first-use evidence for copy-rubric-table-from-pdf.",
+    "For the Dec7 total mismatch incident, distinguish persistent mismatch from missing retry total. Recheck future post-release occurrences with fixed safe metadata and time windows. No historical model-extraction denominator.",
+    "2026-12-07 distinct quality checkpoint: compare matched windows and result denominator after release, noting that prevented oversized submissions never become server attempts. 2026-12-13 matrix article indexability and CTA; 2027-01-03 mature search and linked results.",
+    "2026-12-04 recheck grading failure inbox and rubric arithmetic diagnostic codes; 2026-12-10 annotated bibliography indexability and CTA; 2026-12-31 mature URL and linked first result.",
+    "2026-12-09 review published rubric self-assessment guide indexing and CTA; 2026-12-30 review mature search and first-result evidence",
+    "2026-12-17 compare the first fully exposed seven-day cohort on guest preview, signup, linked result view and checkout",
+    "Use the existing Dec 2 GA4 freshness check to recheck provisional Nov 23–29 results and affected comparisons",
+    "Recheck repeated input failures and report latest 7-day reuse once all eligible cohorts have completed observation",
+    "2026-11-29 recheck guest input and rubric-structure failure aggregates; confirm individual recovery only when available without unsupported mutation or spend",
+    "2026-12-13 compare the first 168h-mature post-release workspace cohort on first linked results, full evaluations and checkout alongside input failures",
+    "2026-11-28 GRADE-001 inspect fresh failures and deployed PDF recovery, separate case closure from grading success",
+    "2026-11-28 review new grading, feedback and payment observations",
+    "2026-12-04 quotation guide indexability and CTA;2026-12-25 complete search and linked first result",
+    "2026-12-02 review paraphrasing indexability and CTA collection; 2026-12-23 complete-window URL/query and linked first result",
+    "2026-12-16 reverse outline complete-window URL/query and linked result review; local route/CTA and historical URL observation checked Nov25",
+    "2026-12-01 review thesis article indexability and CTA collection; 2026-12-22 complete-window search and linked first result",
+    "2026-12-15 rubric-points complete-window search and linked result outcome;11-24 local route CTA and provisional source URL observation checked",
     "2026-11-30 review paragraph transition article indexability internal links CTA collection;2026-12-21 complete-window URL/query and first linked valid result",
-    "2026-11-24 after08:40:14Z read Stripe automatic retry invoice/subscription result; current renewal past_due despite older invoice paid; no manual billing action",
-    "2026-11-24 inspect new/retained archive and unlinked network diagnostics with concrete validation or request evidence; no speculative scoring patch",
     "2026-11-30 weekly refresh complete reports/manifest, canonical civilUTC07 mature cohorts, quiz discovery and retained metrics, routine dependency audit and separately scoped legacy Home effects",
     "2026-12-14 rubric feedback article complete-window search and linked result;11-23 route/CTA review complete",
     "2026-11-29 review essay conclusion article indexability internal links CTA;2026-12-20 complete-window URL/query and first linked valid result",
     "2026-11-28 review topic sentence article indexability internal links CTA;2026-12-19 complete-window URL/query and first linked valid result",
-    "2026-11-27 review source-evaluation indexability internal links CTA collection;2026-12-18 complete-window URL/query and linked valid result",
-    "2026-11-26 review generic rubric-layout recovery quality; original source snapshots removed after verified ID-scoped cleanup; do not infer user recovery from archive deletion",
     "2026-11-26 review synthesis paragraph indexability internal links CTA;2026-12-17 complete-window URL/query and linked result path after actual publication",
-    "2026-11-25 review reverse outline article indexability internal links and CTA collection; 2026-12-16 compare complete-window URL/query traffic and first linked valid result",
-    "2026-11-24 review rubric points guide indexability, internal links and CTA collection; 2026-12-15 compare complete-window URL/query traffic and first linked result path",
     "2026-12-10 read first fully mature seven-day post-change cohort if release occurs by 2026-11-24; shift review if release is later; 2027-01-30 judge two consecutive mature cohorts against both targets",
     "Plan a low-traffic Supabase Postgres upgrade to a version with corrected 2026 Vancouver tzdata; until then avoid database AT TIME ZONE for Vancouver cohort boundaries",
     "Next mature-cohort review validate first-observed starter-to-linked-result-view cohort, guest/account stitching, consent and test exclusion; compare first attempt recovery and later distinct evaluation without treating seven-day repeat as final retention",
@@ -318,16 +392,17 @@
     "2026-11-30 review English rubric-checker search-to-tool paths when fresh complete query/page and country reports arrive; current stale reports cannot support acquisition effect"
   ],
   "review_dates": {
-    "next_daily": "2026-11-24",
-    "last_daily": "2026-11-23",
-    "next_weekly": "2026-11-30",
+    "next_daily": "2026-12-15",
+    "last_daily": "2026-12-14",
+    "guest_workspace_first_mature_review": "2026-12-13",
+    "next_weekly": "2026-12-07",
     "next_report_upload": "2026-11-30",
     "next_monthly": "2026-12-01",
     "post_deployment": "immediate smoke; +7 days quality/collection; +28 days growth",
     "growth_quiz_collection": "2026-11-30",
     "growth_quiz_outcomes": "2026-12-08",
     "security_tooling": "2026-11-30",
-    "last_weekly": "2026-11-23"
+    "last_weekly": "2026-11-30"
   },
   "automation": {
     "registered": false,
@@ -335,24 +410,16 @@
     "reason": "manual validation first; schedule and budget not approved"
   },
   "last_release": {
-    "run_id": "2026-11-23-weekly",
+    "run_id": "2026-12-14-daily",
     "status": "verified_production",
-    "base_commit": "32ae534af1dfaec83fd7b0809a7ed50a67675c5d",
-    "files": [
-      "package-lock.json",
-      "app/blog/ParagraphTransitionArticle.tsx",
-      "app/blog/_components/ParagraphTransitionFigure.tsx",
-      "app/blog/CompareDraftsArticle.tsx",
-      "app/blog/[slug]/page.tsx",
-      "src/config/blog.ts",
-      "scripts/check_seo.mjs"
-    ],
-    "validation": "isolated production build including TypeScript; scoped ESLint; SEO131; browser9 cases320/390/1280 WCAG metadata dates canonical nooverflow CTA attribution; new actual general-mode selection; noJS figure internal links sitemap; no page errors or unexpected APIs; screenshots reviewed; exactSHA production READY aliases;7 public paths200 canonical BlogPosting dates figure caption sourceCTA index sitemap; recent15m error/fatal grouped paths empty within top25 retention limits",
-    "commit": "c31c1f1a1ccc9cdf884db2ea7a96ab7b22c862d3",
-    "production": "dpl_4SJy2NBKJjNWRizzcQ5STsrTcv57",
-    "approval_required": null,
-    "resume": null,
-    "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained",
-    "published_on": "2026-11-23"
+    "base_commit": "6f18840460f5d82eda2ce00708ff81735796831a",
+    "commit": "a011ee4eacf9cf86717a6396e48fbaa3fdba6828",
+    "production": "dpl_FQPEc5YncCfzk7gvkFNMuEEvRKu7",
+    "published_on": "2026-12-14"
+  },
+  "current_run_authorization": {
+    "run_id": "2026-12-09-daily",
+    "date": "2026-12-09",
+    "scope": "Daily; minimum metadata and review audit, synthetic fixtures, verified scoped content and code release."
   }
 }
