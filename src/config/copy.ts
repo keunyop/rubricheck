@@ -1,7 +1,7 @@
 export const LANDING_COPY = {
   headline: "Rubric Checker for Essays and Assignments",
   subtitle: {
-    A: "Add your rubric and draft. See estimated scores and what to improve before you submit.",
+    A: "Bring your own rubric or use general criteria to get started.",
     B: "Check your draft against the rubric and find your next revision priorities.",
   },
 } as const;

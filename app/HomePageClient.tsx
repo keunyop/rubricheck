@@ -2925,7 +2925,7 @@ export default function Home() {
             </div>
             <nav aria-label={t("Product and support")} className={styles.discoveryNav}>
               {[["/product", "Meet RubriCheck"], ["/help", "Help center"]].map(([url, label]) => <Link key={url} href={href(url)} target="_blank" rel="noopener">
-                {t(label)} <span aria-hidden="true">↗</span><span className="sr-only"> ({t("opens in a new tab")})</span>
+                {t(label)} <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M7 9l6-6m-4 0h4v4" /></svg><span className="sr-only"> ({t("opens in a new tab")})</span>
               </Link>)}
             </nav>
             <h1 hidden={workspaceView !== "compose"} className={styles.title}>{t(ACTIVE_LANDING_COPY.headline)}</h1>

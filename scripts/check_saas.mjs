@@ -61,10 +61,14 @@ try {
     for (const route of ["/product", "/help"]) {
       await visit(prefix + route);
       assert.equal(await page.locator("html").getAttribute("lang"), prefix.slice(1) || "en");
-      assert.equal(await page.locator(`header nav a[aria-current="page"]`).getAttribute("href"), prefix + route);
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 960 });
         await fits(prefix + route, width);
+        // The header has both desktop and mobile links. Verify the active link in the menu people can see.
+        const toggle = page.locator("#site-navigation-toggle");
+        if (await toggle.isVisible()) await toggle.click();
+        assert.equal(await page.locator('header nav:visible a[aria-current="page"]').getAttribute("href"), prefix + route);
+        if (await toggle.isVisible()) await page.keyboard.press("Escape");
         if (prefix !== "/ms" && [390, 1440].includes(width)) await page.screenshot({ path: join(directory, `${prefix.slice(1) || "en"}-${route.slice(1)}-${width}.png`), fullPage: true });
         if (prefix === "/ko" && width === 390) await page.screenshot({ path: join(directory, `ko-${route.slice(1)}-390-viewport.png`) });
       }

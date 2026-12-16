@@ -1,5 +1,7 @@
 // Localized product UI messages, in Hindi, Urdu, Vietnamese, and Simplified Chinese.
 export const newLanguages: Record<string, readonly [string, string, string, string]> = {
+  "What’s missing from your draft?": ["आपके ड्राफ़्ट में क्या कमी है?", "آپ کے مسودے میں کیا کمی ہے؟", "Bản nháp của bạn còn thiếu gì?", "你的初稿还缺什么？"],
+  "Paste or upload your draft. Use your rubric or start with general criteria.": ["अपना ड्राफ़्ट पेस्ट या अपलोड करें। अपना रूब्रिक इस्तेमाल करें या सामान्य मानदंडों से शुरू करें।", "اپنا مسودہ پیسٹ یا اپ لوڈ کریں۔ اپنا روبریک استعمال کریں یا عام معیار سے شروع کریں۔", "Dán hoặc tải bản nháp lên. Dùng tiêu chí chấm của bạn hoặc bắt đầu với tiêu chí chung.", "粘贴或上传初稿。可以使用自己的评分标准，也可以先按通用标准检查。"],
   "Back to rubric input": ["रूब्रिक इनपुट पर वापस जाएँ", "روبرک کے اندراج پر واپس جائیں", "Quay lại phần nhập tiêu chí", "返回评分标准输入区"],
   "Part of the scoring table is missing. Upload all rubric pages or paste the complete table, including every criterion and its points.": [
     "अंक तालिका का कुछ भाग गायब है। रूब्रिक के सभी पृष्ठ अपलोड करें या हर मानदंड और उसके अंकों सहित पूरी तालिका चिपकाएँ।",

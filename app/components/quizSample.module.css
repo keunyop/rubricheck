@@ -17,7 +17,6 @@
 .letter { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 4px; background: var(--rc-subtle); color: var(--rc-secondary); font-size: 12px; font-weight: 500; }
 .mark { margin-inline-start: auto; font-size: 18px; }
 .explanation { min-height: 88px; display: flex; align-items: center; margin-top: 16px; padding: 12px 16px; border-inline-start: 3px solid var(--rc-quiz); background: var(--rc-subtle); color: var(--rc-secondary); font-size: 13px; line-height: 1.75; }
-.explanation > span { color: #64748b; }
 .createAction { margin-top: 16px; }
 .createAction a { display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 44px; padding: 10px 16px; border-radius: 9px; background: #0f766e; color: #fff; font-size: 13px; font-weight: 600; }
 .createAction a:hover { background: #115e59; }

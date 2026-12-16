@@ -93,6 +93,12 @@ try {
       assert.equal(await page.locator("h1").count(), 1);
       assert.equal(await page.locator("footer").count(), 1);
       assert.equal(await page.locator("#rubric-checker").count(), 0);
+      const primary = page.locator(`main a[href="${prefix}/workspace"]`);
+      assert.equal(await primary.count(), 1, "New visitors have one primary draft action");
+      const box = await primary.boundingBox();
+      assert.ok(box && box.height >= 44 && box.y + box.height <= 700, "The check action is tappable without scrolling");
+      assert.equal(await page.locator("#sample-feedback #how-it-works").count(), 1);
+      assert.equal(await page.locator("#sample-feedback button").count(), 3);
       if ([390, 1440].includes(width)) {
         await page.screenshot({ path: join(directory, `${prefix.slice(1) || "en"}-landing-${width}.png`), fullPage: true });
         await page.screenshot({ path: join(directory, `${prefix.slice(1) || "en"}-landing-${width}-viewport.png`) });
@@ -102,7 +108,17 @@ try {
     await page.locator("#sample-feedback button").first().focus(); await page.keyboard.press("Enter");
     assert.equal(await page.locator("#sample-feedback button").first().getAttribute("aria-pressed"), "true");
     assert.equal(requests.some(path => ["/api/evaluate", "/api/grade", "/api/checkout"].includes(path)), false);
-    await page.locator(`main a[href="${prefix}/workspace"]`).first().click();
+    if (!prefix) {
+      const examples = page.locator("main nav details");
+      const links = examples.locator('a[href^="/blog/"]');
+      assert.ok(await links.count() > 0, "The article index stays in the DOM");
+      assert.equal(await links.first().isVisible(), false);
+      await examples.locator("summary").focus();
+      await page.keyboard.press("Enter");
+      assert.equal(await links.first().isVisible(), true);
+      await page.keyboard.press("Enter");
+    }
+    await page.locator(`main a[href="${prefix}/workspace"]`).click();
     await page.locator("#rubric-checker").waitFor();
     assert.equal(new URL(page.url()).pathname, prefix + "/workspace");
     assert.equal(await page.getByRole("dialog").count(), 0, "First check is not gated by signup");

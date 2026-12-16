@@ -60,7 +60,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         </Link>
         <nav className={styles.desktopNav} aria-label={t("Main navigation")}><NavigationLinks path={path} /></nav>
         {!signedInEmail ? <Link href={href("/workspace?start=login")} className={styles.login}>{t("Log in")}</Link> : null}
-        <Link href={href("/workspace")} className={styles.headerCta} aria-label={t("Open workspace")}><span className={styles.desktopLabel} aria-hidden="true">{t("Open workspace")}</span><span className={styles.mobileLabel} aria-hidden="true">{t("Workspace")}</span> <span aria-hidden="true">↗</span></Link>
+        <Link href={href("/workspace")} className={styles.headerCta} data-intro={path === "/" || path === "/product"} aria-label={t("Open workspace")}><span className={styles.desktopLabel} aria-hidden="true">{t("Open workspace")}</span><span className={styles.mobileLabel} aria-hidden="true">{t("Workspace")}</span></Link>
         <PublicNavigation key={pathname} path={path} signedIn={Boolean(signedInEmail)} />
       </div>
     </header>
