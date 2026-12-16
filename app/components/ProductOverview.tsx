@@ -19,7 +19,10 @@ const steps = [
 ];
 
 export function ProductOverview({ home = false }: { home?: boolean }) {
-  const { t, href } = useLanguage();
+  const { t, href, siteLanguage } = useLanguage();
+  const assignmentIntro = home && siteLanguage === "en"
+    ? "Paste or upload your draft. Use your rubric or start with general criteria."
+    : "Upload your assignment and rubric. Get clear feedback for your next draft.";
   const [selected, setSelected] = useState(1);
   const [mode, setMode] = useState<"assignment" | "quiz">("assignment");
   const quizEntry = useQuizDiscovery<HTMLButtonElement>("tab");
@@ -51,7 +54,7 @@ export function ProductOverview({ home = false }: { home?: boolean }) {
         <div className={styles.hero} id="product-panel" role="tabpanel" aria-labelledby={`product-tab-${mode}`} tabIndex={0}>
         <div className={styles.heroCopy}>
           <h1 id="product-title">{mode === "assignment" ? <>{t("Know what to improve.")} <span>{t("Before you submit.")}</span></> : t("Turn your study materials into quizzes")}</h1>
-          <p className={styles.intro}>{t(mode === "assignment" ? "Upload your assignment and rubric. Get clear feedback for your next draft." : "Create multiple-choice and true/false questions from assignments, PDFs, slides and notes.")}</p>
+          <p className={styles.intro}>{t(mode === "assignment" ? assignmentIntro : "Create multiple-choice and true/false questions from assignments, PDFs, slides and notes.")}</p>
           <div className={styles.actions}>
             <Link href={href(mode === "assignment" ? "/workspace" : "/quizzes?view=create")} className={styles.primary} onClick={() => { if (mode === "quiz") trackQuiz("quiz_create_clicked", "hero"); }}>{t(mode === "assignment" ? "Check my draft for free" : "Create a quiz")} <span aria-hidden="true">↗</span></Link>
           </div>

@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 140, "Sitemap includes 16 public pages in seven languages plus twenty-eight English blog routes");
+  assert.equal(urls.length, 141, "Sitemap includes 16 public pages in seven languages plus twenty-nine English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/what-does-a-zero-on-a-rubric-mean"), "Rubric zero guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/single-point-rubric-example"), "Single-point rubric guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/analytic-vs-holistic-rubric"), "Rubric comparison guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/copy-rubric-table-from-pdf"), "Rubric transcription guide is in the sitemap");
@@ -242,6 +243,12 @@ try {
         assert.match(html, /<figcaption\b/, "No-rubric diagram has a text explanation");
         assert.match(html, /Invented practice exercise/, "No-rubric guide labels its fictional exercise");
         assert.match(html, /from=blog-no-rubric-essay/, "No-rubric guide links to the general-criteria entry");
+      } else if (barePath === "/blog/what-does-a-zero-on-a-rubric-mean") {
+        const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
+        assert.equal(posting?.url, url.href);
+        assert.match(html, /id="zero-example"/, "Rubric zero guide includes a worked example");
+        assert.match(html, /<figure\b[^>]*>[\s\S]*?Evidence: 0\/6[\s\S]*?<figcaption\b[^>]*>The score is 3 out of 10\./, "The diagram explains how the zero affects the score");
+        assert.match(html, /from=blog-rubric-zero/, "Rubric zero guide links to the workspace");
       } else if (barePath === "/blog/explain-evidence-in-an-essay") {
         assert.match(html, /<figure\b/, "Evidence guide includes its explanatory diagram");
         assert.match(html, /<figcaption\b/, "Evidence diagram has a text explanation");
