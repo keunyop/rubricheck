@@ -423,3 +423,21 @@ test("model failures remain distinguishable and diagnostics do not log private i
   assert.equal(warnings.mock.calls.length, 2);
   assert.ok(!JSON.stringify(warnings.mock.calls.map(call => call.arguments)).includes(secret));
 });
+
+test("non-positive model weights remain invalid; the retry explains how to extract unweighted criteria", async () => {
+  const source = "Assess quality of the reasoning, design, organization, and source selection. No point scheme is specified.";
+  const criteria = ["Reasoning", "Design", "Organization", "Sources"].map(name => ({
+    name, max_score: 0, description: "Use the assignment guidance.",
+  }));
+  const invalid = { total_score: 0, criteria };
+  let calls = 0;
+  await assert.rejects(structureRubric(source, {
+    cacheRedisOverride: null,
+    modelCaller: async (prompt) => {
+      if (++calls === 2) assert.match(prompt, /positive-number check/);
+      return invalid;
+    },
+  }), { message: "RUBRIC_STRUCTURE_FAILED" });
+  assert.equal(calls, 2);
+  assert.ok(invalid.criteria.every(row => row.max_score === 0));
+});

@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import type { AccountFeatureTier } from "../../src/lib/accountFeatureAccess";
@@ -28,6 +29,7 @@ type AccountSummaryState = {
   hasLoadedAccountSummary: boolean;
   refreshAccountSummary: () => Promise<void>;
   clearAccountSummary: () => void;
+  invalidateAccountSummary: () => void;
 };
 
 const AccountSummaryContext = createContext<AccountSummaryState | null>(null);
@@ -43,6 +45,11 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [hasLoadedAccountSummary, setHasLoadedAccountSummary] = useState(false);
 
+  const requestVersion = useRef(0);
+  const invalidateAccountSummary = useCallback(() => {
+    requestVersion.current++;
+  }, []);
+
   const applySignedOutSummary = useCallback(() => {
     setSignedInEmail("");
     setAccountPlan("free");
@@ -52,12 +59,14 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshAccountSummary = useCallback(async () => {
+    const version = ++requestVersion.current;
     try {
       const response = await fetch("/api/account/summary", {
         method: "GET",
         cache: "no-store",
       });
       const data: AccountSummaryResponse = await response.json().catch(() => ({}));
+      if (version !== requestVersion.current) return;
       const email = typeof data.email === "string" ? data.email.trim() : "";
       const remaining = normalizeCount(data.remainingEvaluations);
       const balance = normalizeCount(data.creditsBalance);
@@ -73,7 +82,7 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
 
       applySignedOutSummary();
     } catch {
-      applySignedOutSummary();
+      if (version === requestVersion.current) applySignedOutSummary();
     }
   }, [applySignedOutSummary]);
 
@@ -91,8 +100,9 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
   }, [refreshAccountSummary]);
 
   const clearAccountSummary = useCallback(() => {
+    invalidateAccountSummary();
     applySignedOutSummary();
-  }, [applySignedOutSummary]);
+  }, [applySignedOutSummary, invalidateAccountSummary]);
 
   return (
     <AccountSummaryContext.Provider
@@ -104,6 +114,7 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
         hasLoadedAccountSummary,
         refreshAccountSummary,
         clearAccountSummary,
+        invalidateAccountSummary,
       }}
     >
       {children}

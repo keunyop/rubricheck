@@ -837,6 +837,7 @@ export default function Home() {
     hasLoadedAccountSummary,
     refreshAccountSummary,
     clearAccountSummary,
+    invalidateAccountSummary,
   } = useAccountSummary();
 
   const [rubricMode, setRubricMode] = useState<EvaluationDraft["rubricMode"]>("file");
@@ -2319,6 +2320,7 @@ export default function Home() {
       }
       const attemptKey = evaluationAttemptRef.current!.key;
       await flushGrowth();
+      if (evaluationAttemptRef.current?.key !== attemptKey) return;
       let requestPromise: Promise<Response>;
 
       if (rubricMode !== "file" && assignmentMode === "text") {
@@ -2395,7 +2397,14 @@ export default function Home() {
       const data: unknown = contentType.includes("application/json")
         ? await response.json()
         : { error: "INTERNAL_SERVER_ERROR" };
-      await refreshAccountSummary();
+      // The server's guest preview contains no account-owned result. Show it
+      // while the account summary refreshes; keep the existing gate elsewhere.
+      const guestPreview = response.ok && !signedInEmail && isTrialPreview(data);
+      if (evaluationAttemptRef.current?.key !== attemptKey) return;
+      if (!guestPreview) {
+        await refreshAccountSummary();
+        if (evaluationAttemptRef.current?.key !== attemptKey) return;
+      }
 
       const apiErrorResponse = (data ?? {}) as GradeErrorResponse;
       setShowRedisWarning(response.headers.get("x-rubricheck-warning") === "REDIS_UNAVAILABLE");
@@ -2470,6 +2479,7 @@ export default function Home() {
         setSampleSelected(false);
         try { window.sessionStorage.setItem("rubricheck_pending_trial", "1"); } catch {}
         evaluationAttemptRef.current = null;
+        if (guestPreview) void refreshAccountSummary();
         requestAnimationFrame(() => {
           const heading = document.getElementById("guest-evaluation-summary");
           heading?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" }); heading?.focus({ preventScroll: true });
@@ -2537,6 +2547,7 @@ export default function Home() {
   }
 
   async function handleLogout() {
+    invalidateAccountSummary();
     evaluationAttemptRef.current = null;
     setShowAccountMenu(false);
     setShowBillingMenu(false);
@@ -2656,6 +2667,8 @@ export default function Home() {
     }
 
     setIsVerifyingRestore(true);
+    invalidateAccountSummary();
+    evaluationAttemptRef.current = null;
     try {
       const response = await fetch("/api/entitlement/restore/verify", {
         method: "POST",

@@ -283,3 +283,21 @@ test("point table headers and footer alone do not establish an additive policy f
     "Criterion | Max points | Description\nReasoning | 10 | 전체 점수 상한은 15점입니다.\nEvidence | 10 | 선택 기준의 설명입니다.\nTotal | 15 |",
   ]) assert.equal(auditRubricSource(source).kind, "unknown");
 });
+
+test("explicitly unscored rows remain supporting requirements in a verified maximum-points table", () => {
+  const table = "Criterion | Description | Max points\nEvidence | Cite a source. | 12.5\nFormatting | Include a cover sheet. | 0\nDesign | Describe the method. | 7.5\nTotal marks: 20";
+  const rubric = auditRubricSource(table).rubric;
+  assert.equal(rubric?.total_score, 20);
+  assert.deepEqual(rubric?.criteria.map(row => row.max_score), [12.5, 7.5]);
+  assert.match(rubric!.criteria[1].description, /Supporting requirements.*\nFormatting: Include a cover sheet\./);
+  for (const ambiguous of [
+    table.replace("marks: 20", "marks: 19"),
+    table.replace("marks: 20", "marks after conversion: 20"),
+    table.replace("marks: 20", "marks: 0"),
+    table.replace(" | 0\n", " | \n"),
+    table.replace(" | 0\n", " | --\n"),
+    table.replace("12.5", "0").replace("7.5", "0"),
+    table.replace("Include a cover sheet.", "Deduct 1 point if a cover sheet is missing."),
+    table.replace("Include a cover sheet.", "Only the best two rows count."),
+  ]) assert.equal(auditRubricSource(ambiguous).rubric, undefined);
+});

@@ -90,17 +90,27 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
   if (rows[0].length === 3 && rows[0].every(cell => /^:?-{3,}:?$/.test(cell))) rows.shift();
   const footer = rows.pop();
   const points = /^\d+(?:\.\d+)?$/;
-  if (!footer || footer.length > 3 || !/^(?:grand )?total(?: points| marks)?$/i.test(footer[0]) ||
-      !points.test(footer[maximumColumn]) || footer[descriptionColumn] || !rows.length) return;
+  // Accept a standalone overall footer only when it immediately follows the table.
+  const standaloneTotal = footer?.length === 1
+    ? /^(?:grand )?total(?: points| marks)?\s*:\s*(\d+(?:\.\d+)?)$/i.exec(footer[0])?.[1]
+    : undefined;
+  const tableTotal = footer && footer.length <= 3 && /^(?:grand )?total(?: points| marks)?$/i.test(footer[0]) &&
+    !footer[descriptionColumn] ? footer[maximumColumn] : undefined;
+  const statedTotal = standaloneTotal ?? tableTotal;
+  if (!statedTotal || !points.test(statedTotal) || Number(statedTotal) <= 0 || !rows.length) return;
   const criteria: SourceCriterion[] = [];
+  const extras: string[] = [];
   const names = new Set<string>();
   for (const row of rows) {
     const name = row[0], maximum = row[maximumColumn], description = row[descriptionColumn];
-    if (row.length !== 3 || !name || !description || !points.test(maximum) ||
+    if (row.length !== 3 || !name || !description ||
         /\b(?:total|subtotal|bonus|deduction|penalty|extra credit)\b/i.test(name) ||
         names.has(fold(name))) return;
     names.add(fold(name));
-    criteria.push({ name, max_score: Number(maximum), description });
+    const unscored = /^(?:0(?:\.0+)?|unscored|not scored)$/i.test(maximum);
+    if (!unscored && !points.test(maximum)) return;
+    if (unscored) extras.push(name + ": " + description);
+    else criteria.push({ name, max_score: Number(maximum), description });
   }
   const source = lines.join("\n");
   // Row maxima alone cannot encode a choice of rows or an overall score cap.
@@ -108,7 +118,7 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
   const capsScore = /\b(?:score|total|marks|points|grade)\s+(?:(?:is|are|will be|must be)\s+)?(?:capped|limited)\b|\b(?:cap|limit)\s+(?:the\s+)?(?:overall\s+|final\s+)?(?:total|score|marks|points|grade)\b|\b(?:overall|point|score) cap\b/i;
   if (selectsScoredRows.test(source) || capsScore.test(source)) return;
   if (/\b(?:bonus|extra credit|deduct(?:ion|ed|ions|s)?|penalt(?:y|ies))\b/i.test(source) || hasPointAdjustments(source) || hasScoreConversion(source)) return;
-  const result = finish(criteria, [Number(footer[maximumColumn])]);
+  const result = finish(criteria, [Number(statedTotal)], extras.join("\n"));
   return result.rubric ? { ...result, layout: "points_table" } : undefined;
 }
 

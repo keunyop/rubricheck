@@ -244,6 +244,8 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
       const sources = [
         "Criterion | Max points | Description\nThesis | 10 | State a clear argument.\nTotal | 10 |",
         "Criterion\tDescription\tMax points\nThesis\tState a clear argument.\t10\nTotal\t\t10",
+        "Criterion | Description | Max points\nThesis | State a clear argument. | 10\nFormatting | Submit a legible copy. | 0\nTotal points: 10",
+        "Criterion | Max points | Description\nThesis | 10 | State a clear argument.\nCover sheet | Not scored | Attach a cover sheet.\nTotal | 10 |",
       ];
       try {
         for (const [index, source] of sources.entries()) {
