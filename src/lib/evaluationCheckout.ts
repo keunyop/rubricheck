@@ -34,14 +34,16 @@ export async function createEvaluationCheckout(stripe: Stripe, params: Stripe.Ch
   const key = "rubricheck:evaluationCheckout:" + CHECKOUT_CURRENCY + ":" + ownerHash(email) + ":" + id;
   const previous = await redis.get<string>(key);
   if (previous) {
-    const session = await stripe.checkout.sessions.retrieve(previous);
+    const session = await stripe.checkout.sessions.retrieve(previous, { expand: ["line_items"] });
     if (session.status === "complete") return session;
     if (session.status === "open") {
       // The shared result key may point to a different pack or a Pro checkout.
       const sameProduct = params.metadata?.credit_pack_id
         ? session.metadata?.credit_pack_id === params.metadata.credit_pack_id
         : Boolean(params.metadata?.pro_plan && session.metadata?.pro_plan === params.metadata.pro_plan);
-      if (sameProduct) return session;
+      const items = session.line_items?.data;
+      if (sameProduct && items?.length === 1 && items[0].quantity === 1 &&
+          items[0].price?.id === params.line_items?.[0].price && session.currency === CHECKOUT_CURRENCY) return session;
       // If a payment completes concurrently, stop here and recover it on retry.
       await stripe.checkout.sessions.expire(session.id);
     } else if (session.status !== "expired") {

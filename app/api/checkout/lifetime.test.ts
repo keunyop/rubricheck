@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, mock, test } from "node:test";
 import type Stripe from "stripe";
-import { PRO_LIFETIME_STRIPE_PRICE_ID } from "../../../src/config/proCheckout.ts";
+import { includesProLookupKey, PRO_LIFETIME_STRIPE_PRICE_ID, SANDBOX_MONTHLY_LOOKUP_KEY } from "../../../src/config/proCheckout.ts";
 
 let email: string | null = null;
 let activePro = false;
@@ -25,8 +25,11 @@ mock.module("stripe", { defaultExport: class {
       const prices: Record<string, { id: string; unit_amount: number }> = {
         pro_monthly_usd_v1: { id: "price_1UXw8mBUXk6e3lrd1Lh0W0VX", unit_amount: 799 },
         pro_annual_usd_v1: { id: "price_1UXw7hBUXk6e3lrdr3PmfmM7", unit_amount: 5999 },
+        [SANDBOX_MONTHLY_LOOKUP_KEY]: { id: "price_sandbox", unit_amount: 799 },
       };
-      return { data: prices[key] ? [{ ...prices[key], lookup_key: key, currency: "usd", active: true, type: "recurring" }] : [] };
+      return { data: prices[key] ? [{ ...prices[key], lookup_key: key, currency: "usd", active: true, type: "recurring",
+        recurring: { interval: key.includes("annual") ? "year" : "month", interval_count: 1, usage_type: "licensed" },
+        ...(key === SANDBOX_MONTHLY_LOOKUP_KEY ? {} : priceOverrides) }] : [] };
     },
   };
   customers = { search: async () => ({ data: [] }) };
@@ -123,6 +126,35 @@ test("existing Pro access prevents another lifetime payment", async () => {
   assert.equal((await response.json()).code, "ALREADY_PRO_ACTIVE");
   assert.equal(checkoutParams.length, 0);
   assert.equal(retrievedPrices.length, 0);
+});
+
+test("subscription checkout fails closed for incorrect pricing or cadence in live mode", async () => {
+  email = "student@example.com";
+  process.env.STRIPE_SECRET_KEY = "sk_live_mock";
+  for (const invalid of [
+    { unit_amount: 0 }, { currency: "cad" }, { type: "one_time" },
+    { recurring: { interval: "year", interval_count: 1, usage_type: "licensed" } },
+    { recurring: { interval: "month", interval_count: 2, usage_type: "licensed" } },
+    { recurring: { interval: "month", interval_count: 1, usage_type: "metered" } },
+  ]) {
+    priceOverrides = invalid;
+    const response = await request({ plan: "monthly" });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "PRO_PRICE_INVALID");
+  }
+  assert.equal(checkoutParams.length, 0);
+  assert.ok(!priceLookups.includes(SANDBOX_MONTHLY_LOOKUP_KEY));
+  assert.equal(includesProLookupKey([SANDBOX_MONTHLY_LOOKUP_KEY]), false);
+});
+
+test("a zero-dollar fixture can only fall back to the regular amount in the sandbox", async () => {
+  email = "student@example.com";
+  process.env.STRIPE_SECRET_KEY = "sk_test_mock";
+  priceOverrides = { unit_amount: 0 };
+  assert.equal((await request({ plan: "monthly" })).status, 200);
+  assert.deepEqual(priceLookups, ["pro_monthly_usd_v1", SANDBOX_MONTHLY_LOOKUP_KEY]);
+  assert.deepEqual(checkoutParams[0].line_items, [{ price: "price_sandbox", quantity: 1 }]);
+  assert.equal(includesProLookupKey([SANDBOX_MONTHLY_LOOKUP_KEY]), true);
 });
 
 test("monthly and annual checkout select the supplied USD prices and disable currency conversion", async () => {

@@ -27,6 +27,17 @@ test("evaluation recovers invalid model output without inventing scores or unbou
   t.mock.method(console, "error", (...args: unknown[]) => logs.push(args));
   t.mock.method(console, "warn", (...args: unknown[]) => logs.push(args));
   for (const mode of ["standard", "strict"] as GradingMode[]) {
+    await t.test(mode + " paid feedback repairs missing detail before merging a saved grade", async () => {
+      const complete = { ...valid, criteria_scores: [{ ...valid.criteria_scores[0], detailed_breakdown: "Compare the quotation to the claim." }] };
+      responses = [valid, complete]; prompts.length = 0;
+      const options = { detailLevel: "detailed" as const };
+      assert.deepEqual(await evaluateAssignment(rubric, "Synthetic assignment", mode, options), complete);
+      assert.match(prompts[0], /detailed_breakdown is required/);
+      assert.match(prompts[1], /criteria_scores\.0\.detailed_breakdown/);
+      responses = [valid, valid]; prompts.length = 0;
+      await assert.rejects(evaluateAssignment(rubric, "Synthetic assignment", mode, options), /EVALUATION_OUTPUT_INVALID/);
+      assert.equal(prompts.length, 2);
+    });
     await t.test(mode + " retries a negative deduction score and returns only the valid re-evaluation", async () => {
       responses = [negative, valid]; prompts.length = 0;
       const result = await evaluateAssignment(rubric, "Synthetic assignment", mode);

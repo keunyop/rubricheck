@@ -1,6 +1,7 @@
 import { CHECKOUT_CURRENCY } from "./billing.ts";
 
 export const PRO_MONTHLY_LOOKUP_KEY = "pro_monthly_usd_v1";
+export const SANDBOX_MONTHLY_LOOKUP_KEY = "pro_monthly_usd_sandbox_v1";
 export const PRO_ANNUAL_LOOKUP_KEY = "pro_annual_usd_v1";
 export const PRO_LIFETIME_LOOKUP_KEY = "pro_lifetime_usd_v1";
 export const PRO_LIFETIME_PRICE_CENTS = 9999;
@@ -18,8 +19,8 @@ export function isProCheckoutPlanAvailable(plan: ProCheckoutPlan): boolean {
   return plan !== "lifetime" || PRO_LIFETIME_CHECKOUT_ENABLED;
 }
 
-const PRO_MONTHLY_PRICE_CENTS = 799;
-const PRO_ANNUAL_PRICE_CENTS = 5999;
+export const PRO_MONTHLY_PRICE_CENTS = 799;
+export const PRO_ANNUAL_PRICE_CENTS = 5999;
 
 function formatPriceLabel(amountCents: number): string {
   return `$${(amountCents / 100).toFixed(2)}`;
@@ -121,6 +122,7 @@ export function includesProLookupKey(lookupKeys: readonly string[]): boolean {
     // Recognize prior subscriptions for restoration and lifecycle webhooks only.
     // New checkout always resolves the USD keys above.
     return normalized === PRO_MONTHLY_LOOKUP_KEY || normalized === PRO_ANNUAL_LOOKUP_KEY ||
+      (normalized === SANDBOX_MONTHLY_LOOKUP_KEY && /^[sr]k_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? "")) ||
       normalized === "pro_monthly" || normalized === "pro_annual";
   });
 }

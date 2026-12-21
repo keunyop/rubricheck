@@ -61,6 +61,17 @@ export async function evaluateAssignment(
         ...(mode === "strict" ? { systemInstruction: STRICT_JSON_SYSTEM_INSTRUCTION } : {}),
       });
       const evaluation = parseEvaluationByMode(mode, normalizeModelEvaluation(modelResult));
+      if (options?.detailLevel === "detailed") {
+        // A paid result cannot be merged or exported with missing detail.
+        // Validate here so the existing bounded repair attempt can recover.
+        const missing = evaluation.criteria_scores.findIndex(row => !row.detailed_breakdown?.trim());
+        if (missing >= 0 || evaluation.criteria_scores.length !== rubric.criteria.length) {
+          throw new EvaluationValidationError([{
+            code: "custom",
+            path: missing >= 0 ? ["criteria_scores", missing, "detailed_breakdown"] : ["criteria_scores"],
+          }]);
+        }
+      }
       try { buildScoreAdjustments(rubric, evaluation); }
       catch { throw new EvaluationValidationError([{ code: "custom", path: ["score_adjustments"] }]); }
       return evaluation;

@@ -72,6 +72,10 @@ export function getCreditPackPriceLabel(packId: CreditPackId): string {
   return "$" + (CREDIT_PACK_CONFIG[packId].priceCents / 100).toFixed(2);
 }
 
+export function getCreditPackPriceCents(packId: CreditPackId): number {
+  return CREDIT_PACK_CONFIG[packId].priceCents;
+}
+
 export function getCreditUnitPriceLabel(packId: CreditPackId): string {
   const { priceCents, credits } = CREDIT_PACK_CONFIG[packId];
   return "$" + (priceCents / credits / 100).toFixed(2);

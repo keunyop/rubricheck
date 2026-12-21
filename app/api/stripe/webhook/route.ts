@@ -333,6 +333,11 @@ export async function POST(request: Request) {
     return errorResponse(context, 400, "STRIPE_SIGNATURE_INVALID", "Invalid Stripe webhook signature.");
   }
 
+  // A sandbox may forward signed events to the same URL as the live app.
+  const keyMode = /^[rs]k_(live|test)_/.exec(process.env.STRIPE_SECRET_KEY?.trim() ?? "")?.[1];
+  if (keyMode && event.livemode !== (keyMode === "live")) {
+    return NextResponse.json({ received: true, ignored: "mode_mismatch" });
+  }
   const traceFields = getEventTraceFields(event);
   // Independent idempotency keys (invoice / payment intent / refund). Retry analytics
   // even when the existing entitlement event marker has already been written.

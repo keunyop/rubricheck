@@ -4,8 +4,10 @@ import Stripe from "stripe";
 
 import {
   getLookupKeyForCreditPack,
+  getCreditPackPriceCents,
   normalizeCreditPackId,
 } from "../../../../src/config/creditPacks";
+import { matchesPrice } from "../../../../src/lib/checkoutPrice";
 import {
   CREDIT_SESSION_COOKIE_NAME,
   CREDIT_SESSION_TTL_SECONDS,
@@ -182,6 +184,9 @@ export async function POST(request: Request) {
     const priceResult = await getStripeClient().prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
     const stripePriceId = priceResult.data[0]?.id;
     if (!stripePriceId) return respond(errorResponse(context, 500, "STRIPE_PRICE_NOT_FOUND", "Checkout price is unavailable."), "error");
+    if (!matchesPrice(priceResult.data[0], getCreditPackPriceCents(packId))) {
+      return respond(errorResponse(context, 503, "CREDIT_PRICE_INVALID", "Credit pricing is temporarily unavailable."), "error");
+    }
 
     const stripe = getStripeClient();
     const existingCustomerId = await findExistingStripeCustomerId(requestEmail);

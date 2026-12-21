@@ -1360,8 +1360,10 @@ export default function Home() {
                 setDraftRestoreNotice("Purchase confirmed. Detailed feedback is still pending. Refresh to retry without another purchase or credit charge.");
                 return;
               }
+              setResultOwnerEmail(currentAccountRef.current);
               setGradeResult(detail.result);
               setResultMode(detail.mode);
+              setWorkspaceView("result");
               setShouldFocusEvaluationHeading(true);
               setDraftRestoreNotice("Upgrade complete. Detailed feedback for your original assignment is ready.");
               removeCheckoutSessionIdFromUrl();

@@ -5,8 +5,10 @@ import {
   includesProLookupKey,
   isProCheckoutPlanAvailable,
   PRO_LIFETIME_STRIPE_PRICE_ID,
+  SANDBOX_MONTHLY_LOOKUP_KEY,
   resolveProCheckoutPlan,
 } from "../../../src/config/proCheckout";
+import { matchesPrice, planAmounts } from "../../../src/lib/checkoutPrice";
 import { createRequestContext, errorResponse, successJson } from "../../../src/lib/apiError";
 import {
   getPayloadSizeApprox,
@@ -176,18 +178,11 @@ export async function POST(request: Request) {
     if (!appUrl) return respond(errorResponse(context, 500, "APP_URL_MISSING", "Checkout is not configured."), "error");
 
     const existingCheckout = await findEvaluationCheckout(getStripeClient(), requestEmail, evaluationId);
-    if (existingCheckout?.status === "open" && existingCheckout.metadata?.pro_plan !== requestedPlan) {
-      // A result may have an unfinished monthly/annual/top-up checkout. Replace
-      // it when the customer chooses a different plan, rather than charge that price.
-      await getStripeClient().checkout.sessions.expire(existingCheckout.id);
-    } else if (existingCheckout) {
-      const url = existingCheckout.status === "complete"
-        ? appUrl + "/?checkout_session_id=" + existingCheckout.id + "&evaluation_id=" + evaluationId
-        : existingCheckout.url;
-      if (url) {
-        if (existingCheckout.status === "open") await recordGrowthCheckout(request, existingCheckout.id, `pro_${requestedPlan}`);
-        return respond(successJson(context, { url }), "success");
-      }
+    // Recover a paid result even after a price change. Open sessions must go
+    // through the active subscription and line-item checks below.
+    if (existingCheckout?.status === "complete") {
+      const url = appUrl + "/?checkout_session_id=" + existingCheckout.id + "&evaluation_id=" + evaluationId;
+      return respond(successJson(context, { url }), "success");
     }
     const accountEntitlement = await getAccountEntitlementByEmail(requestEmail);
     const alreadyActivePro = isActiveProAccountEntitlement(accountEntitlement) ||
@@ -204,11 +199,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const price = requestedPlan === "lifetime"
+    let price = requestedPlan === "lifetime"
       ? await getStripeClient().prices.retrieve(PRO_LIFETIME_STRIPE_PRICE_ID, { expand: ["product"] })
       : (await getStripeClient().prices.list({ lookup_keys: [getLookupKeyForProCheckoutPlan(requestedPlan)], active: true, limit: 1 })).data[0];
+    // Older sandboxes may reserve the original key for a zero-dollar QA subscription.
+    if (requestedPlan === "monthly" && /^[sr]k_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? "") &&
+        (!price || !matchesPrice(price, planAmounts.monthly, "month"))) {
+      price = (await getStripeClient().prices.list({ lookup_keys: [SANDBOX_MONTHLY_LOOKUP_KEY], active: true, limit: 1 })).data[0];
+    }
     const stripePriceId = price?.id;
     if (!stripePriceId) return respond(errorResponse(context, 500, "STRIPE_PRICE_NOT_FOUND", "Checkout price is unavailable."), "error");
+    if (requestedPlan !== "lifetime" && !matchesPrice(price, planAmounts[requestedPlan], requestedPlan === "monthly" ? "month" : "year")) {
+      return respond(errorResponse(context, 503, "PRO_PRICE_INVALID", "Pro pricing is temporarily unavailable."), "error");
+    }
     if (requestedPlan === "lifetime" && (!price.active || !isLifetimePrice(price) ||
       (typeof price.product !== "string" && (!("active" in price.product) || !price.product.active)))) {
       return respond(errorResponse(context, 503, "LIFETIME_PRICE_INVALID", "Lifetime checkout price is not configured correctly."), "error");

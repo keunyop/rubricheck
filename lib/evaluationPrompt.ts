@@ -24,7 +24,7 @@ function buildSchemaDescription(mode: GradingMode, detailLevel: EvaluationDetail
       "estimated_range": [integer, integer],
       "feedback": "string",
       "evidence": ${evidenceShape},
-      "detailed_breakdown": "string (optional)",
+      "detailed_breakdown": "string",
       "example_revisions": ["string", "string"]
     }
   ],
@@ -54,7 +54,7 @@ function buildRules(mode: GradingMode, detailLevel: EvaluationDetailLevel): stri
       ? [
           "- rationale must be one line, <= 220 chars.",
           "- feedback must be one line, <= 1200 chars.",
-          "- detailed_breakdown is optional; if included, keep it concise (<= 900 chars).",
+          "- detailed_breakdown is required for every criterion. Explain which evidence meets the criterion, what is missing, and one specific way to improve it (<= 900 chars).",
           "- example_revisions is required and must provide 1-2 short revision ideas.",
         ]
       : [

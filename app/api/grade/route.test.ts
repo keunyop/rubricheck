@@ -23,7 +23,8 @@ let weightedFixture = false;
 const rubric = { criteria: [{ name: "Thesis", max_score: 10, description: "Clarity" }] };
 const evaluation = {
   summary: "Clear argument", top_improvements: ["Add evidence", "Add detail", "Revise conclusion"],
-  criteria_scores: [{ name: "Thesis", score: 8, rationale: "Clear", estimated_range: [7, 9], feedback: "Add detail" }],
+  criteria_scores: [{ name: "Thesis", score: 8, rationale: "Clear", estimated_range: [7, 9], feedback: "Add detail",
+    detailed_breakdown: "The main claim is clear. Add a specific reason to support it." }],
 };
 const adjustmentRules = [
   { name: "Citations", kind: "deduction", max_points: 2, description: "Deduct 2 when the required citation is missing." },

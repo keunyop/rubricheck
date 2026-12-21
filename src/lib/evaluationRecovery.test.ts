@@ -94,10 +94,10 @@ test("recovery binds ownership, rejects expired IDs, serializes upgrades and reu
         if (!sessions.has(options.idempotencyKey)) sessions.set(options.idempotencyKey, { id: "cs_test_" + ++creates, status: "open", url: "https://checkout.stripe.com/test" });
         return sessions.get(options.idempotencyKey);
       },
-      retrieve: async (id: string) => ({ id, status, metadata, url: status === "open" ? "https://checkout.stripe.com/test" : null }),
+      retrieve: async (id: string) => ({ id, status, metadata, currency: "usd", line_items: { data: [{ price: { id: "price_pack" }, quantity: 1 }] }, url: status === "open" ? "https://checkout.stripe.com/test" : null }),
       expire: async (id: string) => { expired.push(id); },
     } } } as unknown as Stripe;
-    const params = { mode: "payment" as const, metadata, ...evaluationCheckoutFields("https://example.com", saved.evaluation_id) };
+    const params = { mode: "payment" as const, metadata, line_items: [{ price: "price_pack", quantity: 1 }], ...evaluationCheckoutFields("https://example.com", saved.evaluation_id) };
     values.set("rubricheck:evaluationCheckout:" + ownerHash("student@example.com") + ":" + saved.evaluation_id, "cs_legacy_cad");
     assert.equal(await findEvaluationCheckout(stripe, "student@example.com", saved.evaluation_id), null,
       "A cached checkout from before the USD migration must not be resumed");
@@ -123,6 +123,14 @@ test("recovery binds ownership, rejects expired IDs, serializes upgrades and reu
     status = "complete";
     assert.equal((await checkout()).id, "cs_test_4", "recover any completed purchase without creating another");
     assert.equal(creates, 4);
+
+    status = "open";
+    metadata = { credit_pack_id: "10" };
+    const repriced = await createEvaluationCheckout(stripe, {
+      ...params, line_items: [{ price: "price_corrected", quantity: 1 }],
+    }, "student@example.com", saved.evaluation_id);
+    assert.equal(repriced.id, "cs_test_5", "replace a stale price for the same pack");
+    assert.equal(expired.at(-1), "cs_test_4");
 
     const key = "rubricheck:evaluation:" + saved.evaluation_id;
     const record = JSON.parse(values.get(key)!);

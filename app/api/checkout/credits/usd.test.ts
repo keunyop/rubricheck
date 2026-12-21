@@ -3,6 +3,7 @@ import { after, beforeEach, mock, test } from "node:test";
 import type Stripe from "stripe";
 
 const priceLookups: string[] = [];
+let priceOverrides: Record<string, unknown> = {};
 const checkoutParams: Stripe.Checkout.SessionCreateParams[] = [];
 const previousAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 const previousStripeKey = process.env.STRIPE_SECRET_KEY;
@@ -16,7 +17,8 @@ mock.module("stripe", { defaultExport: class {
       credits_25_usd_v1: "price_1UXwAHBUXk6e3lrdSTg2EdrA",
       credits_60_usd_v1: "price_1UXwB1BUXk6e3lrd8NHNaBHK",
     };
-    return { data: prices[key] ? [{ id: prices[key] }] : [] };
+    return { data: prices[key] ? [{ id: prices[key], active: true, currency: "usd", type: "one_time",
+      unit_amount: key.includes("_10_") ? 499 : key.includes("_25_") ? 999 : 1999, ...priceOverrides }] : [] };
   } };
   customers = { search: async () => ({ data: [] }) };
 } });
@@ -49,6 +51,7 @@ mock.module("../../../../src/lib/abuseTelemetry.ts", { namedExports: {
 
 const { POST } = await import("./route.ts");
 beforeEach(() => {
+  priceOverrides = {};
   priceLookups.length = 0;
   checkoutParams.length = 0;
   process.env.NEXT_PUBLIC_APP_URL = "https://rubricheck.com";
@@ -59,6 +62,18 @@ after(() => {
   else process.env.NEXT_PUBLIC_APP_URL = previousAppUrl;
   if (previousStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY;
   else process.env.STRIPE_SECRET_KEY = previousStripeKey;
+});
+
+test("credit checkout rejects a mismatched Stripe price before creating a session", async () => {
+  for (const invalid of [{ unit_amount: 0 }, { unit_amount: 999 }, { currency: "cad" }, { active: false }, { type: "recurring" }]) {
+    priceOverrides = invalid;
+    const response = await POST(new Request("https://rubricheck.com/api/checkout/credits", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ packId: "10" }),
+    }));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "CREDIT_PRICE_INVALID");
+  }
+  assert.equal(checkoutParams.length, 0);
 });
 
 test("all credit packs select the supplied USD prices and carry their keys into fulfillment metadata", async () => {
