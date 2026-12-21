@@ -1,4 +1,4 @@
-﻿-- Run on an EMPTY disposable database after credits_mvp.sql and admin_dashboard.sql.
+﻿-- Run on an EMPTY disposable database after supabase/migrations/20260227100332_credits_mvp.sql and admin_dashboard.sql.
 -- All fixture data is rolled back.
 begin;
 insert into public.free_usage_counters(email, evaluate_count)

@@ -14,6 +14,7 @@ import {
 } from "./credits.ts";
 import { getCreditEmailFromCookie } from "./creditSession.ts";
 import { getRequestIp } from "./freeUsageActor.ts";
+import { hasSupabaseConfig } from "./supabaseRest.ts";
 import { reserveFreeEvaluateUsage, settleFreeEvaluateUsage, type FreeUsageReservation } from "./freeUsage.ts";
 import {
   getAccountEntitlementByEmail,
@@ -276,8 +277,17 @@ async function checkFreeEvaluateWithCredits(request: Request, requestKey?: strin
       };
     }
 
-    if (currentCreditBalance > 0) {
-      const creditReservation = await reserveOneCreditForRequest(request);
+    // A retry can refer to the last credit, even when the balance is now zero.
+    if (currentCreditBalance > 0 || (requestKey && hasSupabaseConfig())) {
+      const creditReservation = await reserveOneCreditForRequest(request, requestKey);
+      if (creditReservation.duplicate) {
+        return {
+          allowed: false, limit: FREE_TRIAL_LIMIT, remaining: 0,
+          plan: "free", billingSource: "free", creditsBalance: creditReservation.balanceAfter,
+          errorCode: "EVALUATION_ALREADY_COMPLETED",
+          errorMessage: "This evaluation has already been submitted. Check your saved results before trying again.",
+        };
+      }
       if (creditReservation.reserved && creditReservation.reservation) {
         return {
           allowed: true,

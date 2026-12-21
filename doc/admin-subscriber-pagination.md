@@ -2,7 +2,7 @@
 
 ## Deployment
 
-Apply `supabase/admin_dashboard.sql` in the Supabase SQL Editor **before deploying the application**. The existing billing schema (`supabase/credits_mvp.sql`) must already be installed. This additive script can be reapplied and does not modify subscriber data. Do not rerun the base billing schema on an existing deployment.
+Apply `supabase/admin_dashboard.sql` in the Supabase SQL Editor **before deploying the application**. The existing billing schema (`supabase/migrations/20260227100332_credits_mvp.sql`) must already be installed. This additive script can be reapplied and does not modify subscriber data. Do not rerun the base billing schema on an existing deployment.
 
 The new RPC is restricted to `service_role`. The existing admin API authorization still runs before querying it. No environment variables are added. Without the SQL function, the dashboard API returns an error; it does not fall back to downloading all users.
 
@@ -23,5 +23,5 @@ The database still aggregates the source tables to compute exact global totals a
 ## Verification
 
 - `node --import ./scripts/register-test-resolver.mjs --test --experimental-strip-types src/lib/adminDashboard.test.ts`
-- On an empty disposable PostgreSQL database with the Supabase roles, apply `credits_mvp.sql`, then `admin_dashboard.sql`, then run `psql -v ON_ERROR_STOP=1 -f supabase/admin_dashboard.test.sql`. Fixtures roll back. Tests cover identity merging, credits, summary totals, stable pages, search, empty results, bounds, permissions and more than 50,000 source rows.
+- On an empty disposable PostgreSQL database with the Supabase roles, apply `supabase/migrations/20260227100332_credits_mvp.sql`, then `admin_dashboard.sql`, then run `psql -v ON_ERROR_STOP=1 -f supabase/admin_dashboard.test.sql`. Fixtures roll back. Tests cover identity merging, credits, summary totals, stable pages, search, empty results, bounds, permissions and more than 50,000 source rows.
 - Start a local development server with `ADMIN_SECRET=local-admin-pagination-test`, then run `node scripts/check_admin_pagination.mjs`. Default URL: `http://127.0.0.1:3108`; override with `TEST_BASE_URL` and `TEST_ADMIN_SECRET`. The browser uses mocked API data.

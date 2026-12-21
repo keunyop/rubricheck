@@ -198,7 +198,7 @@ Run `npm run test:all` and `npm run test:rubrics:browser` for regression coverag
 
 ## Free evaluation usage
 
-Before deploying the reservation-based evaluation flow, apply `supabase/free_evaluate_reservations.sql` after the existing billing schema. See [deployment, behavior and verification](doc/free-evaluation-reservations.md).
+For new Supabase databases, apply all files in `supabase/migrations` in order. For existing databases, [reconcile the billing baseline and install paid request deduplication](doc/supabase-billing-verification.md) before deploying the app. See also [free evaluation reservations](doc/free-evaluation-reservations.md).
 
 
 ## Assignment sidebar and projects

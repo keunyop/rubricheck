@@ -34,6 +34,37 @@ test("partial refunds are keyed by refund ID so repeated cumulative charge event
   assert.equal(rows.size,2);assert.equal([...rows.values()].reduce((n,r)=>n+Number(r.p_amount),0),-300);
 });
 
+test("test payments require an explicitly isolated local branch and Stripe test key", async () => {
+  rows.clear();
+  const saved = process.env;
+  const ref = "a".repeat(20);
+  const sandbox = event("checkout.session.completed", {
+    id: "cs_test", mode: "payment", payment_status: "paid", payment_intent: "pi_test",
+    amount_total: 499, currency: "usd", metadata: { growth_account: account, purchase_type: "credits" },
+  }, false);
+  const isolated = {
+    ...saved, NODE_ENV: "test" as const, VERCEL: "", BILLING_TEST_BRANCH_REF: ref,
+    SUPABASE_URL: `https://${ref}.supabase.co/functions/v1/billing-qa`, STRIPE_SECRET_KEY: "sk_test_dummy",
+  };
+  try {
+    for (const override of [
+      { VERCEL: "1" }, { NODE_ENV: "production" as const }, { BILLING_TEST_BRANCH_REF: "" },
+      { STRIPE_SECRET_KEY: "sk_live_dummy" }, { SUPABASE_URL: `https://${ref}.supabase.co` },
+      { BILLING_TEST_BRANCH_REF: "b".repeat(20) },
+    ]) {
+      process.env = { ...isolated, ...override };
+      await recordStripeGrowth(sandbox, stripe);
+      assert.equal(rows.size, 0);
+    }
+    process.env = isolated;
+    await recordStripeGrowth(sandbox, stripe);
+    assert.equal(rows.size, 1);
+  } finally {
+    process.env = saved;
+    rows.clear();
+  }
+});
+
 test("USD subscription lookup keys identify invoice revenue even without plan metadata", async () => {
   for (const [lookupKey, expected] of [["pro_monthly_usd_v1", "pro_monthly"], ["pro_annual_usd_v1", "pro_annual"]]) {
     rows.clear();

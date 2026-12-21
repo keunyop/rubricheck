@@ -19,8 +19,14 @@ export function invoicePaymentKind(reason: string | null) {
 }
 export async function recordStripeGrowth(event: Stripe.Event, stripe: Stripe) {
   if (!growthEnabled()) return;
-  // Never mix Stripe test traffic with production. Local tests exercise pure logic.
-  if (!event.livemode) return;
+  // A test ledger is opt-in and restricted to an isolated Supabase test gateway.
+  // Never record a sandbox payment in a deployed analytics database.
+  if (!event.livemode) {
+    const ref = process.env.BILLING_TEST_BRANCH_REF;
+    if (process.env.NODE_ENV !== "test" || process.env.VERCEL || !ref || !/^[a-z]{20}$/.test(ref) ||
+        !/^[rs]k_test_/.test(process.env.STRIPE_SECRET_KEY ?? "") ||
+        process.env.SUPABASE_URL !== `https://${ref}.supabase.co/functions/v1/billing-qa`) return;
+  }
   async function account(metadata: Record<string, string> | null | undefined, customer: string | { id: string } | null, email?: string | null) {
     if (validAccountKey(metadata?.growth_account)) return metadata!.growth_account;
     if (!email && customer) {

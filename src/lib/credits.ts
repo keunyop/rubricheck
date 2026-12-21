@@ -48,6 +48,7 @@ export type RefundableCreditSummary = {
 
 type SupabaseReserveResult = {
   reserved?: unknown;
+  duplicate?: unknown;
   balance_after?: unknown;
   usage_event_id?: unknown;
   lot_id?: unknown;
@@ -340,8 +341,9 @@ async function decrementCreditsSupabase(target: CreditStorageTarget, amount: num
   return getCreditBalanceForTarget(target);
 }
 
-async function reserveOneCreditSupabase(target: CreditStorageTarget): Promise<{
+async function reserveOneCreditSupabase(target: CreditStorageTarget, requestKey?: string): Promise<{
   reserved: boolean;
+  duplicate?: boolean;
   balanceAfter: number;
   reservation: CreditReservation | null;
 }> {
@@ -349,6 +351,7 @@ async function reserveOneCreditSupabase(target: CreditStorageTarget): Promise<{
   const raw = await callSupabaseRpc<SupabaseReserveResult>("rubricheck_reserve_one_credit", {
     p_owner_type: owner.ownerType,
     p_owner_id: owner.ownerId,
+    ...(requestKey ? { p_request_key: requestKey } : {}),
   });
 
   const reserved = parseBoolean(raw?.reserved);
@@ -359,6 +362,7 @@ async function reserveOneCreditSupabase(target: CreditStorageTarget): Promise<{
   if (!reserved || !usageEventId) {
     return {
       reserved: false,
+      duplicate: parseBoolean(raw?.duplicate),
       balanceAfter,
       reservation: null,
     };
@@ -563,8 +567,9 @@ export async function getRefundableCreditSummaryForRequest(request: Request): Pr
   return getRefundableCreditSummaryForTarget(target);
 }
 
-export async function reserveOneCreditForRequest(request: Request): Promise<{
+export async function reserveOneCreditForRequest(request: Request, requestKey?: string): Promise<{
   reserved: boolean;
+  duplicate?: boolean;
   balanceAfter: number;
   reservation: CreditReservation | null;
 }> {
@@ -579,7 +584,7 @@ export async function reserveOneCreditForRequest(request: Request): Promise<{
   }
 
   if (hasSupabaseConfig()) {
-    return reserveOneCreditSupabase(target);
+    return reserveOneCreditSupabase(target, requestKey);
   }
 
   if (!hasRedisConfig()) {

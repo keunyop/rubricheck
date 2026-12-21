@@ -5,6 +5,7 @@ import { includesProLookupKey, PRO_LIFETIME_STRIPE_PRICE_ID, SANDBOX_MONTHLY_LOO
 
 let email: string | null = null;
 let activePro = false;
+let customers: { id: string; email: string }[] = [];
 let priceOverrides: Record<string, unknown> = {};
 const retrievedPrices: string[] = [];
 const priceLookups: string[] = [];
@@ -32,7 +33,12 @@ mock.module("stripe", { defaultExport: class {
         ...(key === SANDBOX_MONTHLY_LOOKUP_KEY ? {} : priceOverrides) }] : [] };
     },
   };
-  customers = { search: async () => ({ data: [] }) };
+  customers = { list: async () => ({ data: customers }), search: async () => ({ data: [] }) };
+  subscriptions = { list: async () => ({ data: [] }) };
+} });
+mock.module("../../../src/lib/credits.ts", { namedExports: {
+  getCreditBalanceForTarget: async ({ customerId }: { customerId: string }) =>
+    customerId === "cus_other" ? 50 : customerId === "cus_credits" ? 9 : 0,
 } });
 mock.module("../../../src/lib/creditSession.ts", { namedExports: { getCreditEmailFromCookie: () => email } });
 mock.module("../../../src/lib/accountEntitlements.ts", { namedExports: {
@@ -60,6 +66,7 @@ mock.module("../../../src/lib/abuseTelemetry.ts", { namedExports: {
 const { POST } = await import("./route.ts");
 beforeEach(() => {
   email = null; activePro = false; priceOverrides = {};
+  customers = [];
   retrievedPrices.length = 0; priceLookups.length = 0; checkoutParams.length = 0;
   process.env.NEXT_PUBLIC_APP_URL = "https://rubricheck.com";
   process.env.STRIPE_SECRET_KEY = "test-only-no-network";
@@ -76,6 +83,19 @@ function request(body: Record<string, unknown> = { plan: "lifetime" }) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   }));
 }
+
+test("subscription checkout reuses the signed-in credit owner and ignores unverified customer IDs", async () => {
+  email = "student@example.com";
+  customers = [
+    { id: "cus_other", email: "other@example.com" },
+    { id: "cus_empty", email },
+    { id: "cus_credits", email },
+  ];
+  const response = await request({ plan: "monthly", customerId: "cus_other" });
+  assert.equal(response.status, 200);
+  assert.equal(checkoutParams[0].customer, "cus_credits");
+  assert.equal(checkoutParams[0].customer_email, undefined);
+});
 
 test("lifetime checkout requires login before contacting Stripe", async () => {
   const response = await request();

@@ -2,8 +2,8 @@
 
 ## Deployment
 
-1. Apply `supabase/credits_mvp.sql` for a new database only.
-2. Apply `supabase/free_evaluate_reservations.sql` before deploying this application version.
+1. Apply `supabase/migrations/20260227100332_credits_mvp.sql` for a new database only.
+2. Apply `supabase/migrations/20260915205427_free_evaluate_reservations.sql` before deploying this application version.
 3. Drain old evaluation requests during the rollout. Old application versions still use immediate consumption and do not account for reservations.
 
 The migration preserves existing counters. It cannot distinguish historical successes from historical failures, so it does not refund past usage automatically. Do not rerun the base schema after the migration: it replaces the summary function with the legacy implementation.

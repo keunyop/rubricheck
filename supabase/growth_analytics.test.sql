@@ -1,4 +1,4 @@
--- LOCAL ONLY: execute after credits_mvp.sql and the growth migration.
+-- LOCAL ONLY: execute after supabase/migrations/20260227100332_credits_mvp.sql and the growth migration.
 begin;
 do $$
 declare a text:=repeat('a',64); b text:=repeat('b',64); v uuid:='11111111-1111-4111-8111-111111111111'; n integer; report jsonb;

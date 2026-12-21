@@ -20,7 +20,8 @@ import { getCreditEmailFromCookie } from "../../../src/lib/creditSession";
 import { getAccountEntitlementByEmail, isActiveProAccountEntitlement, hasAccountEntitlementStore } from "../../../src/lib/accountEntitlements";
 import { resolveActiveEntitlementByVerifiedEmail } from "../../../src/lib/entitlementRestore";
 import { isLifetimePrice } from "../../../src/lib/proLifetimePolicy";
-import { buildProCheckoutSessionParams } from "../../../src/lib/proCheckoutSession";
+import { buildProCheckoutSessionParams, selectProCustomer } from "../../../src/lib/proCheckoutSession";
+import { getCreditBalanceForTarget } from "../../../src/lib/credits";
 import { growthCheckoutMetadata, recordGrowthCheckout } from "../../../src/lib/growthServer";
 
 export const runtime = "nodejs";
@@ -78,34 +79,18 @@ function isActiveProSubscription(subscription: Stripe.Subscription): boolean {
 
 async function findCustomerIdsByEmail(email: string): Promise<string[]> {
   const stripe = getStripeClient();
-  try {
-    const searchResult = await stripe.customers.search({
-      query: `email:'${escapeStripeSearchValue(email)}'`,
-      limit: 10,
-    });
-
-    return searchResult.data
-      .map((customer) => customer.id.trim())
-      .filter((customerId) => customerId.length > 0);
-  } catch {
-    const listResult = await stripe.customers.list({
-      email,
-      limit: 10,
-    });
-
-    return listResult.data
-      .map((customer) => customer.id.trim())
-      .filter((customerId) => customerId.length > 0);
-  }
+  // Listing by exact email also sees a customer created by a recent credit checkout.
+  const customers = await stripe.customers.list({ email, limit: 10 }).catch(() =>
+    stripe.customers.search({ query: `email:'${escapeStripeSearchValue(email)}'`, limit: 10 }),
+  );
+  return customers.data
+    .filter((customer) => normalizeEmail(customer.email) === email)
+    .map((customer) => customer.id.trim())
+    .filter(Boolean);
 }
 
-async function emailHasActiveProSubscription(email: string): Promise<boolean> {
+async function hasActiveProSubscription(customerIds: string[]): Promise<boolean> {
   const stripe = getStripeClient();
-  const customerIds = await findCustomerIdsByEmail(email);
-  if (customerIds.length === 0) {
-    return false;
-  }
-
   for (const customerId of customerIds) {
     const subscriptions = await stripe.subscriptions.list({
       customer: customerId,
@@ -186,8 +171,9 @@ export async function POST(request: Request) {
     }
     const accountEntitlement = await getAccountEntitlementByEmail(requestEmail);
     const alreadyActivePro = isActiveProAccountEntitlement(accountEntitlement) ||
-      Boolean(await resolveActiveEntitlementByVerifiedEmail(requestEmail)) || await emailHasActiveProSubscription(requestEmail);
-    if (alreadyActivePro) {
+      Boolean(await resolveActiveEntitlementByVerifiedEmail(requestEmail));
+    const customerIds = alreadyActivePro ? [] : await findCustomerIdsByEmail(requestEmail);
+    if (alreadyActivePro || await hasActiveProSubscription(customerIds)) {
       return respond(
         errorResponse(
           context,
@@ -219,6 +205,8 @@ export async function POST(request: Request) {
 
     const checkoutParams = buildProCheckoutSessionParams({
       plan: requestedPlan, priceId: stripePriceId, email: requestEmail, appUrl, evaluationId,
+      customerId: requestedPlan === "lifetime" ? null : await selectProCustomer(customerIds,
+        (customerId) => getCreditBalanceForTarget({ type: "customer", customerId })),
     });
     const growthMetadata = await growthCheckoutMetadata(request);
     checkoutParams.metadata = { ...checkoutParams.metadata, ...growthMetadata };

@@ -1,5 +1,6 @@
 -- RubriCheck MVP credit ledger schema for Supabase Postgres.
--- Run this once in Supabase SQL Editor with a privileged role.
+-- Baseline for empty databases. Reconcile existing manual installations before migration.
+begin;
 
 create extension if not exists pgcrypto;
 
@@ -93,6 +94,28 @@ create table if not exists public.free_usage_counters (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Payment and usage data is accessed only by the server.
+alter table public.billing_processed_events enable row level security;
+alter table public.credit_payments enable row level security;
+alter table public.credit_lots enable row level security;
+alter table public.credit_usage_events enable row level security;
+alter table public.credit_usage_allocations enable row level security;
+alter table public.credit_refunds enable row level security;
+alter table public.billing_webhook_failures enable row level security;
+alter table public.account_entitlements enable row level security;
+alter table public.free_usage_counters enable row level security;
+revoke all on public.billing_processed_events,
+  public.credit_payments,
+  public.credit_lots,
+  public.credit_usage_events,
+  public.credit_usage_allocations,
+  public.credit_refunds,
+  public.billing_webhook_failures,
+  public.account_entitlements,
+  public.free_usage_counters from public, anon, authenticated;
+grant select on public.credit_lots, public.credit_payments to service_role;
+grant update (remaining_credits, updated_at) on public.credit_lots to service_role;
 
 create index if not exists credit_lots_owner_created_idx
   on public.credit_lots (owner_type, owner_id, created_at, id);
@@ -823,3 +846,4 @@ grant execute on function public.rubricheck_mark_credit_payment_refunded(bigint,
 grant execute on function public.rubricheck_log_webhook_failure(text, text, text, text, text, text, text) to service_role;
 grant execute on function public.rubricheck_upsert_account_entitlement(text, text, text, bigint) to service_role;
 grant execute on function public.rubricheck_get_account_entitlement_by_email(text) to service_role;
+commit;

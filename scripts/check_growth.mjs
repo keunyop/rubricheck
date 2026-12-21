@@ -1,5 +1,5 @@
 // Local end-to-end analytics check. Requires a disposable local PostgreSQL database
-// with credits_mvp.sql and the growth migration, plus the existing Playwright install.
+// with supabase/migrations/20260227100332_credits_mvp.sql and the growth migration, plus the existing Playwright install.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn, spawnSync } from "node:child_process";

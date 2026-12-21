@@ -1,4 +1,4 @@
-﻿-- Apply after credits_mvp.sql, before deploying the paginated admin dashboard.
+﻿-- Apply after supabase/migrations/20260227100332_credits_mvp.sql, before deploying the paginated admin dashboard.
 -- Existing rows are unchanged. Only the service role may call this function.
 begin;
 

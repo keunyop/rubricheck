@@ -98,7 +98,9 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
     else if (name === "rubricheck_settle_free_evaluate") {
       if ((body.p_succeeded && confirmationFailures-- > 0) || (!body.p_succeeded && releaseFails)) throw new Error("store unavailable");
       result = { allowed: true, remaining: body.p_succeeded ? 2 : 3 };
-    } else if (name === "rubricheck_reserve_one_credit") result = { reserved: true, balance_after: credits - 1, usage_event_id: "credit-event", lot_id: 1 };
+    } else if (name === "rubricheck_reserve_one_credit") result = credits > 0
+      ? { reserved: true, balance_after: credits - 1, usage_event_id: "credit-event", lot_id: 1 }
+      : { reserved: false, balance_after: 0, usage_event_id: null, lot_id: null };
     else if (name === "rubricheck_refund_credit_reservation") result = credits;
     else throw new Error("Unexpected fetch: " + url);
     return Response.json(result);

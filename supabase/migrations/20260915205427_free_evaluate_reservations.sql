@@ -1,4 +1,4 @@
-﻿-- Apply after credits_mvp.sql and before deploying the reservation-aware API.
+-- Apply after credits_mvp.sql and before deploying the reservation-aware API.
 begin;
 create table if not exists public.free_evaluate_reservations (
   id uuid primary key,
