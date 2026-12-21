@@ -7,7 +7,7 @@ type CreditPackConfig = {
   credits: number;
   label: string;
   marketingLabel: string;
-  priceLabel: string;
+  priceCents: number;
 };
 
 const CREDIT_PACK_CONFIG: Record<CreditPackId, CreditPackConfig> = {
@@ -16,21 +16,21 @@ const CREDIT_PACK_CONFIG: Record<CreditPackId, CreditPackConfig> = {
     credits: 10,
     label: "10 evaluations",
     marketingLabel: "Starter",
-    priceLabel: "$4.99",
+    priceCents: 499,
   },
   "25": {
     lookupKey: "credits_25_usd_v1",
     credits: 25,
     label: "25 evaluations",
     marketingLabel: "Most Popular",
-    priceLabel: "$9.99",
+    priceCents: 999,
   },
   "60": {
     lookupKey: "credits_60_usd_v1",
     credits: 60,
     label: "60 evaluations",
     marketingLabel: "Best Value",
-    priceLabel: "$19.99",
+    priceCents: 1999,
   },
 };
 
@@ -69,7 +69,12 @@ export function getCreditPackMarketingLabel(packId: CreditPackId): string {
 }
 
 export function getCreditPackPriceLabel(packId: CreditPackId): string {
-  return CREDIT_PACK_CONFIG[packId].priceLabel;
+  return "$" + (CREDIT_PACK_CONFIG[packId].priceCents / 100).toFixed(2);
+}
+
+export function getCreditUnitPriceLabel(packId: CreditPackId): string {
+  const { priceCents, credits } = CREDIT_PACK_CONFIG[packId];
+  return "$" + (priceCents / credits / 100).toFixed(2);
 }
 
 export function resolveCreditPackIdFromLookupKey(lookupKey: unknown): CreditPackId | null {

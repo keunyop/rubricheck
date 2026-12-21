@@ -86,15 +86,18 @@ test("recovery binds ownership, rejects expired IDs, serializes upgrades and reu
 
     let creates = 0;
     let status = "open";
+    let metadata: Record<string, string> = { credit_pack_id: "10" };
+    const expired: string[] = [];
     const sessions = new Map<string, object>();
     const stripe = { checkout: { sessions: {
       create: async (_params: unknown, options: { idempotencyKey: string }) => {
         if (!sessions.has(options.idempotencyKey)) sessions.set(options.idempotencyKey, { id: "cs_test_" + ++creates, status: "open", url: "https://checkout.stripe.com/test" });
         return sessions.get(options.idempotencyKey);
       },
-      retrieve: async (id: string) => ({ id, status, url: status === "open" ? "https://checkout.stripe.com/test" : null }),
+      retrieve: async (id: string) => ({ id, status, metadata, url: status === "open" ? "https://checkout.stripe.com/test" : null }),
+      expire: async (id: string) => { expired.push(id); },
     } } } as unknown as Stripe;
-    const params = { mode: "payment" as const, ...evaluationCheckoutFields("https://example.com", saved.evaluation_id) };
+    const params = { mode: "payment" as const, metadata, ...evaluationCheckoutFields("https://example.com", saved.evaluation_id) };
     values.set("rubricheck:evaluationCheckout:" + ownerHash("student@example.com") + ":" + saved.evaluation_id, "cs_legacy_cad");
     assert.equal(await findEvaluationCheckout(stripe, "student@example.com", saved.evaluation_id), null,
       "A cached checkout from before the USD migration must not be resumed");
@@ -109,6 +112,17 @@ test("recovery binds ownership, rejects expired IDs, serializes upgrades and reu
     status = "expired";
     await createEvaluationCheckout(stripe, params, "student@example.com", saved.evaluation_id);
     assert.equal(creates, 2);
+    status = "open";
+    const checkout = () => createEvaluationCheckout(stripe, params, "student@example.com", saved.evaluation_id);
+    assert.equal((await checkout()).id, "cs_test_2", "reuse the same pack");
+    metadata = { credit_pack_id: "25" };
+    assert.equal((await checkout()).id, "cs_test_3", "replace another pack");
+    metadata = { pro_plan: "monthly" };
+    assert.equal((await checkout()).id, "cs_test_4", "replace a subscription with a one-time pack");
+    assert.deepEqual(expired, ["cs_test_2", "cs_test_3"]);
+    status = "complete";
+    assert.equal((await checkout()).id, "cs_test_4", "recover any completed purchase without creating another");
+    assert.equal(creates, 4);
 
     const key = "rubricheck:evaluation:" + saved.evaluation_id;
     const record = JSON.parse(values.get(key)!);

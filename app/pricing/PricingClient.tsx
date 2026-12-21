@@ -12,7 +12,7 @@ import { PlanComparison } from "../components/PlanComparison";
 import { SubpageBackHomeLink } from "../components/SubpageBackHomeLink";
 
 import { isKnownAdminEmail } from "../../src/config/admin";
-import { CREDIT_PACK_IDS, getCreditPackLabel, getCreditPackMarketingLabel, getCreditPackPriceLabel } from "../../src/config/creditPacks";
+import { CREDIT_PACK_IDS, getCreditPackLabel, getCreditUnitPriceLabel, getCreditPackPriceLabel } from "../../src/config/creditPacks";
 import { PRO_CHECKOUT_DISPLAY, isProCheckoutPlanAvailable, type ProCheckoutPlan } from "../../src/config/proCheckout";
 
 type CheckoutResponse = {
@@ -549,7 +549,7 @@ export function PricingClient() {
                 <p className="mt-1 text-sm text-emerald-700">{t("Pro is already active for this account.")}</p>
               ) : (
                 <ul className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
-                  {[t("Unlimited evaluations"), t("Standard and Strict Mode"), t("Full improvements and criterion feedback"), t("Rewrite suggestions")].map(feature => <li key={feature} className="flex items-start gap-2"><span aria-hidden="true" className="font-semibold text-indigo-600">{"\u2713"}</span>{feature}</li>)}
+                  {[t("Unlimited evaluations"), t("Standard and Strict Mode"), t("Full improvements and criterion feedback"), t("Rewrite suggestions"), t("Revision report (.docx)")].map(feature => <li key={feature} className="flex items-start gap-2"><span aria-hidden="true" className="font-semibold text-indigo-600">{"\u2713"}</span>{feature}</li>)}
                 </ul>
               )}
               <div role="group" aria-label={t("Billing period")} className="mt-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-3">
@@ -600,7 +600,9 @@ export function PricingClient() {
                 {selectedCheckoutPlanDisplay.saveNote ? (
                   <p className="mt-1 text-sm text-indigo-700">{t(selectedCheckoutPlanDisplay.saveNote)}</p>
                 ) : null}
-                {checkoutPlan === "lifetime" ? <p className="mt-2 text-sm text-slate-600">{t("Pay once for ongoing Pro access. No recurring charges.")}</p> : null}
+                <p className="mt-2 text-sm text-slate-600">{checkoutPlan === "lifetime"
+                  ? t("Pay once for ongoing Pro access. No recurring charges.")
+                  : t("Renews automatically until canceled.")}</p>
               </div>
               {signedInEmail ? (
                 <div className="mt-3 break-words text-xs text-slate-500"> {t("Checkout account:")} <span className="font-semibold text-slate-900">{signedInEmail}</span>
@@ -636,6 +638,7 @@ export function PricingClient() {
             <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
               <h2 className="text-xl font-semibold text-slate-900">{t("Evaluation Top-Ups")}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600"> {t("One-time purchase. Credits apply to Evaluate only and unlock Strict Mode plus full evaluation feedback. Rewrite suggestions remain Pro-only.")} </p>
+              <p className="mt-1 text-sm text-slate-700">{t("Each detailed result includes an editable Word revision report.")}</p>
               {typeof creditBalance === "number" ? (
                 <p className="mt-1 text-base text-slate-600">{t("Current credits:")} {creditBalance}</p>
               ) : null}
@@ -658,7 +661,7 @@ export function PricingClient() {
                     className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
                   >
                     <p className="text-sm font-medium text-slate-600">
-                      {t(getCreditPackMarketingLabel(packId))}
+                      {t("About {price} per evaluation", { price: getCreditUnitPriceLabel(packId) })}
                     </p>
                     <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{t(getCreditPackLabel(packId))}</p>
                     <p className="mt-2 text-3xl font-medium tabular-nums text-slate-900"><PricingAmount label={getCreditPackPriceLabel(packId)} /></p>

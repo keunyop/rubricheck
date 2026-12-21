@@ -94,6 +94,24 @@ try {
   await page.screenshot({ path: ".next/workspace-project.png", fullPage: false });
   pass("project groups drafts in chronological version order");
 
+  const comparison = project.locator("details").filter({ has: page.locator("summary", { hasText: "Compare versions" }) });
+  failOpen = true;
+  await comparison.locator("summary").first().focus();
+  await page.keyboard.press("Enter");
+  await comparison.getByRole("alert").waitFor();
+  failOpen = false;
+  await comparison.getByRole("button", { name: "Retry" }).click();
+  await comparison.getByText("V1 62–70 → V2 76–84 / 100", { exact: true }).waitFor();
+  await comparison.locator("summary").filter({ hasText: "Evidence" }).click();
+  assert.equal(await comparison.getByText("Explain how the source supports your claim.", { exact: true }).count(), 2);
+  assert.equal(evaluations, 0);
+  await page.screenshot({ path: ".next/comparison.png" });
+  await page.setViewportSize({ width: 320, height: 850 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.screenshot({ path: ".next/comparison-mobile.png" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  pass("keyboard comparison, failed read, retry and mobile feedback use only saved results");
+
   await sidebar.getByRole("button", { name: "Search assignments", exact: true }).click();
   const search = page.getByRole("dialog", { name: "Search assignments", exact: true });
   await search.getByRole("textbox").fill("biology");
@@ -135,6 +153,12 @@ try {
   assert.equal(gradedProject, essayId);
   await sidebar.getByRole("button", { name: "History essay", exact: true }).click();
   await project.getByRole("button", { name: /V4 Industrial/ }).waitFor();
+  await comparison.locator("summary").first().click();
+  await comparison.getByLabel("Earlier version").selectOption(assignments[0].id);
+  await comparison.getByText("V1 62–70 → V4 85–92 / 100", { exact: true }).waitFor();
+  await comparison.getByLabel("Later version").selectOption(assignments[1].id);
+  await comparison.getByText("V1 62–70 → V2 76–84 / 100", { exact: true }).waitFor();
+  assert.equal(evaluations, 1);
   pass("new grading is saved as the next project version");
 
   await sidebar.getByRole("button", { name: "Industrial revolution — final draft", exact: true }).click();

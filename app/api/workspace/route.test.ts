@@ -6,6 +6,8 @@ import { assignmentTitle, projectVersions } from "../../../src/lib/assignmentWor
 import { ownerHash, type RecoverableResult } from "../../../src/lib/evaluationRecovery.ts";
 import { GET, POST } from "./route.ts";
 import { GET as readResult } from "./assignments/[id]/route.ts";
+import { GET as downloadReport } from "./assignments/[id]/report/route.ts";
+import mammoth from "mammoth";
 
 const first = "ae7f951b-1810-4f55-90c2-029899442ff1";
 const second = "ae7f951b-1810-4f55-90c2-029899442ff2";
@@ -113,6 +115,10 @@ test("workspace APIs isolate accounts, validate changes and retain result-only v
     assert.equal(data.assignmentText, undefined);
     assert.equal(data.rubric, undefined);
     assert.equal(JSON.stringify(await listWorkspace(owner)).includes("Paid detail"), false);
+    const report = (email?: string) => downloadReport(request(email), { params: Promise.resolve({ id: first }) });
+    assert.equal((await report()).status, 401);
+    assert.equal((await report(other)).status, 404);
+    assert.equal((await report(owner)).status, 403);
 
     // A second device sees the same server history; retries preserve version dates and membership.
     const createdAt = history.assignments.find(item => item.id === first)!.createdAt;
@@ -122,6 +128,23 @@ test("workspace APIs isolate accounts, validate changes and retain result-only v
     assert.equal(reloaded.assignments.find((item: { id: string }) => item.id === first).createdAt, createdAt);
     assert.equal(reloaded.assignments.find((item: { id: string }) => item.id === first).projectId, project.id);
     assert.equal((await getArchivedAssignment(owner, first))!.result.access_tier, "topup");
+    const download = await report(owner);
+    assert.equal(download.status, 200);
+    assert.match(download.headers.get("content-disposition")!, /attachment;.*\.docx/);
+    assert.match(download.headers.get("cache-control")!, /no-store/);
+    const readText = async (response: Response) =>
+      (await mammoth.extractRawText({ buffer: Buffer.from(await response.arrayBuffer()) })).value;
+    const packReport = await readText(download);
+    assert.match(packReport, /Paid detail/);
+    assert.match(packReport, /☐   Locked third/);
+    assert.doesNotMatch(packReport, /Paid rewrite|owner@example|evaluation_id/);
+    await archiveAssignment(owner, { ...result, access_tier: "pro", language: "ko",
+      title: "A & B <w:br/> 📖\u0001", summary: "본문을 보강하세요." }, "standard");
+    const proReport = await readText(await report(owner));
+    assert.match(proReport, /수정 보고서/);
+    assert.match(proReport, /A & B <w:br\/> 📖/);
+    assert.match(proReport, /Paid rewrite/);
+    assert.equal((await report(other)).status, 404);
     assert.equal(workspaceKey(" OWNER@example.com "), workspaceKey(owner));
     assert.notEqual(workspaceKey(owner), workspaceKey(other));
     assert.equal(values.get(workspaceKey(owner) + ":result:" + first)?.includes('"owner":"' + ownerHash(owner) + '"'), true);

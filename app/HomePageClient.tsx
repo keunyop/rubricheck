@@ -3,6 +3,8 @@ import { flushGrowth, trackGrowth } from "../src/lib/growthClient";
 import { AssignmentQuizCard } from "./components/AssignmentQuizCard";
 import { safeQuizReturn } from "../src/lib/quizTypes";
 import { PlanFitNote } from "./components/PlanFitNote";
+import { RevisionReportDownload } from "./components/RevisionReportDownload";
+import { VersionComparison } from "./components/VersionComparison";
 
 
 import {
@@ -911,6 +913,9 @@ export default function Home() {
   const [adminCombineError, setAdminCombineError] = useState("");
   const [isAdminCombining, setIsAdminCombining] = useState(false);
   const [hasProAccess, setHasProAccess] = useState(false);
+  const showResultOffer = SHOW_PRO_FEATURES && process.env.NEXT_PUBLIC_GROWTH_POSITIONING_ENABLED !== "false"
+    && !hasProAccess && accountPlan !== "pro" && displayedResult?.access_tier === "free"
+    && Boolean(displayedResult.evaluation_id) && !sampleSelected;
   const [entitlementStatus, setEntitlementStatus] = useState<"active" | "needs_restore">("needs_restore");
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [signupEntry, setSignupEntry] = useState(false);
@@ -3575,7 +3580,10 @@ export default function Home() {
                     {t(SCORE_COMPARISON_NOTICE)}
                   </p>
                 </div>
-                {displayedResult.access_tier === "free" && !sampleSelected && <PlanFitNote evaluationId={displayedResult.evaluation_id} />}
+                {!sampleSelected && activeAssignment?.projectId && (
+                  <VersionComparison key={activeAssignment.id + activeAssignment.projectId}
+                    versions={projectVersions(workspace.data.assignments, activeAssignment.projectId)} currentId={activeAssignment.id} />
+                )}
               </div>
 
               <div className="mt-4">
@@ -3584,7 +3592,7 @@ export default function Home() {
                   {getVisibleTopImprovements(displayedResult).map((item, index) => (
                     <li key={`${index}-${item}`} dir="auto" lang={displayedResult.language} className="text-start">{item}</li>
                   ))}
-                  {Array.from({ length: getLockedTopImprovementsCount(displayedResult) }).map((_, index) => (
+                  {!displayedResult.evaluation_id && Array.from({ length: getLockedTopImprovementsCount(displayedResult) }).map((_, index) => (
                     <li key={`locked-improvement-${index}`} className="list-none pl-0">
                       <div className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2">
                         <p aria-hidden="true" className="select-none text-slate-400 blur-[4px]"> {t("Unlock another prioritized improvement with Pro or purchased credits.")} </p>
@@ -3592,13 +3600,17 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                {getLockedTopImprovementsCount(displayedResult) > 0 ? (
+                {SHOW_PRO_FEATURES && signedInEmail && !sampleSelected && displayedResult.evaluation_id && canAccessDetailedFeedback(displayedResult.access_tier) ? (
+                  <RevisionReportDownload key={displayedResult.evaluation_id} evaluationId={displayedResult.evaluation_id} />
+                ) : showResultOffer ? (
+                  <PlanFitNote evaluationId={displayedResult.evaluation_id} />
+                ) : getLockedTopImprovementsCount(displayedResult) > 0 && !displayedResult.evaluation_id ? (
                   <p className="mt-2 text-xs font-medium text-indigo-700">{t(LOCKED_TOP_IMPROVEMENTS_NOTICE)}</p>
                 ) : null}
               </div>
             </div>
 
-            {SHOW_PRO_FEATURES && !hasProAccess ? (
+            {SHOW_PRO_FEATURES && !hasProAccess && accountPlan !== "pro" && !showResultOffer ? (
               <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 md:p-5">
                 <div className="flex flex-col gap-2 sm:flex-row">
                   {!signedInEmail ? (

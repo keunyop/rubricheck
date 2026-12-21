@@ -35,7 +35,18 @@ export async function createEvaluationCheckout(stripe: Stripe, params: Stripe.Ch
   const previous = await redis.get<string>(key);
   if (previous) {
     const session = await stripe.checkout.sessions.retrieve(previous);
-    if (session.status !== "expired") return session;
+    if (session.status === "complete") return session;
+    if (session.status === "open") {
+      // The shared result key may point to a different pack or a Pro checkout.
+      const sameProduct = params.metadata?.credit_pack_id
+        ? session.metadata?.credit_pack_id === params.metadata.credit_pack_id
+        : Boolean(params.metadata?.pro_plan && session.metadata?.pro_plan === params.metadata.pro_plan);
+      if (sameProduct) return session;
+      // If a payment completes concurrently, stop here and recover it on retry.
+      await stripe.checkout.sessions.expire(session.id);
+    } else if (session.status !== "expired") {
+      throw new Error("CHECKOUT_STATUS_UNKNOWN");
+    }
   }
   const session = await stripe.checkout.sessions.create(params, {
     idempotencyKey: key + ":" + (previous ?? "initial"),

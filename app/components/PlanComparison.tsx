@@ -21,6 +21,7 @@ export function PlanComparison() {
           <tr><th scope="row">{t("Criterion feedback")}</th>{ACCOUNT_FEATURE_TIERS.map(tier => <td key={tier}>{t(canAccessDetailedFeedback(tier) ? "Detailed feedback" : "Brief feedback")}</td>)}</tr>
           {[
             { label: "Strict Mode", included: canUseStrictMode },
+            { label: "Revision report (.docx)", included: canAccessDetailedFeedback },
             { label: "Rewrite suggestions", included: canAccessRewriteSuggestions },
           ].map(feature => <tr key={feature.label}><th scope="row">{t(feature.label)}</th>{ACCOUNT_FEATURE_TIERS.map(tier => <td key={tier} data-included={feature.included(tier)}>{t(feature.included(tier) ? "Included" : "Not included")}</td>)}</tr>)}
         </tbody>

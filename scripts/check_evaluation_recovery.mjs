@@ -31,7 +31,10 @@ async function scenario(name, run) {
     let status = 200;
     if (pathname === "/api/account/summary") json = { signedIn: true, email: "test@example.com", plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
     else if (pathname === "/api/workspace") json = { projects: [], assignments: [] };
-    else if (pathname.startsWith("/api/workspace/assignments/")) { status = 404; json = {}; }
+    else if (pathname === "/api/workspace/assignments/" + id + "/report" && state.upgrades) {
+      if (state.failDownload) return route.fulfill({ status: 503, json: {} });
+      return route.fulfill({ body: "mock download", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    } else if (pathname.startsWith("/api/workspace/assignments/")) { status = 404; json = {}; }
     else if (pathname === "/api/account/preferences") json = { preferences: null };
     else if (pathname === "/api/entitlement") json = { plan: "free", status: "needs_restore" };
     else if (pathname === "/api/quizzes") json = { quizzes: [], jobs: [], access: { pro: false, used: 0, reserved: 0, remaining: 10 }, workspace: { projects: [], assignments: [] } };
@@ -128,6 +131,32 @@ try {
     assert.match(request.postDataBuffer().toString(), /Evidence: 100 points/);
     await page.getByText("Original assignment summary.", { exact: true }).waitFor();
     assert.equal(state.evaluations, 1);
+  });
+  await scenario("free result to one-time revision report keeps the linked ID and allows download retries", async (page, _context, state) => {
+    await fillText(page); await seedResult(page); await page.reload();
+    const offer = page.getByRole("complementary", { name: "Revision report" });
+    await offer.waitFor();
+    const download = page.getByRole("button", { name: "Download revision report (.docx)" });
+    assert.equal(await download.count(), 0);
+    assert.ok((await offer.getByRole("link", { name: /Pro/ }).getAttribute("href")).endsWith("tab=pro&evaluation_id=" + id));
+    await page.setViewportSize({ width: 375, height: 900 });
+    await offer.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: ".next/report-offer.png" });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await offer.getByRole("link", { name: /10 evaluations/ }).click();
+    await page.getByText("About $0.40 per evaluation", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Top up", exact: true }).nth(1).click();
+    await download.waitFor();
+    assert.deepEqual(state.checkouts, [{ packId: "25", evaluationId: id }]);
+    state.failDownload = true;
+    await download.click();
+    await page.getByText("Could not download the report. Try again.").waitFor();
+    state.failDownload = false;
+    const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+    assert.equal(file.suggestedFilename(), "RubriCheck-revision.docx");
+    assert.equal(state.evaluations, 0);
+    assert.equal(state.upgrades, 1);
+    assert.equal(state.checkouts.length, 1);
   });
   await scenario("checkout resumes the same result, preserves scores, and reload does not repeat checkout", async (page, _context, state) => {
     await fillText(page); await seedResult(page); await page.reload();

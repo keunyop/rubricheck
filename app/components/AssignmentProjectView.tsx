@@ -5,6 +5,7 @@ import { useLanguage } from "./LanguageProvider";
 import { useRef, useState } from "react";
 import { projectVersions, type AssignmentHistoryItem, type AssignmentProject } from "../../src/lib/assignmentWorkspaceTypes";
 import { WorkspaceIcon } from "./AssignmentSidebar";
+import { VersionComparison } from "./VersionComparison";
 import styles from "./assignmentWorkspace.module.css";
 
 export function AssignmentProjectView({ project, assignments, busy, onOpen, onNewVersion, onRename, onDelete }: {
@@ -36,6 +37,7 @@ export function AssignmentProjectView({ project, assignments, busy, onOpen, onNe
     </div>
     <p className={styles.description}>{t("One assignment. Every version.")}</p>
     {error && <p className={styles.error} role="alert">{error}</p>}
+    <VersionComparison versions={versions} />
     <div className={styles.versionsHeader}><h2>{t("Versions")} <span>{versions.length}</span></h2><button className={styles.primaryButton} disabled={busy} onClick={onNewVersion}><WorkspaceIcon name="plus" />{t("New version")}</button></div>
     {versions.length ? <div className={styles.versionList}>{[...versions].reverse().map((item, index) => <button key={item.id} className={styles.versionRow} disabled={busy} onClick={() => onOpen(item)}>
       <span className={styles.versionBadge}>V{versions.length - index}</span>

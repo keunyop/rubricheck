@@ -5,6 +5,7 @@ import {
   getCreditsForCreditPack,
   getCreditPackMarketingLabel,
   getCreditPackPriceLabel,
+  getCreditUnitPriceLabel,
   getLookupKeyForCreditPack,
   normalizeCreditPackId,
   resolveCreditPackIdFromLookupKey,
@@ -44,4 +45,7 @@ test("credit pack marketing and price labels are configured for interstitial car
   assert.equal(getCreditPackPriceLabel("10"), "$4.99");
   assert.equal(getCreditPackPriceLabel("25"), "$9.99");
   assert.equal(getCreditPackPriceLabel("60"), "$19.99");
+  assert.equal(getCreditUnitPriceLabel("10"), "$0.50");
+  assert.equal(getCreditUnitPriceLabel("25"), "$0.40");
+  assert.equal(getCreditUnitPriceLabel("60"), "$0.33");
 });
