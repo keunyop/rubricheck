@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 141, "Sitemap includes 16 public pages in seven languages plus twenty-nine English blog routes");
+  assert.equal(urls.length, 142, "Sitemap includes 16 public pages in seven languages plus thirty English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/revision-memo-example"), "Revision memo is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/what-does-a-zero-on-a-rubric-mean"), "Rubric zero guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/single-point-rubric-example"), "Single-point rubric guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/analytic-vs-holistic-rubric"), "Rubric comparison guide is in the sitemap");
@@ -249,6 +250,14 @@ try {
         assert.match(html, /id="zero-example"/, "Rubric zero guide includes a worked example");
         assert.match(html, /<figure\b[^>]*>[\s\S]*?Evidence: 0\/6[\s\S]*?<figcaption\b[^>]*>The score is 3 out of 10\./, "The diagram explains how the zero affects the score");
         assert.match(html, /from=blog-rubric-zero/, "Rubric zero guide links to the workspace");
+      } else if (barePath === "/blog/revision-memo-example") {
+        const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
+        assert.equal(posting?.url, url.href);
+        assert.equal(posting?.datePublished, "2026-12-22");
+        assert.match(html, /id="memo-example"[\s\S]*?<blockquote\b[^>]*><p>Dear Professor Chen,/);
+        assert.match(html, /id="memo-template"/);
+        assert.match(html, /<figure\b[\s\S]*?Revised reading[\s\S]*?<figcaption\b/);
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?from=blog-revision-memo#rubric-checker"));
       } else if (barePath === "/blog/explain-evidence-in-an-essay") {
         assert.match(html, /<figure\b/, "Evidence guide includes its explanatory diagram");
         assert.match(html, /<figcaption\b/, "Evidence diagram has a text explanation");
@@ -296,6 +305,7 @@ try {
     assert.doesNotMatch(visible, /SEO entry points|search intent|close to conversion|transactional page|keyword cluster|SEO themes/);
   }
 
+  assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/revision-memo-example"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/annotated-bibliography-example"), "Blog index links to the annotated bibliography guide");
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/literature-review-matrix-example"), "Blog index links to the literature review matrix guide");
   const home = pages.get("/");

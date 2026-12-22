@@ -291,7 +291,7 @@ test("a sole total mismatch cannot recover by omitting total_score on its one re
     cacheIdentity: { userIdType: "emailhash", userIdValue: "synthetic-total-omission" },
     cacheRedisOverride: redis,
     modelCaller: async prompt => { prompts.push(prompt); return prompts.length === 1 ? invalid : { criteria }; },
-  }), /RUBRIC_TOTAL_MISMATCH/);
+  }), /RUBRIC_RETRY_TOTAL_MISSING/);
   assert.equal(prompts.length, 2);
   assert.match(prompts[1], /must include an explicit numeric total_score/);
   assert.equal(redis.setCalls.length, 0);
@@ -323,7 +323,7 @@ test("an ambiguous table mismatch stays technical rather than becoming a source-
     cacheIdentity: { userIdType: "emailhash", userIdValue: "synthetic-ambiguous-table" },
     cacheRedisOverride: redis,
     modelCaller: async () => { models++; return models === 1 ? { total_score: 20, criteria } : { criteria }; },
-  }), /RUBRIC_TOTAL_MISMATCH/);
+  }), /RUBRIC_RETRY_TOTAL_MISSING/);
   assert.equal(models, 2);
   assert.equal(redis.setCalls.length, 0);
 });

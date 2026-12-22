@@ -17,6 +17,15 @@ export function validAccountKey(value: unknown): value is string { return typeof
 export function invoicePaymentKind(reason: string | null) {
   return reason === "subscription_create" ? "subscription_initial" : reason === "subscription_cycle" ? "subscription_renewal" : "subscription_change";
 }
+function subscriptionProduct(sub: Stripe.Subscription): GrowthProduct {
+  const product = paymentProduct(sub.metadata);
+  if (product !== "unknown") return product;
+  const key = sub.items?.data[0]?.price?.lookup_key;
+  if (key === PRO_ANNUAL_LOOKUP_KEY || key === "pro_annual") return "pro_annual";
+  if (key === PRO_MONTHLY_LOOKUP_KEY || key === "pro_monthly") return "pro_monthly";
+  return "unknown";
+}
+
 export async function recordStripeGrowth(event: Stripe.Event, stripe: Stripe) {
   if (!growthEnabled()) return;
   // A test ledger is opt-in and restricted to an isolated Supabase test gateway.
@@ -50,16 +59,10 @@ export async function recordStripeGrowth(event: Stripe.Event, stripe: Stripe) {
     const subRef = invoice.parent?.subscription_details?.subscription;
     if (!subRef || invoice.status !== "paid" || invoice.amount_paid <= 0) return;
     const sub = await stripe.subscriptions.retrieve(typeof subRef === "string" ? subRef : subRef.id, stripeGrowthOptions);
-    const recurring = sub.items.data[0]?.price;
-    const product = paymentProduct(sub.metadata);
-    const lookupKey = recurring?.lookup_key;
-    const inferred = product !== "unknown" ? product :
-      [PRO_ANNUAL_LOOKUP_KEY, "pro_annual"].includes(lookupKey ?? "") ? "pro_annual" :
-      [PRO_MONTHLY_LOOKUP_KEY, "pro_monthly"].includes(lookupKey ?? "") ? "pro_monthly" : "unknown";
-    await save(`invoice:${invoice.id}`, await account(sub.metadata, invoice.customer, invoice.customer_email), invoice.status_transitions.paid_at ?? event.created, inferred, invoicePaymentKind(invoice.billing_reason), invoice.amount_paid, invoice.currency);
+    await save(`invoice:${invoice.id}`, await account(sub.metadata, invoice.customer, invoice.customer_email), invoice.status_transitions.paid_at ?? event.created, subscriptionProduct(sub), invoicePaymentKind(invoice.billing_reason), invoice.amount_paid, invoice.currency);
   } else if (event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;
-    await save(`canceled:${sub.id}`, await account(sub.metadata, sub.customer), sub.ended_at ?? event.created, paymentProduct(sub.metadata), "subscription_canceled", 0, sub.currency);
+    await save(`canceled:${sub.id}`, await account(sub.metadata, sub.customer), sub.ended_at ?? event.created, subscriptionProduct(sub), "subscription_canceled", 0, sub.currency);
   } else if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
     const key = await account(charge.metadata, charge.customer);

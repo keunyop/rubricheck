@@ -258,8 +258,11 @@ async function extractModelRubric(rubricText: string, requestId: string | undefi
     // Legacy/first-pass rubrics may omit a total. After an explicit sum failure,
     // omission cannot establish that the extraction was actually reconciled.
     // Never fill the total or freeze the first model response's numeric value.
-    const issues = parsed.success ? [{ code: "custom", path: "total_score" }]
-      : parsed.error.issues.map(issue => ({ code: issue.code, path: issue.path.join(".") }));
+    if (parsed.success) {
+      // The retry passed the schema but omitted the total required to reconcile the first attempt.
+      throw new Error("RUBRIC_RETRY_TOTAL_MISSING");
+    }
+    const issues = parsed.error.issues.map(issue => ({ code: issue.code, path: issue.path.join(".") }));
     if (attempt === 0) {
       retryRequiresTotal = issues.length === 1 && issues[0].code === "custom" && issues[0].path === "total_score";
       retryInstruction = prepareRetry(issues, modelResult);

@@ -65,6 +65,26 @@ test("test payments require an explicitly isolated local branch and Stripe test 
   }
 });
 
+test("cancellation analytics identify legacy plans by price and keep replays idempotent", async () => {
+  for (const [lookupKey, expected] of [
+    ["pro_monthly", "pro_monthly"], ["pro_annual", "pro_annual"],
+    ["pro_monthly_usd_v1", "pro_monthly"], ["unrelated", "unknown"],
+  ]) {
+    rows.clear();
+    const canceled = event("customer.subscription.deleted", {
+      id: "sub_canceled", metadata: { growth_account: account }, ended_at: 122, currency: "cad",
+      items: { data: [{ price: { lookup_key: lookupKey } }] },
+    });
+    await recordStripeGrowth(canceled, stripe);
+    await recordStripeGrowth(canceled, stripe);
+    assert.equal(rows.size, 1);
+    const [row] = rows.values();
+    assert.equal(row.p_product, expected);
+    assert.equal(row.p_kind, "subscription_canceled");
+    assert.equal(row.p_amount, 0);
+  }
+});
+
 test("USD subscription lookup keys identify invoice revenue even without plan metadata", async () => {
   for (const [lookupKey, expected] of [["pro_monthly_usd_v1", "pro_monthly"], ["pro_annual_usd_v1", "pro_annual"]]) {
     rows.clear();

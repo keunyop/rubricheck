@@ -566,7 +566,7 @@ async function runGrade(request: Request) {
       if (error instanceof Error && error.message === "RUBRIC_MODEL_UNAVAILABLE") {
         return errorResponse(context, 503, "RUBRIC_MODEL_UNAVAILABLE", "The AI rubric reader is temporarily unavailable. Please try again shortly.", undefined, usageHeaders);
       }
-      if (diagnosticCode === "RUBRIC_TOTAL_MISMATCH") {
+      if (diagnosticCode === "RUBRIC_TOTAL_MISMATCH" || diagnosticCode === "RUBRIC_RETRY_TOTAL_MISSING") {
         return errorResponse(context, 503, "RUBRIC_STRUCTURE_FAILED",
           "We could not reconcile the extracted criterion points with the rubric total. Paste the complete rubric table or upload a clearer copy.",
           { field: "rubric", reason: "model_total_mismatch" }, usageHeaders);

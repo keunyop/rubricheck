@@ -320,7 +320,8 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
           assert.equal(capturedFailures.length, persistent ? 1 : 0);
           if (persistent) assert.equal(capturedFailures[0].stage, "rubric_structuring");
           if (kind === "rubricMismatchAlways" || kind === "rubricRetryOmitsTotal") {
-            assert.equal(capturedFailures[0].code, "RUBRIC_TOTAL_MISMATCH");
+            assert.equal(capturedFailures[0].code, kind === "rubricRetryOmitsTotal"
+              ? "RUBRIC_RETRY_TOTAL_MISSING" : "RUBRIC_TOTAL_MISMATCH");
             assert.equal(payload.details.reason, "model_total_mismatch");
           }
         }
