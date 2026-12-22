@@ -1,55 +1,55 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-14-daily",
-  "last_run_record": "doc/operations/runs/2026-12-14-daily.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-14-daily",
+  "last_run": "2026-12-22-daily",
+  "last_run_record": "doc/operations/runs/2026-12-22-daily.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-22-daily",
   "mode": "daily",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "6f18840460f5d82eda2ce00708ff81735796831a",
+  "base_commit": "1a5b3ef03338349e41a3d7117a85f342092ebe0d",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
     "stripe": {
-      "checked_on": "2026-11-28",
-      "last_successful_on": "2026-11-28",
-      "details": "Read-only live invoices and completed Checkout Sessions. Mature first-payment transactions corroborated with Stripe digests and product kind. Exact analytic Checkout Session identity remains unknown."
+      "checked_on": "2026-12-22",
+      "last_successful_on": "2026-12-22",
+      "details": "Live payments, invoices, subscription status and scheduled retry reviewed. See private receipt."
     },
     "supabase": {
-      "checked_on": "2026-12-06",
-      "coverage": "168h mature Nov15–21 and Nov22–28 visit and eligible result cohorts; guest to linked result, first payments by product/currency; 24h and 72h attempts through Dec7 05:45Z. Nov23–29 whole cohort matures Dec7 07Z."
+      "checked_on": "2026-12-22",
+      "coverage": "24-hour windows to 17:35Z and Dec 1–7 vs 8–14 mature first visits at UTC−07. Ledger review since Dec 14 18:00Z."
     },
     "vercel": {
-      "checked_on": "2026-12-06",
-      "coverage": "Fixed pre-release validation-code aggregate Dec6 06:45Z–Dec7 05:45Z. Exact production SHA READY and canonical domain verified. Older incident outside 24h log retention."
+      "checked_on": "2026-12-22",
+      "coverage": "Production host, commit, public navigation and one-hour runtime log window."
     },
     "feedback": {
-      "checked_on": "2026-12-06",
-      "coverage": "Retained feedback and items without a sent reply counted server-side; no originals or recipients returned; no external contact."
+      "checked_on": "2026-12-22",
+      "coverage": "Authenticated inbox review. Draft and pending follow-up retained privately."
     },
     "grading_inbox": {
-      "checked_on": "2026-12-10",
-      "last_successful_on": "2026-12-06",
-      "coverage": "Seven-day retained archive at Dec7 05:45Z, prior cases separated, new case time-correlated to one guest/server terminal. Unique audited closure without recovery, original/expiry preserved; current post-release reread complete. Pre-comparison only.",
+      "checked_on": "2026-12-22",
+      "last_successful_on": "2026-12-22",
+      "coverage": "Metadata review, minute-level comparison with server failures and synthetic tests. See private disposition record before any further cleanup.",
       "incident_2026_12_07": "Scoped review only, target archive metadata and review state read. Technical total mismatch confirmed; individual recovery and impact unverified. Full inbox checkpoint remains independent.",
       "daily_2026_12_09": "Metadata-only disposition with originals and retention preserved; scoped receipts in private local operations folder.",
       "daily_2026_12_10": "Prior authenticated metadata review found post-release rubric-structuring records. No original access, replay, disposition, or deletion."
     },
     "gsc": {
-      "checked_on": "2026-11-27",
+      "checked_on": "2026-12-22",
       "latest_reported_date": "2026-11-25",
       "latest_complete_date": "2026-11-22",
       "coverage": "Workbook daily Nov9–25; Nov23–25 latest tail provisional. Keep different tables and periods separate."
     },
     "ga4": {
-      "checked_on": "2026-12-06",
+      "checked_on": "2026-12-22",
       "latest_reported_date": "2026-11-29",
       "latest_complete_date": "2026-11-29",
       "coverage": "Dec2 refreshed Explore workbook; completed Nov16–22/23–29 totals. Engagement is minute-precision display; no raw seconds or customer identity."
     },
     "report_upload": {
-      "checked_on": "2026-12-10",
+      "checked_on": "2026-12-22",
       "latest_reported_date": "2026-11-29",
       "status": "Read-only Dec2 refreshed GA4 weekly report used, hash unchanged. No complete newer GSC demand data in the isolated checkout. The supplied two-week GA4 comparison does not measure mobile grade-to-result attainment."
     },
@@ -320,6 +320,13 @@
       "published_on": "2026-11-27",
       "url": "https://rubricheck.com/blog/integrating-a-quotation-example",
       "review": "2026-12-04 indexability and CTA; 2026-12-25 complete-window URL/query and linked first result."
+    },
+    "CONTENT-DAILY-2026-12-22": {
+      "implementation": "verified_production",
+      "published_on": "2026-12-22",
+      "url": "https://rubricheck.com/blog/revision-memo-example",
+      "index_review": "2026-12-29",
+      "outcome_review": "2027-01-19"
     }
   },
   "release": {
@@ -358,8 +365,8 @@
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
-    "Dec 10: compare fixed production extraction start/finish and mismatch event counts within Vercel retention. A structured rubric is not necessarily a viewed result.",
-    "Dec 14 after 07:00Z: compare mature 7-day Nov30–Dec6 first-result cohorts. Refresh GA4 when a same-property verified export is available.",
+    "Dec 23: see private handoff before acting on outstanding feedback or retention. Compare new rubric retry reasons, input validation telemetry and payment status.",
+    "Dec 29 and Jan 19: revision memo indexability and mature activation. Refresh GSC and GA4 before judging acquisition.",
     "Dec 16 and Jan 6: review indexing then acquisition and first-use evidence for copy-rubric-table-from-pdf.",
     "For the Dec7 total mismatch incident, distinguish persistent mismatch from missing retry total. Recheck future post-release occurrences with fixed safe metadata and time windows. No historical model-extraction denominator.",
     "2026-12-07 distinct quality checkpoint: compare matched windows and result denominator after release, noting that prevented oversized submissions never become server attempts. 2026-12-13 matrix article indexability and CTA; 2027-01-03 mature search and linked results.",
@@ -396,8 +403,8 @@
     "2026-11-30 review English rubric-checker search-to-tool paths when fresh complete query/page and country reports arrive; current stale reports cannot support acquisition effect"
   ],
   "review_dates": {
-    "next_daily": "2026-12-15",
-    "last_daily": "2026-12-14",
+    "next_daily": "2026-12-23",
+    "last_daily": "2026-12-22",
     "guest_workspace_first_mature_review": "2026-12-13",
     "next_weekly": "2026-12-07",
     "next_report_upload": "2026-11-30",
@@ -414,12 +421,12 @@
     "reason": "manual validation first; schedule and budget not approved"
   },
   "last_release": {
-    "run_id": "2026-12-14-daily",
+    "run_id": "2026-12-22-daily",
     "status": "verified_production",
-    "base_commit": "6f18840460f5d82eda2ce00708ff81735796831a",
-    "commit": "a011ee4eacf9cf86717a6396e48fbaa3fdba6828",
-    "production": "dpl_FQPEc5YncCfzk7gvkFNMuEEvRKu7",
-    "published_on": "2026-12-14"
+    "base_commit": "1a5b3ef03338349e41a3d7117a85f342092ebe0d",
+    "commit": "4d2025bf1d1e293654c643e974520b3de13fd532",
+    "production": "dpl_CMCdkXTApgDEpXnSN48K8a2XWFGa",
+    "published_on": "2026-12-22"
   },
   "current_run_authorization": {
     "run_id": "2026-12-09-daily",
