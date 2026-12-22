@@ -159,11 +159,23 @@ test("guest previews enforce access, one use, retries and account ownership with
       reset();
       assert.equal((await grade(request({ mode: "strict" }))).status, 403);
       assert.equal((await grade(request({ project: "someone-elses-project" }))).status, 401);
-      assert.equal((await grade(request({ assignment: "x".repeat(20001) }))).status, 400);
+      const oversized = await grade(request({ assignment: "x".repeat(40_001) }));
+      assert.equal(oversized.status, 400);
+      const error = await oversized.json();
+      assert.equal(error.code, "TRIAL_INPUT_TOO_LONG");
+      assert.deepEqual(error.details, { limit: 40_000, assignmentLength: 40_001 });
+      assert.match(error.message, /40,000/);
       const form = new FormData(); form.set("rubric", new File(["invalid"], "rubric.exe")); form.set("assignmentText", "A draft.");
       const base = request();
       assert.equal((await grade(new Request(base.url, { method: "POST", headers: { cookie: base.headers.get("cookie")!, "x-forwarded-for": "203.0.113.10" }, body: form }))).status, 400);
       assert.equal(values.size, 0); assert.equal(modelCalls, 0);
+    });
+    await t.test("exactly 40,000 characters are eligible for a guest preview", async () => {
+      reset();
+      const response = await evaluate(request({ assignment: "x".repeat(40_000) }));
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).guest_preview, true);
+      assert.equal(modelCalls, 1);
     });
     await t.test("successful evaluation returns only the summary and blocks every subsequent guest check", async () => {
       reset();

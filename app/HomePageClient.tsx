@@ -3268,7 +3268,7 @@ export default function Home() {
                 <div role="status">
                   {rubricLength > TRIAL_TEXT_LIMIT && <p className="font-semibold">{t("Rubric")} · {t("{count} characters over the limit", { count: rubricLength - TRIAL_TEXT_LIMIT })}</p>}
                   {assignmentLength > TRIAL_TEXT_LIMIT && <p className="font-semibold">{t("Assignment")} · {t("{count} characters over the limit", { count: assignmentLength - TRIAL_TEXT_LIMIT })}</p>}
-                  <p>{t("For a free preview, use up to 20,000 characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.")}</p>
+                  <p>{t("For a free preview, use up to {limit} characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.", { limit: TRIAL_TEXT_LIMIT.toLocaleString(siteLanguage) })}</p>
                 </div>
                 <button type="button" onClick={() => openLoginModal(undefined, true)} disabled={isLoading}
                   className="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold">

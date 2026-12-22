@@ -467,7 +467,7 @@ async function runGrade(request: Request) {
     diagnosticInput.inputs.extractedRubricText = rubricText;
     diagnosticInput.inputs.extractedAssignmentText = assignmentText;
     if (!signedInEmail && (rubricText.length > TRIAL_TEXT_LIMIT || assignmentText.length > TRIAL_TEXT_LIMIT)) {
-      return errorResponse(context, 400, "TRIAL_INPUT_TOO_LONG", "Use up to 20,000 characters per preview input, or sign up to keep the full draft.", {
+      return errorResponse(context, 400, "TRIAL_INPUT_TOO_LONG", `Use up to ${TRIAL_TEXT_LIMIT.toLocaleString("en-US")} characters per preview input, or sign up to keep the full draft.`, {
         limit: TRIAL_TEXT_LIMIT,
         ...(rubricText.length > TRIAL_TEXT_LIMIT ? { rubricLength: rubricText.length } : {}),
         ...(assignmentText.length > TRIAL_TEXT_LIMIT ? { assignmentLength: assignmentText.length } : {}),

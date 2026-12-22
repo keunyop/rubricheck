@@ -28,7 +28,7 @@ try {
         submitted++;
         status = 400;
         json = signedIn ? { code: "INVALID_FORM_DATA" } :
-          { code: "TRIAL_INPUT_TOO_LONG", details: { limit: 20000, rubricLength: 20015, assignmentLength: 20027 } };
+          { code: "TRIAL_INPUT_TOO_LONG", details: { limit: 40000, rubricLength: 40015, assignmentLength: 40027 } };
       }
       await route.fulfill({ json, status });
     });
@@ -42,9 +42,10 @@ try {
     await submit.filter({ hasText: signedIn ? "Grade my assignment" : "Get my free summary" }).waitFor();
     await file(rubric, "criteria.pdf");
     if (!signedIn) {
-      await file(assignment, "essay.txt", "x".repeat(20005));
+      await file(assignment, "essay.txt", "x".repeat(40005));
       await submit.click();
       await page.getByText(/Assignment.*5 characters over/).waitFor();
+      await page.getByRole("status").filter({ hasText: "40,000" }).waitFor();
       assert.equal(submitted, 0);
       assert.equal(await submit.isDisabled(), true);
       await file(assignment, "essay.pdf");
@@ -58,12 +59,12 @@ try {
     } else {
       await file(assignment, "empty.txt", "");
       await page.getByText(/This file is empty/).waitFor();
-      await file(assignment, "essay.txt", "x".repeat(20005));
+      await file(assignment, "essay.txt", "x".repeat(40005));
       await submit.click();
       await page.getByText(/Select the file again/).waitFor();
       assert.equal(await submit.isDisabled(), true);
       assert.equal(await page.getByRole("button", { name: "Strict Mode", exact: true }).isDisabled(), true);
-      await file(assignment, "essay.txt", "x".repeat(20005));
+      await file(assignment, "essay.txt", "x".repeat(40005));
     }
     await page.locator('#rubric-checker button[type="submit"]:enabled').waitFor();
     assert.equal(submitted, 1);

@@ -56,7 +56,7 @@ mock.module("../../../src/lib/assignmentWorkspace.ts", { namedExports: {
   archiveAssignment: async () => {}, getProject: async () => null,
 } });
 mock.module("../../../src/lib/guestTrial.ts", { namedExports: {
-  TRIAL_TEXT_LIMIT: 20000, trialIdentity: () => ({}),
+  TRIAL_TEXT_LIMIT: 40_000, trialIdentity: () => ({}),
   reserveTrial: async () => { trials++; return {}; }, releaseTrial: async () => { released++; },
   completeTrial: async (_reservation: unknown, { result }: { result: { title: string; overall_range: number[]; summary: string } }) => ({ guest_preview: true, title: result.title, overall_range: result.overall_range, summary: result.summary }),
   setTrialCookie: (response: Response) => response,
@@ -168,23 +168,23 @@ test("rubric sources use existing evaluation, access, and billing paths", async 
     account = null;
     const before = [reserves, structures, saves];
     const body = new FormData();
-    body.set("rubric", new File(["r".repeat(20_001)], "criteria.txt"));
-    body.set("assignment", new File(["x".repeat(20_004)], "draft.txt"));
+    body.set("rubric", new File(["r".repeat(40_001)], "criteria.txt"));
+    body.set("assignment", new File(["x".repeat(40_004)], "draft.txt"));
     const submit = () => POST(new Request("https://example.com/api/grade", { method: "POST", body }));
     const rejected = await submit();
     assert.equal(rejected.status, 400);
     const error = await rejected.json();
     assert.equal(error.code, "TRIAL_INPUT_TOO_LONG");
-    assert.deepEqual(error.details, { limit: 20_000, rubricLength: 20_001, assignmentLength: 20_004 });
+    assert.deepEqual(error.details, { limit: 40_000, rubricLength: 40_001, assignmentLength: 40_004 });
     assert.equal(released, 1);
     assert.deepEqual([reserves, structures, saves], before);
     body.delete("rubric");
-    body.set("rubricText", "x\n".repeat(9999) + "ok");
-    assert.deepEqual((await (await submit()).json()).details, { limit: 20_000, assignmentLength: 20_004 });
+    body.set("rubricText", "x\n".repeat(19999) + "ok");
+    assert.deepEqual((await (await submit()).json()).details, { limit: 40_000, assignmentLength: 40_004 });
     assert.equal(released, 2);
-    body.set("assignment", new File(["y".repeat(20_000)], "draft.txt"));
+    body.set("assignment", new File(["y".repeat(40_000)], "draft.txt"));
     assert.equal((await submit()).status, 200);
     account = "student@example.com";
-    assert.equal((await POST(request({ rubricSource: "general", assignmentText: "x".repeat(20_001) }))).status, 200);
+    assert.equal((await POST(request({ rubricSource: "general", assignmentText: "x".repeat(40_001) }))).status, 200);
   });
 });
