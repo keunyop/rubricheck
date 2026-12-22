@@ -1,5 +1,8 @@
 // Localized product UI messages, in Hindi, Urdu, Vietnamese, and Simplified Chinese.
 export const newLanguages: Record<string, readonly [string, string, string, string]> = {
+  "{count} characters over the limit": ["सीमा से {count} अक्षर अधिक", "حد سے {count} حروف زیادہ", "Vượt giới hạn {count} ký tự", "超出限制 {count} 个字符"],
+  "We couldn't read the upload. Select the file again or paste its text before grading.": ["अपलोड की गई फ़ाइल पढ़ी नहीं जा सकी। मूल्यांकन से पहले फ़ाइल फिर से चुनें या उसका टेक्स्ट पेस्ट करें।", "اپ لوڈ کی گئی فائل پڑھی نہیں جا سکی۔ جانچ سے پہلے فائل دوبارہ منتخب کریں یا اس کا متن پیسٹ کریں۔", "Không đọc được tệp đã tải lên. Hãy chọn lại tệp hoặc dán nội dung trước khi chấm điểm.", "无法读取上传的文件。请重新选择文件或粘贴文本后再评分。"],
+  "This file is empty. Choose a different file or paste the text.": ["यह फ़ाइल खाली है। कोई दूसरी फ़ाइल चुनें या टेक्स्ट पेस्ट करें।", "یہ فائل خالی ہے۔ دوسری فائل منتخب کریں یا متن پیسٹ کریں۔", "Tệp này trống. Hãy chọn tệp khác hoặc dán văn bản.", "此文件为空。请选择其他文件或粘贴文本。"],
   "Compare versions": ["संस्करणों की तुलना करें", "نسخوں کا موازنہ کریں", "So sánh các phiên bản", "比较版本"],
   "Earlier version": ["पहले का संस्करण", "پہلا نسخہ", "Phiên bản trước", "较早版本"],
   "Later version": ["बाद का संस्करण", "بعد کا نسخہ", "Phiên bản sau", "较新版本"],

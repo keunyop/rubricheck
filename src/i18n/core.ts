@@ -1,4 +1,7 @@
 export const core: Record<string, readonly [string, string]> = {
+  "{count} characters over the limit": ["{count}자 초과", "Melebihi had sebanyak {count} aksara"],
+  "We couldn't read the upload. Select the file again or paste its text before grading.": ["업로드한 파일을 읽지 못했습니다. 파일을 다시 선택하거나 내용을 붙여 넣은 후 채점하세요.", "Muat naik tidak dapat dibaca. Pilih semula fail atau tampal teksnya sebelum menyemak."],
+  "This file is empty. Choose a different file or paste the text.": ["빈 파일입니다. 다른 파일을 선택하거나 내용을 붙여 넣으세요.", "Fail ini kosong. Pilih fail lain atau tampal teks."],
   "For a free preview, use up to 20,000 characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.": ["무료 미리보기는 기준표와 과제 각각 20,000자까지 가능합니다. 긴 입력을 줄이거나 가입해서 원래 초안으로 계속하세요.", "Untuk pratonton percuma, rubrik dan tugasan masing-masing boleh mengandungi sehingga 20,000 aksara. Pendekkan input yang terlalu panjang atau daftar untuk menggunakan draf penuh."],
   "Free": ["무료", "Percuma"],
   "RubriCheck vs Real Gallery": ["RubriCheck와 실제 점수 비교", "Galeri RubriCheck berbanding keputusan sebenar"],

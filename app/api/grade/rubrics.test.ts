@@ -5,7 +5,7 @@ import { RUBRIC_CACHE_VERSION } from "../../../lib/rubricVersion.ts";
 import { generalRubric } from "../../../lib/generalRubric.ts";
 
 let account: string | null = "student@example.com";
-let structures = 0, saves = 0, touches = 0, reserves = 0, trials = 0;
+let structures = 0, saves = 0, touches = 0, reserves = 0, trials = 0, released = 0;
 let failLibrary = false, failEvaluation = false;
 let selected: Rubric | undefined;
 let selectedLanguage: string | undefined;
@@ -57,7 +57,7 @@ mock.module("../../../src/lib/assignmentWorkspace.ts", { namedExports: {
 } });
 mock.module("../../../src/lib/guestTrial.ts", { namedExports: {
   TRIAL_TEXT_LIMIT: 20000, trialIdentity: () => ({}),
-  reserveTrial: async () => { trials++; return {}; }, releaseTrial: async () => {},
+  reserveTrial: async () => { trials++; return {}; }, releaseTrial: async () => { released++; },
   completeTrial: async (_reservation: unknown, { result }: { result: { title: string; overall_range: number[]; summary: string } }) => ({ guest_preview: true, title: result.title, overall_range: result.overall_range, summary: result.summary }),
   setTrialCookie: (response: Response) => response,
 } });
@@ -163,5 +163,28 @@ test("rubric sources use existing evaluation, access, and billing paths", async 
     const preview = await response.json();
     assert.equal(preview.guest_preview, true); assert.equal(preview.criteria, undefined);
     assert.equal(reserves, before); assert.equal(trials, 1); assert.equal(saves, 1);
+  });
+  await t.test("guest limits identify every oversized field and release the preview", async () => {
+    account = null;
+    const before = [reserves, structures, saves];
+    const body = new FormData();
+    body.set("rubric", new File(["r".repeat(20_001)], "criteria.txt"));
+    body.set("assignment", new File(["x".repeat(20_004)], "draft.txt"));
+    const submit = () => POST(new Request("https://example.com/api/grade", { method: "POST", body }));
+    const rejected = await submit();
+    assert.equal(rejected.status, 400);
+    const error = await rejected.json();
+    assert.equal(error.code, "TRIAL_INPUT_TOO_LONG");
+    assert.deepEqual(error.details, { limit: 20_000, rubricLength: 20_001, assignmentLength: 20_004 });
+    assert.equal(released, 1);
+    assert.deepEqual([reserves, structures, saves], before);
+    body.delete("rubric");
+    body.set("rubricText", "x\n".repeat(9999) + "ok");
+    assert.deepEqual((await (await submit()).json()).details, { limit: 20_000, assignmentLength: 20_004 });
+    assert.equal(released, 2);
+    body.set("assignment", new File(["y".repeat(20_000)], "draft.txt"));
+    assert.equal((await submit()).status, 200);
+    account = "student@example.com";
+    assert.equal((await POST(request({ rubricSource: "general", assignmentText: "x".repeat(20_001) }))).status, 200);
   });
 });

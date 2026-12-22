@@ -2,6 +2,7 @@ import mammoth from "mammoth";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { createHash } from "node:crypto";
 import { auditRubricSource } from "./rubricSource";
+import { normalizeText } from "./uploadText";
 
 type ParsedField = "rubric" | "assignment";
 type VisionFeatureType = "DOCUMENT_TEXT_DETECTION" | "TEXT_DETECTION";
@@ -57,13 +58,6 @@ export class FileParseValidationError extends Error {
     super(message);
     this.name = "FileParseValidationError";
   }
-}
-
-function normalizeText(text: string): string {
-  return text
-    .replace(/\r\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
 }
 
 function getFileExtension(fileName: string): string {

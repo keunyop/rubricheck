@@ -70,7 +70,8 @@ function getTextInput(formData: FormData, fieldName: "rubricText" | "assignmentT
   if (typeof value !== "string") {
     return null;
   }
-  return value.trim().length > 0 ? value : null;
+  // Multipart serialization expands textarea line breaks to CRLF.
+  return value.trim().length > 0 ? value.replace(/\r\n/g, "\n") : null;
 }
 
 function getFileExtension(fileName: string): string {
@@ -309,7 +310,12 @@ async function runGrade(request: Request) {
       } catch {
         // A missing multipart boundary is a malformed client request, not a
         // grading outage. No usage reservation or diagnostic original exists yet.
-        console.warn("INVALID_FORM_DATA", { requestId: context.requestId });
+        console.warn("INVALID_FORM_DATA", {
+          requestId: context.requestId,
+          multipart: /^multipart\/form-data\b/i.test(contentType),
+          boundary: /;\s*boundary=[^;\s]+/i.test(contentType),
+          aborted: request.signal.aborted,
+        });
         return errorResponse(context, 400, "INVALID_FORM_DATA", "The upload could not be read. Please retry the upload or paste the text.");
       }
       const modeInput = formData.get("mode");
@@ -461,7 +467,11 @@ async function runGrade(request: Request) {
     diagnosticInput.inputs.extractedRubricText = rubricText;
     diagnosticInput.inputs.extractedAssignmentText = assignmentText;
     if (!signedInEmail && (rubricText.length > TRIAL_TEXT_LIMIT || assignmentText.length > TRIAL_TEXT_LIMIT)) {
-      return errorResponse(context, 400, "TRIAL_INPUT_TOO_LONG", "Keep each preview input under 20,000 characters, or sign up to evaluate a longer assignment.");
+      return errorResponse(context, 400, "TRIAL_INPUT_TOO_LONG", "Use up to 20,000 characters per preview input, or sign up to keep the full draft.", {
+        limit: TRIAL_TEXT_LIMIT,
+        ...(rubricText.length > TRIAL_TEXT_LIMIT ? { rubricLength: rubricText.length } : {}),
+        ...(assignmentText.length > TRIAL_TEXT_LIMIT ? { assignmentLength: assignmentText.length } : {}),
+      });
     }
     const hiddenAiAlert = detectHiddenAiAlert({ rubricText, assignmentText });
 

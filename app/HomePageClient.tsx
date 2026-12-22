@@ -34,6 +34,7 @@ import type { SavedRubricDetail } from "../src/lib/rubricLibraryTypes";
 import { generalRubric, ASSIGNMENT_INSTRUCTIONS_LIMIT } from "../lib/generalRubric";
 import { GuestChoices, SampleExperience, GuestSummary } from "./components/GuestExperience";
 import { isTrialPreview, TRIAL_TEXT_LIMIT, type TrialPreview } from "../src/lib/trialPreview";
+import { uploadedTextLength } from "../lib/uploadText";
 import { AssignmentProjectView } from "./components/AssignmentProjectView";
 import { useAssignmentWorkspace } from "./components/useAssignmentWorkspace";
 import { projectVersions, type AssignmentHistoryItem, type AssignmentProject } from "../src/lib/assignmentWorkspaceTypes";
@@ -297,6 +298,7 @@ function getFileExtension(fileName: string): string {
 }
 
 function validateFiles(files: File[]): string | null {
+  if (files.some(file => file.size === 0)) return "This file is empty. Choose a different file or paste the text.";
   if (files.length === 0) {
     return "Please select at least one file.";
   }
@@ -851,6 +853,8 @@ export default function Home() {
 
   const [rubricFiles, setRubricFiles] = useState<File[]>([]);
   const [assignmentFiles, setAssignmentFiles] = useState<File[]>([]);
+  const [oversizedUploads, setOversizedUploads] = useState<{ files: File[]; length: number }[]>([]);
+  const [unreadableUpload, setUnreadableUpload] = useState<{ rubric: File[] | null; assignment: File[] | null } | null>(null);
   const [rubricText, setRubricText] = useState("");
   const [assignmentText, setAssignmentText] = useState("");
   const [gradingMode, setGradingMode] = useState<GradingMode>("standard");
@@ -2245,13 +2249,34 @@ export default function Home() {
   }
 
   const canPreviewAsGuest = hasLoadedAccountSummary && !signedInEmail && !trialUsed;
-  const previewTextTooLong = canPreviewAsGuest && (
-    (rubricMode === "text" && rubricText.trim().length > TRIAL_TEXT_LIMIT) ||
-    (assignmentMode === "text" && assignmentText.trim().length > TRIAL_TEXT_LIMIT)
-  );
+  const activeRubricFiles = rubricMode === "file" ? rubricFiles : null;
+  const activeAssignmentFiles = assignmentMode === "file" ? assignmentFiles : null;
+  const needsNewUpload = unreadableUpload?.rubric === activeRubricFiles &&
+    unreadableUpload?.assignment === activeAssignmentFiles;
+  function markUploadUnreadable() {
+    // Keep the draft, but allow a change event for the same file on re-selection.
+    if (activeRubricFiles && rubricInputRef.current) rubricInputRef.current.value = "";
+    if (activeAssignmentFiles && assignmentInputRef.current) assignmentInputRef.current.value = "";
+    setUnreadableUpload({ rubric: activeRubricFiles, assignment: activeAssignmentFiles });
+  }
+  function rememberOversizedFiles(rubricLength: unknown, assignmentLength: unknown) {
+    const rejected: { files: File[]; length: number }[] = [];
+    if (activeRubricFiles && typeof rubricLength === "number" && rubricLength > TRIAL_TEXT_LIMIT)
+      rejected.push({ files: activeRubricFiles, length: rubricLength });
+    if (activeAssignmentFiles && typeof assignmentLength === "number" && assignmentLength > TRIAL_TEXT_LIMIT)
+      rejected.push({ files: activeAssignmentFiles, length: assignmentLength });
+    setOversizedUploads(rejected);
+    return rejected.length > 0;
+  }
+  function uploadLength(files: File[] | null) {
+    return oversizedUploads.find(item => item.files === files)?.length ?? 0;
+  }
+  const rubricLength = rubricMode === "text" ? rubricText.trim().length : uploadLength(activeRubricFiles);
+  const assignmentLength = assignmentMode === "text" ? assignmentText.trim().length : uploadLength(activeAssignmentFiles);
+  const previewTextTooLong = canPreviewAsGuest && (rubricLength > TRIAL_TEXT_LIMIT || assignmentLength > TRIAL_TEXT_LIMIT);
 
   async function submitGrade(selectedMode: GradingMode) {
-    if (preferencesLoading || previewTextTooLong) return;
+    if (preferencesLoading || previewTextTooLong || needsNewUpload) return;
     if (evaluationInFlightRef.current) return;
     if (isLoading || !draftReady || isResumingCheckout) {
       return;
@@ -2319,6 +2344,20 @@ export default function Home() {
 
     try {
       setLoadingStep("uploading");
+      setUnreadableUpload(null);
+      if (canPreviewAsGuest) {
+        const [rubricCount, assignmentCount] = await Promise.all([
+          uploadedTextLength(activeRubricFiles ?? []), uploadedTextLength(activeAssignmentFiles ?? []),
+        ]).catch(() => [null, null]);
+        if (rubricCount === null || assignmentCount === null) {
+          markUploadUnreadable();
+          return;
+        }
+        if (rubricCount > TRIAL_TEXT_LIMIT || assignmentCount > TRIAL_TEXT_LIMIT) {
+          rememberOversizedFiles(rubricCount, assignmentCount);
+          return;
+        }
+      }
       // Preserve the key after failures; changed inputs or a completed result start a new attempt.
       const inputs = [draftProjectId, selectedMode, resultLanguage, rubricMode, savedRubric?.id, assignmentInstructions.trim(), assignmentMode, rubricText.trim(), assignmentText.trim(), ...rubricFiles, ...assignmentFiles];
       const previous = evaluationAttemptRef.current;
@@ -2465,6 +2504,12 @@ export default function Home() {
       }
 
       if (!response.ok) {
+        if (apiCode === "TRIAL_INPUT_TOO_LONG" && canPreviewAsGuest &&
+          rememberOversizedFiles(apiErrorResponse.details?.rubricLength, apiErrorResponse.details?.assignmentLength)) return;
+        if (apiCode === "INVALID_FORM_DATA" && (activeRubricFiles || activeAssignmentFiles)) {
+          markUploadUnreadable();
+          return;
+        }
         if ((apiCode || apiError) === "EVALUATION_ALREADY_COMPLETED") evaluationAttemptRef.current = null;
         setError(mapApiError((data ?? {}) as GradeErrorResponse));
         const code = apiCode || apiError;
@@ -3211,9 +3256,20 @@ export default function Home() {
               </div>
             ) : null}
 
+            {needsNewUpload && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                <p>{t("We couldn't read the upload. Select the file again or paste its text before grading.")}</p>
+                {activeRubricFiles && <button type="button" onClick={() => rubricInputRef.current?.click()} className="mt-2 mr-2 rounded-lg border border-red-300 bg-white px-3 py-2 font-semibold">{t("Rubric")} · {t("Choose File")}</button>}
+                {activeAssignmentFiles && <button type="button" onClick={() => assignmentInputRef.current?.click()} className="mt-2 rounded-lg border border-red-300 bg-white px-3 py-2 font-semibold">{t("Assignment")} · {t("Choose File")}</button>}
+              </div>
+            )}
             {canPreviewAsGuest && (previewTextTooLong || (error && errorCode === "TRIAL_INPUT_TOO_LONG")) && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                <p role="status">{t("For a free preview, use up to 20,000 characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.")}</p>
+                <div role="status">
+                  {rubricLength > TRIAL_TEXT_LIMIT && <p className="font-semibold">{t("Rubric")} · {t("{count} characters over the limit", { count: rubricLength - TRIAL_TEXT_LIMIT })}</p>}
+                  {assignmentLength > TRIAL_TEXT_LIMIT && <p className="font-semibold">{t("Assignment")} · {t("{count} characters over the limit", { count: assignmentLength - TRIAL_TEXT_LIMIT })}</p>}
+                  <p>{t("For a free preview, use up to 20,000 characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.")}</p>
+                </div>
                 <button type="button" onClick={() => openLoginModal(undefined, true)} disabled={isLoading}
                   className="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold">
                   {t("Sign up for 3 free checks")}
@@ -3223,7 +3279,7 @@ export default function Home() {
             <div className={styles.submitRow}>
               <button
                 type="submit"
-                disabled={previewTextTooLong || isLoading || !draftReady || isResumingCheckout || preferencesLoading}
+                disabled={previewTextTooLong || needsNewUpload || isLoading || !draftReady || isResumingCheckout || preferencesLoading}
                 className={styles.submit}
                 aria-busy={isLoading}
               >
@@ -3233,7 +3289,7 @@ export default function Home() {
               {signedInEmail ? <button
                 type="button"
                 onClick={handleStrictSubmit}
-                disabled={isLoading || !draftReady || isResumingCheckout || preferencesLoading}
+                disabled={needsNewUpload || isLoading || !draftReady || isResumingCheckout || preferencesLoading}
                 className="min-h-12 shrink-0 rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span>{t("Strict Mode")}</span>
