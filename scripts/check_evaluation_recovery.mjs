@@ -86,6 +86,10 @@ async function assertText(page) {
 async function seedResult(page) {
   await page.evaluate(result => sessionStorage.setItem("rubricheck_evaluation_result_v1", JSON.stringify({ ownerEmail: "test@example.com", gradeResult: result, resultMode: "standard", savedAt: Date.now() })), free);
 }
+function proCheckout(page) {
+  // The plan tab is rendered before the signed-in purchase button.
+  return page.getByRole("button", { name: "Upgrade to Pro", exact: true }).and(page.locator("button:not([aria-pressed])"));
+}
 try {
   await scenario("past-due account can review payment without a second checkout", async (page, _context, state) => {
     state.portals = 0;
@@ -181,7 +185,7 @@ try {
     await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).first().click();
     await page.waitForURL("**/pricing");
     state.checkoutFailure = 503;
-    await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).last().click();
+    await proCheckout(page).click();
     await page.getByText(/Unable to start checkout/).waitFor();
     assert.deepEqual(state.checkouts[1], { plan: "monthly" });
   });
@@ -191,7 +195,7 @@ try {
       await page.goto(base + "/pricing?tab=" + tab + "&evaluation_id=" + id + "#plans");
       const purchase = tab === "topups"
         ? page.getByRole("button", { name: "Top up", exact: true }).first()
-        : page.getByRole("button", { name: "Upgrade to Pro", exact: true }).last();
+        : proCheckout(page);
       const detach = page.getByRole("button", { name: "Continue without this result" });
       const product = tab === "topups" ? { packId: "10" } : { plan: "monthly" };
       state.checkoutFailure = 503;
@@ -205,6 +209,8 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await detach.click();
       assert.equal(page.url(), base + "/pricing?tab=" + tab + "#plans");
+      await page.getByRole("button", { name: "Compare Pro options" }).waitFor();
+      assert.equal(await page.getByText(/Word report for this draft/).count(), 0);
       assert.equal(state.checkouts.length, 2);
       state.checkoutFailure = 503;
       await purchase.click();
@@ -218,10 +224,7 @@ try {
     await page.getByRole("link", { name: "Pricing", exact: true }).click();
     await page.waitForURL("**/pricing?evaluation_id=" + id);
     // Exercise the real pricing handler with a mocked checkout URL.
-    const buttons = await page.getByRole("button").allTextContents();
-    const purchase = page.getByRole("button", { name: "Upgrade to Pro", exact: true }).last();
-    if (await purchase.count() === 0) throw new Error("No Pro button: " + buttons.join(", "));
-    await purchase.click();
+    await proCheckout(page).click();
     await page.getByText("Upgrade complete. Detailed feedback for your original assignment is ready.", { exact: true }).waitFor();
     await assertText(page);
     const snapshot = await page.evaluate(() => JSON.parse(sessionStorage.getItem("rubricheck_evaluation_result_v1")));

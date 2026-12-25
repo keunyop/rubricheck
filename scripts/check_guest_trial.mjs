@@ -16,7 +16,11 @@ let releaseEvaluation;
 const evaluationGate = new Promise(resolve => { releaseEvaluation = resolve; });
 const preview = { guest_preview: true, title: "My essay", overall_range: [70, 80], summary: "Your argument is clear, but it needs better evidence." };
 const result = { ...preview, guest_preview: undefined, evaluation_id: "33f33715-5c6a-4f84-bb24-79cff24e3171", access_tier: "free", top_improvements: ["Use a credible source"],
-  criteria: [{ name: "Evidence", max_score: 100, score: 75, estimated_range: [70, 80], feedback: "Only signed-in users see this criterion.", detailed_breakdown_locked: true }] };
+  criteria: Array.from({ length: 8 }, (_, i) => ({
+    name: "Evidence " + (i + 1), max_score: 12.5, score: 9, estimated_range: [8.75, 10],
+    feedback: i === 0 ? "Only signed-in users see this criterion." : "Explain which part of the claim your source supports.",
+    detailed_breakdown_locked: true,
+  })) };
 await context.route("**/api/**", async route => {
   const req = route.request(), path = new URL(req.url()).pathname;
   let json = {}, status = 200;
@@ -217,11 +221,31 @@ try {
   assert.equal(evaluations, 2); assert.equal(claims, 2);
   assert.equal(await summary.count(), 0);
   assert.ok(page.url().includes("evaluation_id="));
+  const improvements = page.getByRole("heading", { name: "Top Improvements" });
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Top Improvements");
+  const offer = page.getByRole("complementary", { name: "Revision report" });
+  const pro = offer.getByRole("link", { name: /View Pro plans/ });
+  for (const item of [improvements, pro, offer.getByRole("link", { name: /10 evaluations/ })]) {
+    const box = await item.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 844);
+  }
+  assert.equal(await pro.getAttribute("href"), "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
+  pass("a long claimed result brings the first new feedback and both plan choices into view");
   pass("signup and retry recover original criterion feedback without another evaluation");
   await page.reload();
   await page.getByText("Only signed-in users see this criterion.").filter({ visible: true }).waitFor();
   assert.equal(claims, 2); assert.equal(evaluations, 2);
   pass("claimed evaluation survives reload using existing account recovery");
+  await pro.click();
+  const upgrade = page.getByRole("button", { name: "Upgrade to Pro", exact: true }).and(page.locator("button:not([aria-pressed])"));
+  await upgrade.waitFor();
+  assert.equal(await page.getByRole("button", { name: "Compare Pro options" }).count(), 0);
+  await page.getByText("Renews automatically until canceled.", { exact: true }).waitFor();
+  const payBox = await upgrade.boundingBox();
+  assert.ok(payBox && payBox.y >= 0 && payBox.y + payBox.height <= 844);
+  assert.equal(evaluations, 2);
+  assert.equal(claims, 2);
+  pass("the linked Pro price, renewal terms and checkout button fit the mobile viewport");
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
 

@@ -5,6 +5,7 @@ import { PlanFitNote } from "../components/PlanFitNote";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Modal } from "../components/Modal";
 import { useAccountSummary } from "../components/AccountSummaryProvider";
 import { AccountStatusPill } from "../components/AccountStatusPill";
@@ -92,7 +93,9 @@ export function PricingClient() {
   } = useAccountSummary();
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showBillingMenu, setShowBillingMenu] = useState(false);
-  const [activePricingTab, setActivePricingTab] = useState<PricingTab>("pro");
+  const params = useSearchParams();
+  const requestedTab = params.get("tab");
+  const [activePricingTab, setActivePricingTab] = useState<PricingTab>(requestedTab === "topups" ? "topups" : "pro");
 
   const [checkoutPlan, setCheckoutPlan] = useState<ProCheckoutPlan>("monthly");
   const [checkoutError, setCheckoutError] = useState("");
@@ -119,7 +122,7 @@ export function PricingClient() {
     if (checkoutBusy.current || !expiredId || expiredId !== checkoutEvaluationId()) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("evaluation_id");
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
     setExpiredId(undefined);
     setCheckoutError("");
     setCreditCheckoutError("");
@@ -137,6 +140,10 @@ export function PricingClient() {
   const billingMenuRef = useRef<HTMLDivElement | null>(null);
   const isTopUpsLocked = accountPlan === "pro";
   const selectedPricingTab = isTopUpsLocked ? "pro" : activePricingTab;
+  // This visitor already chose a product on the free result. Keep both
+  // tabs and the comparison, without repeating the product picker.
+  const fromResult = !isTopUpsLocked && Boolean(params.get("evaluation_id")) &&
+    (requestedTab === "pro" || requestedTab === "topups") && process.env.NEXT_PUBLIC_GROWTH_POSITIONING_ENABLED !== "false";
   const canAccessAdmin = isKnownAdminEmail(signedInEmail);
 
   function openLoginModal(infoMessage?: string) {
@@ -149,12 +156,6 @@ export function PricingClient() {
     setRestoreInfo(infoMessage ?? "");
     setShowLoginModal(true);
   }
-
-  useEffect(() => {
-    if (isTopUpsLocked || new URLSearchParams(window.location.search).get("tab") !== "topups") return;
-    const timer = window.setTimeout(() => setActivePricingTab("topups"), 0);
-    return () => window.clearTimeout(timer);
-  }, [isTopUpsLocked]);
 
   useEffect(() => {
     if (!showAccountMenu && !showBillingMenu) {
@@ -545,7 +546,7 @@ export function PricingClient() {
           </div>
 
           <PlanComparison />
-          {!isTopUpsLocked && <PlanFitNote onChoose={setActivePricingTab} />}
+          {!isTopUpsLocked && !fromResult && <PlanFitNote onChoose={setActivePricingTab} />}
           <div role="group" aria-label={t("Plan type")} className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
             <button
               type="button"
@@ -582,12 +583,16 @@ export function PricingClient() {
               <h2 className="text-lg font-semibold text-slate-900">{t("Upgrade to Pro")}</h2>
               {accountPlan === "pro" ? (
                 <p className="mt-1 text-sm text-emerald-700">{t("Pro is already active for this account.")}</p>
+              ) : fromResult && !expiredId ? (
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  {t("Get detailed feedback, rewrite suggestions and a Word report for this draft. Your score stays the same. Pro includes unlimited evaluations.")}
+                </p>
               ) : (
                 <ul className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
                   {[t("Unlimited evaluations"), t("Standard and Strict Mode"), t("Full improvements and criterion feedback"), t("Rewrite suggestions"), t("Revision report (.docx)")].map(feature => <li key={feature} className="flex items-start gap-2"><span aria-hidden="true" className="font-semibold text-indigo-600">{"\u2713"}</span>{feature}</li>)}
                 </ul>
               )}
-              <div role="group" aria-label={t("Billing period")} className="mt-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-3">
+              <div role="group" aria-label={t("Billing period")} className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-3">
                 <button
                   type="button"
                   aria-pressed={checkoutPlan === "monthly"}
@@ -625,7 +630,7 @@ export function PricingClient() {
                   <span className="ml-2">{t("One-time payment")} · {t("Coming soon")}</span>
                 </p>
               ) : null}
-              <div aria-live="polite" className="my-6 px-1">
+              <div aria-live="polite" className="my-4 px-1">
                 <p className="flex flex-wrap items-baseline gap-x-1 gap-y-1 text-4xl font-medium tabular-nums tracking-tight text-slate-900">
                   <PricingAmount label={selectedCheckoutPlanDisplay.price} />
                   <span className="whitespace-nowrap text-sm font-normal text-slate-500">
@@ -657,7 +662,7 @@ export function PricingClient() {
                     type="button"
                     onClick={handleUpgradeToPro}
                     disabled={isCreatingCheckout || Boolean(expiredId)}
-                    className="mt-3 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-3 min-h-11 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isCreatingCheckout ? t("Redirecting...") : t("Upgrade to Pro")}
                   </button>

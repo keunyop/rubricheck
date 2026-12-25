@@ -872,11 +872,27 @@ export default function Home() {
   const [trialUsed, setTrialUsed] = useState(false);
   const [trialRestoreAttempt, setTrialRestoreAttempt] = useState(0);
   const trialPreviewRef = useRef<TrialPreview | null>(null);
+  const claimedFeedbackId = useRef<string | null>(null);
+  const improvementsHeading = useRef<HTMLHeadingElement>(null);
   const evaluationInFlightRef = useRef(false);
   const [resultOwnerEmail, setResultOwnerEmail] = useState<string | null>(null);
   const [draftOwnerEmail, setDraftOwnerEmail] = useState<string | null>(null);
   const [workspaceView, setWorkspaceView] = useState<"compose" | "project" | "result">("compose");
   const growthResultId = displayedResult?.evaluation_id;
+  // The sign-up dialog can leave a long result scrolled halfway down the
+  // criteria. Start at the first new feedback, below the existing preview.
+  useEffect(() => {
+    if (!growthResultId || claimedFeedbackId.current !== growthResultId ||
+        !signedInEmail || resultOwnerEmail !== signedInEmail || workspaceView !== "result") return;
+    const frame = requestAnimationFrame(() => {
+      const heading = improvementsHeading.current;
+      if (!heading || claimedFeedbackId.current !== growthResultId) return;
+      claimedFeedbackId.current = null;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [growthResultId, resultOwnerEmail, signedInEmail, workspaceView]);
   const growthPreviewVisible = Boolean(trialPreview && !sampleSelected && !signedInEmail);
   useEffect(() => {
     if (sampleSelected || workspaceView === "project") return;
@@ -1077,6 +1093,7 @@ export default function Home() {
     if (!hasLoadedAccountSummary) return;
     let active = true;
     setResultReady(false);
+    claimedFeedbackId.current = null;
     setGradeResult(null);
     setResultMode(null);
     setActiveProjectId(null);
@@ -1111,6 +1128,7 @@ export default function Home() {
           const data = await response.json();
           if (!active) return;
           if (response.ok && isGradeResult(data.result, "standard")) {
+            claimedFeedbackId.current = data.result.evaluation_id ?? null;
             setGradeResult(data.result); setResultMode("standard"); setWorkspaceView("result");
             setTrialPreview(null); trialPreviewRef.current = null;
             try { window.sessionStorage.removeItem("rubricheck_pending_trial"); } catch {}
@@ -3656,7 +3674,7 @@ export default function Home() {
               </div>
 
               <div className="mt-4">
-                <h3 className="text-sm font-semibold text-slate-900">{t("Top Improvements")}</h3>
+                <h3 ref={improvementsHeading} tabIndex={-1} className="scroll-mt-24 text-sm font-semibold text-slate-900">{t("Top Improvements")}</h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
                   {getVisibleTopImprovements(displayedResult).map((item, index) => (
                     <li key={`${index}-${item}`} dir="auto" lang={displayedResult.language} className="text-start">{item}</li>
