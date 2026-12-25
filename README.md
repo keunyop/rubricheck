@@ -187,7 +187,8 @@ opening a payment session. See [Stripe setup and activation](doc/pro-lifetime-st
 
 Use **My rubrics** beside the rubric input to reopen recent rubrics, rename them,
 or download their original files. Successful signed-in checks save up to 50 recent
-rubrics per account using the existing Redis configuration.
+rubrics per account in Redis. Original files expire 30 days after the rubric's
+last successful check. Saved text and criteria remain available for reuse.
 
 Choose **No rubric** to grade with general criteria. Assignment instructions are
 optional. The six existing guide pages, including the essay page, link directly

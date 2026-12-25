@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { createCreditSessionToken, CREDIT_SESSION_COOKIE_NAME } from "../../../src/lib/creditSession.ts";
+import { RUBRIC_FILE_RETENTION_MS } from "../../../src/lib/rubricFileRetention.ts";
 
 // Redis protocol boundary, including automatic JSON decoding and atomic scripts.
 const hashes = new Map<string, Map<string, string>>();
 const ttls = new Map<string, number>();
+const fileDeadlines = new Map<string, number>();
 let offline = false, failChunk = false;
 const hash = (key: string) => { if (!hashes.has(key)) hashes.set(key, new Map()); return hashes.get(key)!; };
 const encode = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value);
@@ -30,11 +32,10 @@ class Redis {
     if (keys.length === 3) {
       const item = JSON.parse(String(args[1]));
       const existing = decode(entries.get(id));
-      if (existing) { existing.lastUsedAt = item.lastUsedAt; entries.set(id, JSON.stringify(existing)); hashes.delete(keys[1]); }
-      else {
-        assert.ok(hashes.has(keys[1]), "staged record exists before commit");
-        hashes.set(keys[2], hash(keys[1])); hashes.delete(keys[1]); ttls.delete(keys[2]); entries.set(id, String(args[1]));
-      }
+      if (existing) item.name = existing.name;
+      assert.ok(hashes.has(keys[1]), "staged record exists before commit");
+      hashes.set(keys[2], hash(keys[1])); hashes.delete(keys[1]); ttls.delete(keys[2]); entries.set(id, JSON.stringify(item));
+      if (item.files.length) fileDeadlines.set(keys[2], item.lastUsedAt + RUBRIC_FILE_RETENTION_MS);
       while (entries.size > Number(args[2])) {
         const oldest = [...entries].filter(([key]) => key !== id).sort((a, b) => JSON.parse(a[1]).lastUsedAt - JSON.parse(b[1]).lastUsedAt)[0][0];
         entries.delete(oldest); hashes.delete(keys[0] + ":data:" + oldest);
@@ -44,12 +45,22 @@ class Redis {
     const item = decode(entries.get(id));
     if (!item) return 0;
     if (args[1] === "delete") { entries.delete(id); hashes.delete(keys[1]); return 1; }
-    if (args[1] === "rename") item.name = args[2]; else item.lastUsedAt = args[3];
+    if (args[1] === "rename") item.name = args[2];
+    else {
+      const now = Number(args[3]);
+      const expired = now >= item.lastUsedAt + RUBRIC_FILE_RETENTION_MS;
+      if (expired || !item.files?.length) {
+        if (args[6] === "1") return 0;
+        item.files = [];
+        for (const field of hash(keys[1]).keys()) if (field.startsWith("f:")) hash(keys[1]).delete(field);
+      } else fileDeadlines.set(keys[1], now + RUBRIC_FILE_RETENTION_MS);
+      item.lastUsedAt = now;
+    }
     entries.set(id, JSON.stringify(item)); return 1;
   }
 }
 mock.module("@upstash/redis", { namedExports: { Redis } });
-const { saveRubric, getSavedRubric, listRubrics, rubricLibraryKey } = await import("../../../src/lib/rubricLibrary.ts");
+const { saveRubric, getSavedRubric, editSavedRubric, listRubrics, rubricLibraryKey } = await import("../../../src/lib/rubricLibrary.ts");
 const { GET, POST } = await import("./route.ts");
 const rubric = { criteria: [{ name: "Focus", max_score: 50, description: "Focus" }, { name: "Support", max_score: 50, description: "Evidence" }] };
 const owner = "student@example.com", other = "other@example.com";
@@ -116,6 +127,37 @@ test("rubric library retains originals, isolates accounts, and handles failed wr
         assert.deepEqual(Buffer.from(await response.arrayBuffer()), Buffer.from(await files[index].arrayBuffer()));
       }
       for (const index of ["-1", "abc", "99"]) assert.ok([400, 404].includes((await GET(request(owner, "?id=" + imagesId + "&file=" + index))).status));
+    });
+    await t.test("only successful grading renews the 30-day file deadline, expired criteria remain usable", async () => {
+      const start = Date.now();
+      let now = start;
+      const clock = t.mock.method(Date, "now", () => now);
+      try {
+        const fileId = await saveRubric(owner, "Rolling expiry", rubric, [file]);
+        const data = rubricLibraryKey(owner) + ":data:" + fileId;
+        const day = 86400000;
+        now += 15 * day;
+        await editSavedRubric(owner, fileId, "rename", "Keep this name");
+        assert.equal(fileDeadlines.get(data), start + 30 * day);
+        await editSavedRubric(owner, fileId, "touch", "", rubric);
+        assert.equal(fileDeadlines.get(data), start + 45 * day);
+        now += 30 * day - 1;
+        const download = () => GET(request(owner, "?id=" + fileId + "&file=0"));
+        assert.equal((await download()).status, 200);
+        now++;
+        assert.equal((await download()).status, 404);
+        const saved = await getSavedRubric(owner, fileId);
+        assert.equal(saved?.text, "Rolling expiry");
+        assert.deepEqual(saved?.rubric, rubric);
+        assert.deepEqual(saved?.files, []);
+        assert.deepEqual(saved?.chunks, []);
+        await editSavedRubric(owner, fileId, "touch", "", rubric);
+        assert.deepEqual((await listRubrics(owner)).find(r => r.id === fileId)?.files, []);
+        assert.equal((await download()).status, 404);
+        assert.equal(await saveRubric(owner, "Rolling expiry", rubric, [file]), fileId);
+        assert.equal((await getSavedRubric(owner, fileId))?.name, "Keep this name");
+        assert.deepEqual(Buffer.from(await (await download()).arrayBuffer()), original);
+      } finally { clock.mock.restore(); }
     });
     await t.test("partial upload failure leaves no visible or permanent record", async () => {
       const before = await listRubrics(owner);

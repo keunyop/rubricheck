@@ -18,7 +18,7 @@ export default async function PrivacyPolicyPage() {
       <section className="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
         <SubpageBackHomeLink />
         <h1 className="mt-3 text-2xl font-semibold text-slate-900">{t("Privacy Policy")}</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-700">{t("Last updated: November 3, 2026.")}</p>
+        <p className="mt-3 text-sm leading-6 text-slate-700">{t("Last updated: December 25, 2026.")}</p>
         <p className="mt-3 text-sm leading-6 text-slate-700"> {t("RubriCheck does not sell personal information. Access to user data is restricted to authorized systems and personnel for security, support, and product operations.")} </p>
 
         <h2 className="mt-6 text-lg font-semibold text-slate-900">{t("Information We Process")}</h2>
@@ -27,6 +27,7 @@ export default async function PrivacyPolicyPage() {
 
         <h2 className="mt-6 text-lg font-semibold text-slate-900">{t("How We Use Information")}</h2>
         <p className="mt-2 text-sm leading-6 text-slate-700"> {t("We use data to deliver grading and rewrite suggestion features, enforce free and paid limits, save account-specific rubrics and their original files for reuse, maintain assignment history and project versions, prevent abuse, troubleshoot issues, and maintain service performance and security.")} </p>
+        <p className="mt-2 text-sm leading-6 text-slate-700">{t("Original rubric files expire 30 days after the last successful check using that rubric. You can still grade with the saved text and criteria.")}</p>
 
         <h2 className="mt-6 text-lg font-semibold text-slate-900">{t("Failed grading diagnostics")}</h2>
         <p className="mt-2 text-sm leading-6 text-slate-700">{t("When file extraction or grading fails, we may retain original inputs, uploaded files, extracted text, and error details for up to 7 days to troubleshoot the failure. Diagnostic records are encrypted, accessible only to authorized administrators, and automatically deleted after 7 days. They are not used for model training. Contact support to request earlier deletion.")}</p>

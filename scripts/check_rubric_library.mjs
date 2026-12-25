@@ -59,6 +59,8 @@ try {
   await page.goto(base + "/workspace");
   await page.getByRole("button", { name: "My rubrics", exact: true }).click();
   await modal().getByText("Essay.pdf", { exact: true }).waitFor();
+  await modal().getByText(/Original rubric files expire 30 days/).waitFor();
+  assert.equal(await modal().getByRole("button", { name: /^Download / }).count(), 1);
   assert.ok((await modal().innerText()).indexOf("Essay.pdf") < (await modal().innerText()).indexOf("Report rubric"));
   await modal().getByRole("button", { name: "Rename", exact: true }).first().click();
   await modal().getByRole("textbox", { name: "Rubric name" }).fill("English essay");

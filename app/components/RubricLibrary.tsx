@@ -107,6 +107,7 @@ export function RubricLibrary({ onClose, onSelect }: {
         <h2 id="rubric-library-title" className="text-lg font-semibold">{t("My rubrics")}</h2>
         <button type="button" autoFocus className={button} onClick={onClose} aria-label={t("Close rubric library")}>{t("Close")}</button>
       </div>
+      <p className="mb-4 text-sm text-slate-600">{t("Original rubric files expire 30 days after the last successful check using that rubric. You can still grade with the saved text and criteria.")}</p>
       {loading ? <p role="status" className="py-8 text-center text-sm text-slate-500">{t("Loading rubrics…")}</p> : null}
       {error ? <div role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{t(error)}
         <button type="button" className="ml-3 underline" disabled={busy || loading} onClick={() => { setError(""); setLoading(true); setReload(value => value + 1); }}>{t("Retry")}</button>

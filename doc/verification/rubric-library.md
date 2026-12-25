@@ -8,7 +8,7 @@ Browser/API checks use isolated mocks; no production AI or billing calls were ma
 
 The rubric input now has **My rubrics** and **No rubric**. The library lists the
 signed-in account's 50 most recently used rubrics, supports renaming and removal,
-and downloads every original file, including multi-image rubrics. Successful
+and downloads unexpired originals, including multi-image rubrics. Successful
 signed-in evaluations save new rubrics automatically; selecting an existing
 rubric reuses its structured criteria and preserves its edited name.
 
@@ -26,9 +26,23 @@ separate. Files use 192 KiB chunks, avoiding a single large Redis request.
 
 Staging records expire after one hour. Only complete records are published.
 Deduplication, recency, rename, deletion, and eviction use atomic operations.
-The 50 most recent entries have no time-based expiry. Removing or evicting an
-entry deletes its source data. Account deletion must remove the library metadata,
+The 50 most recent entries keep their text, title and criteria. Each original
+file chunk (`f:<file>:<chunk>`) expires via Redis `HPEXPIREAT` at the last
+successful check plus 30 days. Opening, renaming or downloading a rubric does
+not reset that clock. Grading after expiry uses the saved criteria. Re-uploading
+an identical original restores the download and keeps the edited title.
+Removing or evicting an entry deletes its source data. Account deletion must remove the library metadata,
 data hashes, and any staging hashes in addition to the existing account records.
+
+With the server's Upstash REST environment variables and Node 24, run
+`node scripts/redis-storage.mjs` for aggregate key sizes and TTLs. Compare
+`total_data_size` with `max_data_size` for storage usage. Payload lengths
+cover hash values and strings. The memory column also includes other types.
+Run `node scripts/rubric-retention.mjs` for a read-only preview of expired
+files and missing deadlines. After deploying the new writer, use
+`node scripts/rubric-retention.mjs --apply` once to remove expired chunks,
+set remaining deadlines, and verify the result. Each operation checks the
+current listing in Redis immediately before acting. No recurring job is needed.
 
 A library write failure cannot invalidate a successful evaluation or refund a
 successful check. The response includes `x-rubric-library-unavailable: 1` and the

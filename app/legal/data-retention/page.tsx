@@ -17,7 +17,7 @@ export default async function DataRetentionPolicyPage() {
       <section className="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
         <SubpageBackHomeLink />
         <h1 className="mt-3 text-2xl font-semibold text-slate-900">{t("Data Retention Policy")}</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-700">{t("Last updated: November 3, 2026.")}</p>
+        <p className="mt-3 text-sm leading-6 text-slate-700">{t("Last updated: December 25, 2026.")}</p>
         <p className="mt-3 text-sm leading-6 text-slate-700"> {t("Actual retention may vary by legal obligations, fraud prevention needs, and incident response requirements.")} </p>
 
         <h2 className="mt-6 text-lg font-semibold text-slate-900">{t("Evaluation Data")}</h2>
@@ -27,7 +27,8 @@ export default async function DataRetentionPolicyPage() {
 
 
         <h2 className="mt-6 text-lg font-semibold text-slate-900">{t("My Rubrics")}</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-700"> {t("After a successful signed-in check, your rubric text, structured criteria, and original rubric files are saved separately in My rubrics. Your 50 most recently used rubrics are retained across devices until you remove them, they are replaced by more recent rubrics, or account data deletion is requested. Guest previews and general criteria are not added to this library. The seven-day rubric processing cache is separate from the library.")} </p>
+        <p className="mt-2 text-sm leading-6 text-slate-700"> {t("After a successful signed-in check, My rubrics saves the rubric text and structured criteria across devices. We keep your 50 most recently used rubrics until you remove them, newer rubrics replace them, or you request account data deletion. Guest previews and general criteria are excluded. The seven-day rubric processing cache is separate.")} </p>
+        <p className="mt-2 text-sm leading-6 text-slate-700">{t("Original rubric files expire 30 days after the last successful check using that rubric. You can still grade with the saved text and criteria.")}</p>
 
         <h2 className="mt-6 text-lg font-semibold text-slate-900">{t("Guest Previews")}</h2>
         <p className="mt-2 text-sm leading-6 text-slate-700"> {t("Guest preview inputs and results are stored for 24 hours so you can recover the summary and link the feedback to your account after email verification. Linked results follow the account history retention described above. A browser cookie and hashed browser usage marker last up to one year to enforce the one-preview limit. A hashed IP usage marker lasts 24 hours to limit repeat previews from the same network.")} </p>
