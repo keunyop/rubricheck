@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-25-pricing",
-  "last_run_record": "doc/operations/runs/2026-12-25-pricing.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-25-pricing",
+  "last_run": "2026-12-25-signup",
+  "last_run_record": "doc/operations/runs/2026-12-25-signup.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-25-signup",
   "mode": "experiment",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "152c4c8a5e88a5b2a10db79fc1ca8138ace1fe73",
+  "base_commit": "feb04951e217106d778acd3461534ec9066eb481",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
@@ -18,7 +18,7 @@
     },
     "supabase": {
       "checked_on": "2026-12-25",
-      "coverage": "Reviewed pricing views, account verification, checkout and first payment in order with 24 hours of follow-up. Compared equal windows with a final-day sensitivity check."
+      "coverage": "Reconciled pricing cohorts with preview and signup timestamps, then compared mature signup windows and the first minute separately."
     },
     "vercel": {
       "checked_on": "2026-12-25",
@@ -346,7 +346,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "15f30d52cdcc74c0122353533ea445c6425a54a9",
+    "commit": "c2d2207f4e2a9d8089a318812ccffdd87dacc9a9",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -363,15 +363,16 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_8NbzVxQPmGWDcjW4E5MaMEsdSreR",
+      "deployment_id": "dpl_DZ2pk5fv2X1oBADbNNoKNLV68cLt",
       "status": "READY",
       "url": "https://rubricheck.com",
-      "smoke": "Checked general and result-linked pricing on the production domain. No live checkout submitted."
+      "smoke": "English and Korean workspace and linked pricing checked. Account-specific paths tested with local fixtures only."
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Jan 2 and Jan 24: include time to first price view after signup in the preview conversion review alongside first paid subscriptions, not just visits. See Dec 25 signup run.",
     "Jan 2 and Jan 24: check first signed-in pricing view to paid subscription within 24 hours. Separate new signups, checkout starts, one-time payments and total sales. See Dec 25 pricing run.",
     "Jan 2 and Jan 24: compare preview signup to pricing within five minutes and first payment within 24 hours, with subscription and pack counts separate. See Dec 25 conversion run.",
     "Dec 26: verify latest invoice retry against subscription, review any new total mismatch diagnostics, keep feedback draft private.",
