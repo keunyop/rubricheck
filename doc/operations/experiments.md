@@ -1,5 +1,9 @@
 # 실험과 콘텐츠 성과
 
+## 2026-12-25 daily
+
+[Meets vs. Exceeds Expectations on a Rubric](https://rubricheck.com/blog/meets-vs-exceeds-expectations-rubric)을 게시했다. 미국 영어권 학생이 ‘meets vs exceeds expectations rubric’을 검색한다는 가설이다. 같은 항목에서 상위 수준에 필요한 근거를 티켓 판매량과 대관료 예시로 보여 준다. 본문의 네 단계 도식과 초안 확인 링크를 모바일과 데스크톱에서 검증했다. 1월 1일 색인 여부와 작업 화면 진입, 1월 22일 검색 유입과 168시간 내 첫 결과를 확인한다. 최신 GSC 및 GA4 자료는 미확인이다.
+
 ## 2026-12-22 운영 확인
 
 - 미국 영어권 대학 과제의 수정 과정 설명을 돕는 [Revision Memo Example](https://rubricheck.com/blog/revision-memo-example)을 게시했다. 주 검색어는 “revision memo example”이며 실제 국가별 수요는 미측정이다. 피드백을 반영하거나 보류한 이유를 도식과 편지로 설명하고 수정한 글의 근거를 작업 화면에서 확인하게 한다.

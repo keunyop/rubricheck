@@ -1,37 +1,37 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-22-daily",
-  "last_run_record": "doc/operations/runs/2026-12-22-daily.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-22-daily",
+  "last_run": "2026-12-25-daily",
+  "last_run_record": "doc/operations/runs/2026-12-25-daily.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-25-daily",
   "mode": "daily",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "1a5b3ef03338349e41a3d7117a85f342092ebe0d",
+  "base_commit": "658399c3e4a2664db3154800111e71a9544c6eba",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
     "stripe": {
-      "checked_on": "2026-12-22",
-      "last_successful_on": "2026-12-22",
-      "details": "Live payments, invoices, subscription status and scheduled retry reviewed. See private receipt."
+      "checked_on": "2026-12-25",
+      "last_successful_on": "2026-12-25",
+      "details": "Live charges, refunds, invoice retries and all subscription statuses. Two complete 28-day windows matched the payment ledger by currency."
     },
     "supabase": {
-      "checked_on": "2026-12-22",
-      "coverage": "24-hour windows to 17:35Z and Dec 1–7 vs 8–14 mature first visits at UTC−07. Ledger review since Dec 14 18:00Z."
+      "checked_on": "2026-12-25",
+      "coverage": "Attempts and payment ledger since Dec 22 17:35Z. Dec 4–10 vs Dec 11–17 first recorded starters with 168 hours to a linked result."
     },
     "vercel": {
-      "checked_on": "2026-12-22",
-      "coverage": "Production host, commit, public navigation and one-hour runtime log window."
+      "checked_on": "2026-12-25",
+      "coverage": "Production SHA, READY, public routes and runtime logs checked."
     },
     "feedback": {
-      "checked_on": "2026-12-22",
-      "coverage": "Authenticated inbox review. Draft and pending follow-up retained privately."
+      "checked_on": "2026-12-25",
+      "coverage": "Thread dates and reply counts reviewed. No outbound action."
     },
     "grading_inbox": {
-      "checked_on": "2026-12-22",
-      "last_successful_on": "2026-12-22",
-      "coverage": "Metadata review, minute-level comparison with server failures and synthetic tests. See private disposition record before any further cleanup.",
+      "checked_on": "2026-12-25",
+      "last_successful_on": "2026-12-25",
+      "coverage": "Standard rubric mismatch metadata and matching minute counts reviewed. Individual recovery unconfirmed. Retained pending scope review.",
       "incident_2026_12_07": "Scoped review only, target archive metadata and review state read. Technical total mismatch confirmed; individual recovery and impact unverified. Full inbox checkpoint remains independent.",
       "daily_2026_12_09": "Metadata-only disposition with originals and retention preserved; scoped receipts in private local operations folder.",
       "daily_2026_12_10": "Prior authenticated metadata review found post-release rubric-structuring records. No original access, replay, disposition, or deletion."
@@ -49,9 +49,9 @@
       "coverage": "Dec2 refreshed Explore workbook; completed Nov16–22/23–29 totals. Engagement is minute-precision display; no raw seconds or customer identity."
     },
     "report_upload": {
-      "checked_on": "2026-12-22",
+      "checked_on": "2026-12-25",
       "latest_reported_date": "2026-11-29",
-      "status": "Read-only Dec2 refreshed GA4 weekly report used, hash unchanged. No complete newer GSC demand data in the isolated checkout. The supplied two-week GA4 comparison does not measure mobile grade-to-result attainment."
+      "status": "No exports in current checkout. Last known report dates are historical."
     },
     "quiz_admin": {
       "checked_on": "2026-11-27",
@@ -96,7 +96,7 @@
     "BILL-001": {
       "investigation": "same_current_renewal_recovered_by_automatic_retry",
       "validation": "2026-11-24 complete live invoices/all-status subscription read; exact previous renewal paid_at08:40:14Z and linked current subscription active with latest_invoice exact match; no manual billing or contact",
-      "review": "2026-11-27 Stripe paid-transaction identity checked and initial subscription distinguished from one-time credit. 11/28 observe new payment anomalies.",
+      "review": "2026-12-25. Payment status mapping and result-linked checkout recovery verified_production. Verify invoice retry and renewal separately Dec 26.",
       "deployment": "not_applicable"
     },
     "DATA-001": {
@@ -327,6 +327,13 @@
       "url": "https://rubricheck.com/blog/revision-memo-example",
       "index_review": "2026-12-29",
       "outcome_review": "2027-01-19"
+    },
+    "CONTENT-DAILY-2026-12-25": {
+      "implementation": "verified_production",
+      "published_on": "2026-12-25",
+      "url": "https://rubricheck.com/blog/meets-vs-exceeds-expectations-rubric",
+      "index_review": "2027-01-01",
+      "outcome_review": "2027-01-22"
     }
   },
   "release": {
@@ -339,7 +346,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "9bd9d4e2cd8a993db189486463b37fbcc1034488",
+    "commit": "e1022733c027750ed3503a605201eae04545940c",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -356,16 +363,17 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_CixD93oxgLKToj4erftJ7WDhyu4R",
+      "deployment_id": "dpl_G2Z7cKuMCu9yy73MjTMmD6Aq1BVn",
       "status": "READY",
       "url": "https://rubricheck.com",
-      "smoke": "workspace en/ko 200, archive401, pre-model invalid JSON400"
+      "smoke": "Article, list, workspace, pricing and billing paths checked. No live payment submitted."
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
-    "Dec 23: see private handoff before acting on outstanding feedback or retention. Compare new rubric retry reasons, input validation telemetry and payment status.",
+    "Dec 26: verify latest invoice retry against subscription, review any new total mismatch diagnostics, keep feedback draft private.",
+    "Jan 1 and Jan 22: review checkout, renewals and rubric level guide. Refresh search and acquisition exports.",
     "Dec 29 and Jan 19: revision memo indexability and mature activation. Refresh GSC and GA4 before judging acquisition.",
     "Dec 16 and Jan 6: review indexing then acquisition and first-use evidence for copy-rubric-table-from-pdf.",
     "For the Dec7 total mismatch incident, distinguish persistent mismatch from missing retry total. Recheck future post-release occurrences with fixed safe metadata and time windows. No historical model-extraction denominator.",
@@ -403,8 +411,8 @@
     "2026-11-30 review English rubric-checker search-to-tool paths when fresh complete query/page and country reports arrive; current stale reports cannot support acquisition effect"
   ],
   "review_dates": {
-    "next_daily": "2026-12-23",
-    "last_daily": "2026-12-22",
+    "next_daily": "2026-12-26",
+    "last_daily": "2026-12-25",
     "guest_workspace_first_mature_review": "2026-12-13",
     "next_weekly": "2026-12-07",
     "next_report_upload": "2026-11-30",
