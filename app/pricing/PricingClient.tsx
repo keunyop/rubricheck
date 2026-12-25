@@ -75,6 +75,11 @@ function PricingAmount({ label }: { label: string }) {
   return <span className="whitespace-nowrap">{label}</span>;
 }
 
+// The last pack can be several screens below the notice on mobile.
+function focusExpiredNotice(node: HTMLDivElement | null) {
+  node?.focus();
+}
+
 export function PricingClient() {
   const { t, href } = useLanguage();
   const {
@@ -108,7 +113,26 @@ export function PricingClient() {
 
   const selectedCheckoutPlanDisplay = PRO_CHECKOUT_DISPLAY[checkoutPlan];
   const checkoutBusy = useRef(false);
+  const [expiredId, setExpiredId] = useState<string>();
   function checkoutEvaluationId() { return new URLSearchParams(window.location.search).get("evaluation_id") ?? undefined; }
+  function detachExpiredResult() {
+    if (checkoutBusy.current || !expiredId || expiredId !== checkoutEvaluationId()) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("evaluation_id");
+    window.history.replaceState(window.history.state, "", url);
+    setExpiredId(undefined);
+    setCheckoutError("");
+    setCreditCheckoutError("");
+  }
+
+  const expiredNotice = expiredId && signedInEmail ? (
+    <div role="alert" ref={focusExpiredNotice} tabIndex={-1} className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+      <p>{t("This result can no longer be upgraded. You can still buy a plan or credits for future evaluations.")}</p>
+      <button type="button" onClick={detachExpiredResult} className="mt-1 min-h-11 font-semibold text-indigo-800 underline">
+        {t("Continue without this result")}
+      </button>
+    </div>
+  ) : null;
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const billingMenuRef = useRef<HTMLDivElement | null>(null);
   const isTopUpsLocked = accountPlan === "pro";
@@ -175,6 +199,7 @@ export function PricingClient() {
     }
 
     clearAccountSummary();
+    setExpiredId(undefined);
     setShowLoginModal(false);
     setRestoreStep("email");
     setRestoreCode("");
@@ -198,16 +223,22 @@ export function PricingClient() {
     if (checkoutBusy.current) return;
     checkoutBusy.current = true;
     setIsCreatingCheckout(true);
+    const evaluationId = checkoutEvaluationId();
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ plan: checkoutPlan, evaluationId: checkoutEvaluationId() }),
+        body: JSON.stringify({ plan: checkoutPlan, evaluationId }),
       });
 
       const data: CheckoutResponse = await response.json().catch(() => ({}));
+      if (response.status === 410 && data.code === "EVALUATION_EXPIRED" && evaluationId) {
+        checkoutBusy.current = false;
+        setExpiredId(evaluationId);
+        return;
+      }
       if (!response.ok || !data.url) {
         throw new Error(data.code ?? data.error ?? "CHECKOUT_SESSION_FAILED");
       }
@@ -220,9 +251,7 @@ export function PricingClient() {
         openLoginModal(t("Log in before starting Pro checkout."));
         return;
       }
-      if (code === "EVALUATION_EXPIRED") {
-        setCheckoutError(t("Your saved result has expired. Return home to continue before purchasing."));
-      } else if (code === "ALREADY_PRO_ACTIVE") {
+      if (code === "ALREADY_PRO_ACTIVE") {
         setCheckoutError(t("This account already has an active Pro subscription."));
       } else {
         setCheckoutError(t("Unable to start checkout right now. Please try again."));
@@ -247,6 +276,7 @@ export function PricingClient() {
     if (checkoutBusy.current) return;
     checkoutBusy.current = true;
     setIsCreatingCreditCheckout(true);
+    const evaluationId = checkoutEvaluationId();
 
     try {
       const response = await fetch("/api/checkout/credits", {
@@ -254,10 +284,15 @@ export function PricingClient() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ packId, evaluationId: checkoutEvaluationId() }),
+        body: JSON.stringify({ packId, evaluationId }),
       });
 
       const data: CheckoutResponse = await response.json().catch(() => ({}));
+      if (response.status === 410 && data.code === "EVALUATION_EXPIRED" && evaluationId) {
+        checkoutBusy.current = false;
+        setExpiredId(evaluationId);
+        return;
+      }
       if (!response.ok || !data.url) {
         throw new Error(data.code ?? data.error ?? "CREDIT_CHECKOUT_SESSION_FAILED");
       }
@@ -270,7 +305,7 @@ export function PricingClient() {
         openLoginModal(t("Log in before purchasing top-ups."));
         return;
       }
-      setCreditCheckoutError(code === "EVALUATION_EXPIRED" ? t("Your saved result has expired. Return home to continue before purchasing.") : t("Unable to start credit checkout right now. Please try again."));
+      setCreditCheckoutError(t("Unable to start credit checkout right now. Please try again."));
     } finally {
       setIsCreatingCreditCheckout(false);
     }
@@ -608,6 +643,7 @@ export function PricingClient() {
                 <div className="mt-3 break-words text-xs text-slate-500"> {t("Checkout account:")} <span className="font-semibold text-slate-900">{signedInEmail}</span>
                 </div>
               ) : null}
+              {expiredNotice}
               {checkoutError ? (
                 <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                   {t(checkoutError)}
@@ -620,7 +656,7 @@ export function PricingClient() {
                   <button
                     type="button"
                     onClick={handleUpgradeToPro}
-                    disabled={isCreatingCheckout}
+                    disabled={isCreatingCheckout || Boolean(expiredId)}
                     className="mt-3 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isCreatingCheckout ? t("Redirecting...") : t("Upgrade to Pro")}
@@ -646,6 +682,7 @@ export function PricingClient() {
                 <div className="mt-3 break-words text-xs text-slate-500"> {t("Purchase account:")} <span className="font-semibold text-slate-900">{signedInEmail}</span>
                 </div>
               ) : null}
+              {expiredNotice}
               {creditCheckoutError ? (
                 <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                   {t(creditCheckoutError)}
@@ -669,7 +706,7 @@ export function PricingClient() {
                     <button
                       type="button"
                       onClick={() => void handleBuyCredits(packId)}
-                      disabled={isCreatingCreditCheckout}
+                      disabled={isCreatingCreditCheckout || Boolean(expiredId)}
                       className="mt-4 w-full rounded-lg bg-slate-800 px-3 py-2 text-base font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {!signedInEmail ? t("Log in to Top Up") : isCreatingCreditCheckout ? t("Redirecting...") : t("Top up")}

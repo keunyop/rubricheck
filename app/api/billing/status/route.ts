@@ -9,7 +9,7 @@ import { isLifetimeEntitlement } from "../../../../src/lib/proLifetimePolicy";
 
 export const runtime = "nodejs";
 
-type BillingStatus = "none" | "active" | "canceling" | "canceled";
+type BillingStatus = "none" | "active" | "canceling" | "past_due" | "canceled";
 
 type ProSubscriptionSummary = {
   customerId: string;
@@ -81,7 +81,8 @@ function getBillingStatus(summary: ProSubscriptionSummary | null): BillingStatus
     return "active";
   }
 
-  return "canceled";
+  // A failed renewal still needs portal access. This does not grant Pro.
+  return summary.status === "past_due" ? "past_due" : "canceled";
 }
 
 function compareSubscriptionPriority(a: ProSubscriptionSummary, b: ProSubscriptionSummary): number {
@@ -93,7 +94,7 @@ function compareSubscriptionPriority(a: ProSubscriptionSummary, b: ProSubscripti
     if (billingStatus === "active") {
       return 1;
     }
-    return 2;
+    return billingStatus === "past_due" ? 2 : 3;
   };
 
   const priorityDiff = priority(a) - priority(b);

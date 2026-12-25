@@ -1,4 +1,7 @@
 export const billing: Record<string, readonly [string, string]> = {
+  "Payment overdue": ["결제 연체", "Bayaran tertunggak"],
+  "Your Pro payment is overdue. Check your invoice and payment method in Stripe before starting another subscription.": ["Pro 결제 기한이 지났습니다. 새로 구독하기 전에 Stripe에서 청구서와 결제 수단을 확인해 주세요.", "Bayaran Pro anda tertunggak. Semak invois dan kaedah pembayaran di Stripe sebelum memulakan langganan baharu."],
+  "Review payment in Stripe": ["Stripe에서 결제 확인하기", "Semak bayaran di Stripe"],
   "Pro Lifetime": ["Pro 평생 이용권", "Pro Seumur Hidup"],
   "Lifetime": ["평생 이용권", "Seumur Hidup"],
   "Coming soon": ["준비 중", "Akan datang"],
@@ -11,7 +14,9 @@ export const billing: Record<string, readonly [string, string]> = {
   "RubriCheck pricing for Pro plans and one-time evaluation top-ups.": ["RubriCheck Pro 요금제와 일회성 채점 크레딧 가격을 확인하세요.", "Lihat harga pelan Pro dan kredit penilaian sekali bayar RubriCheck."],
   "Log in before starting Pro checkout.": ["Pro를 결제하려면 먼저 로그인하세요.", "Log masuk sebelum membuat bayaran Pro."],
   "This account is already on Pro. No additional checkout is needed.": ["이미 Pro를 이용 중인 계정입니다. 추가 결제가 필요하지 않습니다.", "Akaun ini sudah menggunakan Pro. Bayaran tambahan tidak diperlukan."],
-  "Your saved result has expired. Return home to continue before purchasing.": ["저장된 결과가 만료되었습니다. 구매 전에 홈으로 돌아가 진행해 주세요.", "Hasil tersimpan telah tamat tempoh. Kembali ke laman utama sebelum membeli."],
+  "This result can no longer be upgraded. You can still buy a plan or credits for future evaluations.": ["이 결과는 더 이상 업그레이드할 수 없습니다. 다음 채점에 사용할 요금제나 크레딧은 구매할 수 있습니다.", "Keputusan ini tidak lagi boleh dinaik taraf. Anda masih boleh membeli pelan atau kredit untuk penilaian akan datang."],
+  "Continue without this result": ["이 결과를 연결하지 않고 계속하기", "Teruskan tanpa keputusan ini"],
+  "Pro adds rewrite suggestions to future evaluations. This report stays the same.": ["Pro를 구매하면 다음 채점부터 문장 수정 제안을 받습니다. 이 보고서는 그대로 유지됩니다.", "Pro memberi cadangan penulisan semula untuk penilaian akan datang. Laporan ini kekal sama."],
   "This account already has an active Pro subscription.": ["이미 Pro를 구독 중인 계정입니다.", "Akaun ini sudah mempunyai langganan Pro aktif."],
   "Unable to start checkout right now. Please try again.": ["결제를 시작하지 못했습니다. 다시 시도해 주세요.", "Bayaran tidak dapat dimulakan sekarang. Sila cuba lagi."],
   "Log in before purchasing top-ups.": ["크레딧을 구매하려면 먼저 로그인하세요.", "Log masuk sebelum membeli tambah nilai."],

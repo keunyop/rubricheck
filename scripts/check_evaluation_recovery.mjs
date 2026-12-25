@@ -30,6 +30,9 @@ async function scenario(name, run) {
     let json = {};
     let status = 200;
     if (pathname === "/api/account/summary") json = { signedIn: true, email: "test@example.com", plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
+    else if (pathname === "/api/billing/status") json = { status: "past_due", hasProSubscription: false };
+    else if (pathname === "/api/credits/refund" && route.request().method() === "GET") json = { supported: false };
+    else if (pathname === "/api/billing/portal") { state.portals++; status = 503; }
     else if (pathname === "/api/workspace") json = { projects: [], assignments: [] };
     else if (pathname === "/api/workspace/assignments/" + id + "/report" && state.upgrades) {
       if (state.failDownload) return route.fulfill({ status: 503, json: {} });
@@ -42,6 +45,9 @@ async function scenario(name, run) {
     else if (pathname === "/api/evaluate") { state.evaluations++; json = free; }
     else if (pathname === "/api/checkout" || pathname === "/api/checkout/credits") {
       state.checkouts.push(route.request().postDataJSON());
+      if (state.checkoutFailure) return route.fulfill({ status: state.checkoutFailure, json: {
+        code: state.checkoutFailure === 410 ? "EVALUATION_EXPIRED" : "CHECKOUT_SESSION_FAILED",
+      } });
       json = { url: base + "/?checkout_session_id=cs_test_recovery&evaluation_id=" + id };
     } else if (pathname === "/api/checkout/confirm") {
       state.confirmations++;
@@ -81,6 +87,19 @@ async function seedResult(page) {
   await page.evaluate(result => sessionStorage.setItem("rubricheck_evaluation_result_v1", JSON.stringify({ ownerEmail: "test@example.com", gradeResult: result, resultMode: "standard", savedAt: Date.now() })), free);
 }
 try {
+  await scenario("past-due account can review payment without a second checkout", async (page, _context, state) => {
+    state.portals = 0;
+    await page.setViewportSize({ width: 375, height: 820 });
+    await page.goto(base + "/billing/manage");
+    await page.getByText("Payment overdue", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Review payment in Stripe" }).click();
+    assert.equal(state.portals, 0);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByText(/Unable to open subscription management/).waitFor();
+    assert.equal(state.portals, 1);
+    assert.equal(state.checkouts.length, 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  });
   await scenario("narrow ranges retain endpoints and free priorities stay locked", async page => {
     await page.goto(base + "/workspace");
     const result = { ...free, overall_range: [70, 75], score_calculation: {
@@ -157,7 +176,42 @@ try {
     assert.equal(state.evaluations, 0);
     assert.equal(state.upgrades, 1);
     assert.equal(state.checkouts.length, 1);
+    const pricing = page.getByRole("link", { name: "Pricing", exact: true });
+    assert.equal(await pricing.getAttribute("href"), "/pricing");
+    await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).first().click();
+    await page.waitForURL("**/pricing");
+    state.checkoutFailure = 503;
+    await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).last().click();
+    await page.getByText(/Unable to start checkout/).waitFor();
+    assert.deepEqual(state.checkouts[1], { plan: "monthly" });
   });
+  for (const tab of ["topups", "pro"]) {
+    await scenario("expired result requires explicit choice for " + tab, async (page, _context, state) => {
+      await page.setViewportSize({ width: tab === "topups" ? 375 : 1280, height: 844 });
+      await page.goto(base + "/pricing?tab=" + tab + "&evaluation_id=" + id + "#plans");
+      const purchase = tab === "topups"
+        ? page.getByRole("button", { name: "Top up", exact: true }).first()
+        : page.getByRole("button", { name: "Upgrade to Pro", exact: true }).last();
+      const detach = page.getByRole("button", { name: "Continue without this result" });
+      const product = tab === "topups" ? { packId: "10" } : { plan: "monthly" };
+      state.checkoutFailure = 503;
+      await purchase.click();
+      await page.getByText(/Unable to start/).waitFor();
+      assert.equal(await detach.count(), 0);
+      state.checkoutFailure = 410;
+      await purchase.click();
+      await detach.waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("evaluation_id"), id);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await detach.click();
+      assert.equal(page.url(), base + "/pricing?tab=" + tab + "#plans");
+      assert.equal(state.checkouts.length, 2);
+      state.checkoutFailure = 503;
+      await purchase.click();
+      await page.getByText(/Unable to start/).waitFor();
+      assert.deepEqual(state.checkouts, [{ ...product, evaluationId: id }, { ...product, evaluationId: id }, product]);
+    });
+  }
   await scenario("checkout resumes the same result, preserves scores, and reload does not repeat checkout", async (page, _context, state) => {
     await fillText(page); await seedResult(page); await page.reload();
     await page.getByText("Original assignment summary.", { exact: true }).waitFor();

@@ -1584,6 +1584,12 @@ export default function Home() {
     void refreshEntitlementStatus();
   }, [refreshEntitlementStatus]);
 
+  // A paid result can point to a completed Checkout session. Reusing it
+  // would restore that purchase instead of starting the next one.
+  const upgradeId = signedInEmail && resultOwnerEmail === signedInEmail && !sampleSelected
+    && workspaceView !== "project" && gradeResult?.access_tier === "free" ? gradeResult.evaluation_id : undefined;
+  const pricingHref = href(upgradeId ? "/pricing?evaluation_id=" + encodeURIComponent(upgradeId) : "/pricing");
+
   async function goToPricingPage() {
     if (!draftReady) return;
     try {
@@ -1603,8 +1609,7 @@ export default function Home() {
     setShowStrictModeUpgradeModal(false);
     setShowAccountMenu(false);
     setShowBillingMenu(false);
-    const id = gradeResult?.evaluation_id;
-    window.location.assign(href(id ? "/pricing?evaluation_id=" + encodeURIComponent(id) : "/pricing"));
+    window.location.assign(pricingHref);
   }
 
   function toggleRewriteSection(criteriaKey: string) {
@@ -2837,6 +2842,7 @@ export default function Home() {
       if (request !== openRequestRef.current || currentAccountRef.current !== account) return;
       setResultOwnerEmail(account);
       setGradeResult(data.result); setResultMode(data.mode);
+      setDraftRestoreNotice("");
       setActiveProjectId(item.projectId); setWorkspaceView("result");
       setExpandedRewriteSections({}); setShareFeedback("idle");
       setError(""); setErrorCode("");
@@ -2881,7 +2887,7 @@ export default function Home() {
                 {canShowAccountActions() ? (
                   <>
                     <Link
-                      href={href(gradeResult?.evaluation_id ? "/pricing?evaluation_id=" + encodeURIComponent(gradeResult.evaluation_id) : "/pricing")}
+                      href={pricingHref}
                       onClick={(event: import("react").MouseEvent<HTMLAnchorElement>) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); void goToPricingPage(); } }}
                       className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900"
                     > {t("Pricing")} </Link>
@@ -2997,6 +3003,11 @@ export default function Home() {
             {sampleSelected ? <SampleExperience onTryOwn={() => setSampleSelected(false)} /> : null}
           </> : null}
 
+          {workspaceView === "result" && draftRestoreNotice && resultOwnerEmail === signedInEmail ? (
+            <div role="status" className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-800">
+              {t(draftRestoreNotice)}
+            </div>
+          ) : null}
           <form hidden={workspaceView !== "compose" || (!signedInEmail && sampleSelected)} id="rubric-checker" className="scroll-mt-6 space-y-6" onSubmit={handleSubmit}>
             <fieldset disabled={!draftReady || (!signedInEmail && !resultReady)} className="space-y-6">
             <div className={styles.inputGrid}>
@@ -3250,7 +3261,7 @@ export default function Home() {
                 ) : null}
               </div>
             ) : null}
-            {draftRestoreNotice ? (
+            {workspaceView === "compose" && draftRestoreNotice ? (
               <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-800">
                 {t(draftRestoreNotice)}
               </div>
@@ -3328,7 +3339,7 @@ export default function Home() {
                 > {t("Close")} </button>
                 {shouldShowPricingCta() ? (
                   <Link
-                    href={href(gradeResult?.evaluation_id ? "/pricing?evaluation_id=" + encodeURIComponent(gradeResult.evaluation_id) : "/pricing")}
+                    href={pricingHref}
                       onClick={(event: import("react").MouseEvent<HTMLAnchorElement>) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); void goToPricingPage(); } }}
                     className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
                   > {t("Go to Pricing")} </Link>
@@ -3685,7 +3696,9 @@ export default function Home() {
                   > {t("Upgrade to Pro")} </button>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-indigo-900/80 md:text-sm">
-                  {signedInEmail
+                  {displayedResult.access_tier === "topup"
+                    ? t("Pro adds rewrite suggestions to future evaluations. This report stays the same.")
+                    : signedInEmail
                     ? t("You're logged in on this device. Upgrade to Pro to unlock rewrite suggestions.")
                     : entitlementStatus === "needs_restore"
                       ? t("Already subscribed? Log in with email verification, or upgrade to Pro.")

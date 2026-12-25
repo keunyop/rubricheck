@@ -1,5 +1,8 @@
 // Localized product UI messages, in Hindi, Urdu, Vietnamese, and Simplified Chinese.
 export const newLanguages: Record<string, readonly [string, string, string, string]> = {
+  "Payment overdue": ["भुगतान की तारीख बीत गई है", "ادائیگی کی تاریخ گزر چکی ہے", "Thanh toán quá hạn", "付款已逾期"],
+  "Your Pro payment is overdue. Check your invoice and payment method in Stripe before starting another subscription.": ["आपके Pro भुगतान की तारीख बीत गई है। नई सदस्यता लेने से पहले Stripe में अपना बिल और भुगतान का तरीका जाँचें।", "آپ کی Pro ادائیگی کی تاریخ گزر چکی ہے۔ نئی رکنیت لینے سے پہلے Stripe میں اپنا بل اور ادائیگی کا طریقہ دیکھیں۔", "Khoản thanh toán Pro của bạn đã quá hạn. Hãy kiểm tra hóa đơn và phương thức thanh toán trong Stripe trước khi đăng ký gói mới.", "你的 Pro 款项已逾期。再次订阅前，请先在 Stripe 中核对账单和付款方式。"],
+  "Review payment in Stripe": ["Stripe में भुगतान देखें", "Stripe میں ادائیگی دیکھیں", "Kiểm tra thanh toán trong Stripe", "在 Stripe 中查看付款"],
   "{count} characters over the limit": ["सीमा से {count} अक्षर अधिक", "حد سے {count} حروف زیادہ", "Vượt giới hạn {count} ký tự", "超出限制 {count} 个字符"],
   "We couldn't read the upload. Select the file again or paste its text before grading.": ["अपलोड की गई फ़ाइल पढ़ी नहीं जा सकी। मूल्यांकन से पहले फ़ाइल फिर से चुनें या उसका टेक्स्ट पेस्ट करें।", "اپ لوڈ کی گئی فائل پڑھی نہیں جا سکی۔ جانچ سے پہلے فائل دوبارہ منتخب کریں یا اس کا متن پیسٹ کریں۔", "Không đọc được tệp đã tải lên. Hãy chọn lại tệp hoặc dán nội dung trước khi chấm điểm.", "无法读取上传的文件。请重新选择文件或粘贴文本后再评分。"],
   "This file is empty. Choose a different file or paste the text.": ["यह फ़ाइल खाली है। कोई दूसरी फ़ाइल चुनें या टेक्स्ट पेस्ट करें।", "یہ فائل خالی ہے۔ دوسری فائل منتخب کریں یا متن پیسٹ کریں۔", "Tệp này trống. Hãy chọn tệp khác hoặc dán văn bản.", "此文件为空。请选择其他文件或粘贴文本。"],
@@ -2624,12 +2627,9 @@ export const newLanguages: Record<string, readonly [string, string, string, stri
     "Tài khoản này đã dùng Pro. Bạn không cần thanh toán thêm.",
     "此账户已开通 Pro，无需再次结账。"
   ],
-  "Your saved result has expired. Return home to continue before purchasing.": [
-    "आपके सेव किए गए नतीजे की समय-सीमा समाप्त हो गई है। खरीदारी से पहले आगे बढ़ने के लिए होम पर लौटें।",
-    "آپ کے محفوظ کردہ نتیجے کی میعاد ختم ہو گئی ہے۔ خریداری سے پہلے آگے بڑھنے کے لیے ہوم پر واپس جائیں۔",
-    "Kết quả đã lưu của bạn đã hết hạn. Hãy quay về trang chủ để tiếp tục trước khi mua.",
-    "您保存的结果已过期。购买前请返回主页继续操作。"
-  ],
+  "This result can no longer be upgraded. You can still buy a plan or credits for future evaluations.": ["अब इस नतीजे को अपग्रेड नहीं किया जा सकता। आप आगे के मूल्यांकनों के लिए प्लान या क्रेडिट खरीद सकते हैं।", "اب اس نتیجے کو اپ گریڈ نہیں کیا جا سکتا۔ آپ آئندہ جانچ کے لیے پلان یا کریڈٹ خرید سکتے ہیں۔", "Không thể nâng cấp kết quả này nữa. Bạn vẫn có thể mua gói hoặc lượt cho các lần chấm sau.", "此结果已无法升级。你仍可购买套餐或点数，用于今后的评估。"],
+  "Continue without this result": ["इस नतीजे को जोड़े बिना आगे बढ़ें", "اس نتیجے کو منسلک کیے بغیر آگے بڑھیں", "Tiếp tục mà không liên kết kết quả này", "不关联此结果，继续"],
+  "Pro adds rewrite suggestions to future evaluations. This report stays the same.": ["Pro में आगे के मूल्यांकनों में दोबारा लिखने के सुझाव मिलेंगे। यह रिपोर्ट नहीं बदलेगी।", "Pro میں آئندہ جانچ کے دوران دوبارہ لکھنے کی تجاویز ملیں گی۔ یہ رپورٹ تبدیل نہیں ہوگی۔", "Pro sẽ gợi ý cách viết lại cho các lần chấm sau. Báo cáo này vẫn giữ nguyên.", "升级到 Pro 后，今后的评估会提供改写建议。本报告保持不变。"],
   "This account already has an active Pro subscription.": [
     "इस खाते पर पहले से Pro की सक्रिय सदस्यता है।",
     "اس اکاؤنٹ پر پہلے ہی Pro کی فعال سبسکرپشن موجود ہے۔",

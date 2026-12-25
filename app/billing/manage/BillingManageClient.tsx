@@ -27,7 +27,7 @@ type CreditRefundSummaryResponse = {
 };
 
 type BillingStatusResponse = {
-  status?: "none" | "active" | "canceling" | "canceled" | "lifetime";
+  status?: "none" | "active" | "canceling" | "canceled" | "lifetime" | "past_due";
   cancelAtPeriodEnd?: boolean;
   currentPeriodEnd?: number | null;
   code?: string;
@@ -93,11 +93,12 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
     refundableAmount: 0,
     currency: null,
   });
-  const [billingStatus, setBillingStatus] = useState<"none" | "active" | "canceling" | "canceled" | "lifetime">("none");
+  const [billingStatus, setBillingStatus] = useState<NonNullable<BillingStatusResponse["status"]>>("none");
   const [billingStatusPeriodEnd, setBillingStatusPeriodEnd] = useState<number | null>(null);
   const [billingStatusError, setBillingStatusError] = useState("");
   const hasProAccess = accountPlan === "pro";
-  const hasManageableSubscription = billingStatus === "active" || billingStatus === "canceling";
+  const pastDue = billingStatus === "past_due";
+  const hasManageableSubscription = billingStatus === "active" || billingStatus === "canceling" || pastDue;
   const shouldShowSubscriptionSection = hasProAccess || hasManageableSubscription;
   const displayPlan = billingStatus === "lifetime" ? t("Pro Lifetime") : hasProAccess ? "Pro" : (creditBalance ?? 0) > 0 ? t("Top-up") : "Free";
   const billingStatusDateLabel = formatDateFromEpoch(billingStatusPeriodEnd, siteLanguage);
@@ -123,7 +124,7 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
         }
 
         setBillingStatus(
-          data.status === "active" || data.status === "canceling" || data.status === "canceled" || data.status === "lifetime" ? data.status : "none",
+          data.status === "active" || data.status === "canceling" || data.status === "canceled" || data.status === "lifetime" || data.status === "past_due" ? data.status : "none",
         );
         setBillingStatusPeriodEnd(
           typeof data.currentPeriodEnd === "number" && Number.isFinite(data.currentPeriodEnd) ? data.currentPeriodEnd : null,
@@ -335,7 +336,9 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
                     ) : null}
                   </div>
                   <p className="mt-1 text-sm font-semibold text-slate-900">
-                    {billingStatus === "lifetime"
+                    {pastDue
+                      ? t("Payment overdue")
+                      : billingStatus === "lifetime"
                       ? t("Pro Lifetime")
                       : billingStatus === "canceling"
                       ? billingStatusDateLabel
@@ -347,7 +350,7 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
                           ? t("Pro access is still syncing")
                           : t("No active subscription")}
                   </p>
-                  {!hasProAccess && hasManageableSubscription ? (
+                  {!hasProAccess && hasManageableSubscription && !pastDue ? (
                     <p className="mt-2 text-sm text-slate-600"> {t("A Stripe subscription was found for this email, but this account is still showing Free access in RubriCheck.")} </p>
                   ) : null}
                 </div>
@@ -362,7 +365,9 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
               ) : shouldShowSubscriptionSection ? (
                 <>
                   <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                    {!hasManageableSubscription
+                    {pastDue
+                      ? t("Your Pro payment is overdue. Check your invoice and payment method in Stripe before starting another subscription.")
+                      : !hasManageableSubscription
                       ? t("Subscription details are still syncing. Please refresh shortly if you recently changed billing.")
                       : billingStatus === "canceling"
                       ? billingStatusDateLabel
@@ -381,7 +386,7 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
                     disabled={isOpeningBillingPortal || !hasManageableSubscription}
                     className="mt-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {isOpeningBillingPortal ? t("Opening billing...") : t("Manage or cancel subscription")}
+                    {isOpeningBillingPortal ? t("Opening billing...") : pastDue ? t("Review payment in Stripe") : t("Manage or cancel subscription")}
                   </button>
                 </>
               ) : (
