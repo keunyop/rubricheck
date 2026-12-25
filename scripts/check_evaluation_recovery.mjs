@@ -181,6 +181,7 @@ try {
     assert.equal(state.upgrades, 1);
     assert.equal(state.checkouts.length, 1);
     const pricing = page.getByRole("link", { name: "Pricing", exact: true });
+    assert.equal(await page.getByRole("link", { name: /Compare Pro and credits/ }).count(), 0);
     assert.equal(await pricing.getAttribute("href"), "/pricing");
     await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).first().click();
     await page.waitForURL("**/pricing");

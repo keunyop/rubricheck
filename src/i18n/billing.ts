@@ -1,4 +1,6 @@
 export const billing: Record<string, readonly [string, string]> = {
+  "Compare Pro and credits": ["Pro와 크레딧 요금 비교", "Bandingkan Pro dengan kredit"],
+  "Both unlock detailed feedback. Pro also includes rewrite suggestions.": ["둘 다 상세 피드백을 제공합니다. Pro에서는 문장 수정 제안도 받을 수 있습니다.", "Kedua-duanya memberikan maklum balas terperinci. Pro turut menyediakan cadangan penulisan semula."],
   "Continue with email": ["이메일로 계속하기", "Teruskan dengan e-mel"],
   "Verify your email, then review your plan before paying in Stripe.": ["이메일 인증 후 요금제를 확인하고 Stripe에서 결제하세요.", "Sahkan e-mel anda, kemudian semak pelan sebelum membayar melalui Stripe."],
   "Get detailed feedback on each criterion, rewrite suggestions and an editable Word report. Use Strict Mode on any draft.": ["평가 항목별 상세 피드백과 문장 수정 제안, 편집 가능한 Word 보고서를 받으세요. 모든 초안에 엄격 모드를 적용할 수 있습니다.", "Dapatkan maklum balas terperinci bagi setiap kriteria, cadangan penulisan semula dan laporan Word yang boleh disunting. Gunakan Mod Ketat pada mana-mana draf."],

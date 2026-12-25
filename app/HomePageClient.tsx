@@ -1607,6 +1607,21 @@ export default function Home() {
   const upgradeId = signedInEmail && resultOwnerEmail === signedInEmail && !sampleSelected
     && workspaceView !== "project" && gradeResult?.access_tier === "free" ? gradeResult.evaluation_id : undefined;
   const pricingHref = href(upgradeId ? "/pricing?evaluation_id=" + encodeURIComponent(upgradeId) : "/pricing");
+  // Offer only the current account's free result. A plan link replaces the
+  // blurred placeholder and the extra "Show" step for locked rewrites.
+  const criterionPlans = showResultOffer && upgradeId && upgradeId === displayedResult?.evaluation_id ? (
+    <Link
+      href={href(`/pricing?tab=pro&evaluation_id=${encodeURIComponent(upgradeId)}`)}
+      prefetch={false}
+      className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-2 text-start hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600"
+    >
+      <span>
+        <span className="block text-sm font-semibold text-indigo-700 underline underline-offset-2">{t("Compare Pro and credits")}</span>
+        <span className="mt-1 block text-xs leading-5 text-slate-600">{t("Both unlock detailed feedback. Pro also includes rewrite suggestions.")}</span>
+      </span>
+      <span aria-hidden="true" className="text-indigo-700 rtl:rotate-180">→</span>
+    </Link>
+  ) : null;
 
   async function goToPricingPage() {
     if (!draftReady) return;
@@ -3802,7 +3817,7 @@ export default function Home() {
                               ))}
                             </ul>
                           ) : null}
-                          {showDetailedBreakdownLockNotice ? (
+                          {showDetailedBreakdownLockNotice ? criterionPlans ?? (
                             <div className="mt-2 space-y-2">
                               <div className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2">
                                 <p aria-hidden="true" className="select-none text-xs text-slate-400 blur-[4px]"> {t("Detailed criterion feedback is hidden on Free. Unlock the full explanation and supporting notes.")} </p>
@@ -3817,7 +3832,7 @@ export default function Home() {
                               ))}
                             </ul>
                           ) : null}
-                          {SHOW_PRO_FEATURES ? (
+                          {SHOW_PRO_FEATURES && !(showDetailedBreakdownLockNotice && criterionPlans) ? (
                             <div className="mt-3 rounded-lg border border-dashed border-slate-200 bg-slate-50/80">
                               <button
                                 type="button"
@@ -3930,7 +3945,7 @@ export default function Home() {
                         ))}
                       </ul>
                     ) : null}
-                    {showDetailedBreakdownLockNotice ? (
+                    {showDetailedBreakdownLockNotice ? criterionPlans ?? (
                       <div className="mt-2 space-y-2">
                         <div className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2">
                           <p aria-hidden="true" className="select-none text-xs text-slate-400 blur-[4px]"> {t("Detailed criterion feedback is hidden on Free. Unlock the full explanation and supporting notes.")} </p>
@@ -3946,7 +3961,7 @@ export default function Home() {
                       </ul>
                     ) : null}
 
-                    {SHOW_PRO_FEATURES ? (
+                    {SHOW_PRO_FEATURES && !(showDetailedBreakdownLockNotice && criterionPlans) ? (
                       <div className="mt-3 rounded-lg border border-dashed border-slate-200 bg-white/80">
                         <button
                           type="button"

@@ -231,12 +231,27 @@ try {
   }
   assert.equal(await pro.getAttribute("href"), "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
   pass("a long claimed result brings the first new feedback and both plan choices into view");
+  const plans = page.getByRole("link", { name: /Compare Pro and credits/ });
+  for (const width of [1280, 320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await plans.count(), result.criteria.length);
+    const link = plans.first();
+    assert.equal(await link.getAttribute("href"), await pro.getAttribute("href"));
+    assert.match(await link.innerText(), /Pro also includes rewrite suggestions/);
+    assert.ok((await link.boundingBox()).height >= 44);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.equal(await page.getByText("Only signed-in users see this criterion.").filter({ visible: true }).count(), 1);
+  }
   pass("signup and retry recover original criterion feedback without another evaluation");
   await page.reload();
   await page.getByText("Only signed-in users see this criterion.").filter({ visible: true }).waitFor();
   assert.equal(claims, 2); assert.equal(evaluations, 2);
   pass("claimed evaluation survives reload using existing account recovery");
-  await pro.click();
+  await plans.last().focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(base + "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
+  await page.getByText(/Your score stays the same/).waitFor();
+  pass("locked criterion links open pricing for the same free result with no new evaluation or checkout");
   const upgrade = page.getByRole("button", { name: "Upgrade to Pro", exact: true }).and(page.locator("button:not([aria-pressed])"));
   await upgrade.waitFor();
   assert.equal(await page.getByRole("button", { name: "Compare Pro options" }).count(), 0);
