@@ -1,5 +1,6 @@
 // Localized product UI messages, in Hindi, Urdu, Vietnamese, and Simplified Chinese.
 export const newLanguages: Record<string, readonly [string, string, string, string]> = {
+  "Email verified. Try again to load your account and open your feedback.": ["ईमेल सत्यापित हो गया है। अपना खाता लोड करने और फ़ीडबैक देखने के लिए फिर से कोशिश करें।", "ای میل کی تصدیق ہو گئی ہے۔ اپنا اکاؤنٹ لوڈ کرنے اور رائے دیکھنے کے لیے دوبارہ کوشش کریں۔", "Email đã được xác minh. Hãy thử lại để tải tài khoản và xem nhận xét.", "邮箱已验证。请重试以加载账户并查看反馈。"],
   "Compare Pro and credits": ["Pro और क्रेडिट की तुलना करें", "Pro اور کریڈٹس کا موازنہ کریں", "So sánh Pro và tín dụng", "比较 Pro 和点数包"],
   "Both unlock detailed feedback. Pro also includes rewrite suggestions.": ["दोनों में विस्तृत फ़ीडबैक मिलता है। Pro में दोबारा लिखने के सुझाव भी मिलते हैं।", "دونوں میں تفصیلی رائے ملتی ہے۔ Pro میں دوبارہ لکھنے کی تجاویز بھی ملتی ہیں۔", "Cả hai đều có nhận xét chi tiết. Gói Pro còn có gợi ý viết lại.", "两者均提供详细反馈。Pro 还提供改写建议。"],
   "Continue with email": ["ईमेल से आगे बढ़ें", "ای میل سے آگے بڑھیں", "Tiếp tục bằng email", "使用邮箱继续"],

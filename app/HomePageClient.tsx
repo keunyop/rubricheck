@@ -871,6 +871,8 @@ export default function Home() {
   const [trialPreview, setTrialPreview] = useState<TrialPreview | null>(null);
   const [trialUsed, setTrialUsed] = useState(false);
   const [trialRestoreAttempt, setTrialRestoreAttempt] = useState(0);
+  const [previewLogin, setPreviewLogin] = useState<"idle" | "loading" | "retry">("idle");
+  const [trialClaimError, setTrialClaimError] = useState("");
   const trialPreviewRef = useRef<TrialPreview | null>(null);
   const claimedFeedbackId = useRef<string | null>(null);
   const improvementsHeading = useRef<HTMLHeadingElement>(null);
@@ -1093,6 +1095,7 @@ export default function Home() {
     if (!hasLoadedAccountSummary) return;
     let active = true;
     setResultReady(false);
+    setTrialClaimError("");
     claimedFeedbackId.current = null;
     setGradeResult(null);
     setResultMode(null);
@@ -1141,9 +1144,11 @@ export default function Home() {
           if (response.status === 404) {
             setTrialPreview(null); trialPreviewRef.current = null;
             try { window.sessionStorage.removeItem("rubricheck_pending_trial"); } catch {}
+            setWorkspaceNotice(data.message || "This preview has expired. Your free account checks are ready to use.");
+          } else {
+            setTrialClaimError("Could not open your preview. Please retry.");
           }
-          setWorkspaceNotice(data.message || "Could not open your preview. Please retry.");
-        } catch { if (active) setWorkspaceNotice("Could not open your preview. Please retry."); }
+        } catch { if (active) setTrialClaimError("Could not open your preview. Please retry."); }
       }
       try {
         const raw = window.sessionStorage.getItem(EVALUATION_RESULT_STORAGE_KEY) ?? window.localStorage.getItem(EVALUATION_RESULT_STORAGE_KEY);
@@ -2638,6 +2643,7 @@ export default function Home() {
 
   async function handleLogout() {
     invalidateAccountSummary();
+    setPreviewLogin("idle");
     evaluationAttemptRef.current = null;
     setShowAccountMenu(false);
     setShowBillingMenu(false);
@@ -2738,6 +2744,16 @@ export default function Home() {
     }
   }
 
+  async function refreshAfterVerification() {
+    if (!trialPreviewRef.current) {
+      await refreshAccountSummary();
+      return;
+    }
+    setPreviewLogin("loading");
+    const outcome = await refreshAccountSummary({ afterPreviewLogin: true });
+    setPreviewLogin(outcome === "unavailable" ? "retry" : "idle");
+  }
+
   async function handleVerifyRestorePro() {
     setRestoreError("");
     setRestoreInfo("");
@@ -2777,24 +2793,14 @@ export default function Home() {
         throw new Error(data.error ?? data.code ?? "ENTITLEMENT_RESTORE_VERIFY_FAILED");
       }
 
-      if (data.ok === true && data.plan === "pro" && data.status === "active") {
-        setHasProAccess(true);
-        setEntitlementStatus("active");
-        setProRestoreNotice(t("Logged in on this device."));
-        setRestoreCode("");
-        setRestoreStep("email");
-        setShowLoginModal(false);
-        void refreshAccountSummary();
-        return;
-      }
-
-      setHasProAccess(false);
-      setEntitlementStatus("needs_restore");
+      const activePro = data.ok === true && data.plan === "pro" && data.status === "active";
+      setHasProAccess(activePro);
+      setEntitlementStatus(activePro ? "active" : "needs_restore");
       setProRestoreNotice(t("Logged in on this device."));
       setRestoreCode("");
       setRestoreStep("email");
       setShowLoginModal(false);
-      void refreshAccountSummary();
+      void refreshAfterVerification();
     } catch (error) {
       const code = error instanceof Error ? error.message : "ENTITLEMENT_RESTORE_VERIFY_FAILED";
       if (code === "INVALID_CODE") {
@@ -2907,6 +2913,15 @@ export default function Home() {
     <main id="main-content" tabIndex={-1} className={styles.page}>
       <div className="mx-auto w-full max-w-6xl space-y-6">
         {workspaceNotice && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{t(workspaceNotice)}</p>}
+        {trialClaimError && signedInEmail && !trialPreview && (
+          <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p>{t(trialClaimError)}</p>
+            <button type="button" className="min-h-11 font-semibold text-indigo-700 underline"
+              disabled={!resultReady} onClick={() => setTrialRestoreAttempt(value => value + 1)}>
+              {t("Open criterion feedback")}
+            </button>
+          </div>
+        )}
         {openingAssignment && <p role="status" className="text-sm text-slate-500">{t("Opening assignment...")}</p>}
         {workspaceView === "compose" && activeProject ? <div className={workspaceStyles.contextBar}><div className={workspaceStyles.contextTitle}><WorkspaceIcon name="folder" /><button onClick={() => openProject(activeProject)}>{activeProject.name}</button><span>/ {t("New version")}</span></div></div> : null}
         <section className={workspaceView === "compose" ? styles.workspace : "relative rounded-xl border border-slate-200 bg-white px-5 py-4"}>
@@ -3581,8 +3596,13 @@ export default function Home() {
         ) : null}
 
         {trialPreview && (!sampleSelected || signedInEmail) && workspaceView !== "project" ? (
-          <GuestSummary result={trialPreview} signedIn={Boolean(signedInEmail)} busy={!resultReady}
-            onUnlock={() => signedInEmail ? setTrialRestoreAttempt(value => value + 1) : openLoginModal(t("Sign up to see brief feedback on each criterion. 3 free checks · No card required."))} />
+          <GuestSummary result={trialPreview} signedIn={Boolean(signedInEmail)} busy={!resultReady || previewLogin === "loading"}
+            recoveryError={signedInEmail ? trialClaimError : previewLogin === "retry" ? "Email verified. Try again to load your account and open your feedback." : ""}
+            onUnlock={() => {
+              if (signedInEmail) setTrialRestoreAttempt(value => value + 1);
+              else if (previewLogin === "retry") void refreshAfterVerification();
+              else openLoginModal(t("Sign up to see brief feedback on each criterion. 3 free checks · No card required."));
+            }} />
         ) : null}
 
         {displayedResult && resultOwnerEmail === signedInEmail && workspaceView !== "project" ? (

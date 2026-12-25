@@ -13,18 +13,33 @@ import {
 
 export const runtime = "nodejs";
 
+async function subscriptionFor(email: string | null, requestId: string): Promise<"free" | "pro"> {
+  if (!email || !hasAccountEntitlementStore()) return "free";
+  try {
+    const entitlement = await getAccountEntitlementByEmail(email);
+    return isActiveProAccountEntitlement(entitlement) ? "pro" : "free";
+  } catch (lookupError) {
+    if (!isAccountEntitlementStoreUnavailableError(lookupError)) {
+      console.error("ACCOUNT_SUMMARY_ENTITLEMENT_LOOKUP_FAILED", { requestId, lookupError });
+    }
+    return "free";
+  }
+}
+
 export async function GET(request: Request) {
   const context = createRequestContext(request);
 
   try {
-    const creditEmail = getCreditEmailFromCookie(request);
-    const creditsBalance = await getCreditBalanceForRequest(request);
+    const email = getCreditEmailFromCookie(request) ?? null;
+    // Preview recovery waits for this response. These independent reads can
+    // overlap without adding a usage query for Pro accounts.
+    const [creditsBalance, subscriptionPlan] = await Promise.all([
+      getCreditBalanceForRequest(request),
+      subscriptionFor(email, context.requestId),
+    ]);
     const normalizedCreditsBalance =
       typeof creditsBalance === "number" && Number.isFinite(creditsBalance) ? Math.max(0, creditsBalance) : null;
-    const email = creditEmail ?? null;
-    const signedIn = Boolean(email);
-
-    if (!signedIn) {
+    if (!email) {
       return successJson(context, {
         signedIn: false,
         email: null,
@@ -34,23 +49,8 @@ export async function GET(request: Request) {
       });
     }
 
-    let subscriptionPlan: "free" | "pro" = "free";
-    if (email && hasAccountEntitlementStore()) {
-      try {
-        const entitlement = await getAccountEntitlementByEmail(email);
-        subscriptionPlan = isActiveProAccountEntitlement(entitlement) ? "pro" : "free";
-      } catch (lookupError) {
-        if (!isAccountEntitlementStoreUnavailableError(lookupError)) {
-          console.error("ACCOUNT_SUMMARY_ENTITLEMENT_LOOKUP_FAILED", {
-            requestId: context.requestId,
-            lookupError,
-          });
-        }
-      }
-    }
-
     let usageCount: number | null = null;
-    if (subscriptionPlan === "free" && email) {
+    if (subscriptionPlan === "free") {
       try {
         usageCount = await getFreeEvaluateUsageCount(email);
       } catch (lookupError) {

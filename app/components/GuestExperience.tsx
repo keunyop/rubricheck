@@ -162,7 +162,9 @@ export function SampleExperience({ onTryOwn }: { onTryOwn: () => void }) {
   </section>;
 }
 
-export function GuestSummary({ result: original, signedIn, busy, onUnlock }: { result: TrialPreview; signedIn: boolean; busy: boolean; onUnlock: () => void }) {
+export function GuestSummary({ result: original, signedIn, busy, recoveryError, onUnlock }: {
+  result: TrialPreview; signedIn: boolean; busy: boolean; recoveryError: string; onUnlock: () => void;
+}) {
   const { t } = useLanguage();
   const translation = useResultTranslation(original);
   const result = translation.result!;
@@ -191,11 +193,19 @@ export function GuestSummary({ result: original, signedIn, busy, onUnlock }: { r
                 <rect x="5" y="10" width="14" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
               </svg>
             </span>
-            <h4 className="mt-4 text-lg font-semibold text-slate-900">{t("Criteria feedback is locked")}</h4>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{t("Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.")}</p>
-            <p className="mt-3 text-sm font-semibold text-indigo-700">{t("3 free checks · No card required")}</p>
+            {busy || recoveryError || signedIn ? (
+              <p role={recoveryError ? "alert" : "status"} className="mt-4 text-sm leading-6 text-slate-700">
+                {t(recoveryError || "Opening feedback...")}
+              </p>
+            ) : (
+              <>
+                <h4 className="mt-4 text-lg font-semibold text-slate-900">{t("Criteria feedback is locked")}</h4>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{t("Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.")}</p>
+                <p className="mt-3 text-sm font-semibold text-indigo-700">{t("3 free checks · No card required")}</p>
+              </>
+            )}
             <button type="button" disabled={busy} onClick={onUnlock} className={button + " mt-5 w-full border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-500"}>
-              {busy ? t("Opening feedback...") : signedIn ? t("Open criterion feedback") : t("Sign up to see criterion feedback")}
+              {busy || signedIn ? t("Open criterion feedback") : recoveryError ? t("Try again") : t("Sign up to see criterion feedback")}
             </button>
           </div>
         </div>

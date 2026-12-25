@@ -12,6 +12,7 @@ import {
 import type { AccountFeatureTier } from "../../src/lib/accountFeatureAccess";
 
 type AccountPlan = AccountFeatureTier;
+type SummaryOutcome = "signed-in" | "signed-out" | "unavailable" | "superseded";
 
 type AccountSummaryResponse = {
   signedIn?: boolean;
@@ -27,7 +28,7 @@ type AccountSummaryState = {
   remainingEvaluations: number | null;
   creditBalance: number | null;
   hasLoadedAccountSummary: boolean;
-  refreshAccountSummary: () => Promise<void>;
+  refreshAccountSummary: (options?: { afterPreviewLogin?: boolean }) => Promise<SummaryOutcome>;
   clearAccountSummary: () => void;
   invalidateAccountSummary: () => void;
 };
@@ -58,32 +59,40 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
     setHasLoadedAccountSummary(true);
   }, []);
 
-  const refreshAccountSummary = useCallback(async () => {
+  const refreshAccountSummary = useCallback(async ({ afterPreviewLogin = false } = {}): Promise<SummaryOutcome> => {
     const version = ++requestVersion.current;
-    try {
-      const response = await fetch("/api/account/summary", {
-        method: "GET",
-        cache: "no-store",
-      });
-      const data: AccountSummaryResponse = await response.json().catch(() => ({}));
-      if (version !== requestVersion.current) return;
-      const email = typeof data.email === "string" ? data.email.trim() : "";
-      const remaining = normalizeCount(data.remainingEvaluations);
-      const balance = normalizeCount(data.creditsBalance);
-
-      if (response.ok && data.signedIn && email) {
-        setSignedInEmail(email);
-        setAccountPlan(data.plan === "pro" || data.plan === "topup" ? data.plan : "free");
-        setRemainingEvaluations(remaining);
-        setCreditBalance(balance);
-        setHasLoadedAccountSummary(true);
-        return;
+    // Retry only the read after verification. Never replay OTP or claim a
+    // result without an authenticated summary for the current session.
+    const attempts = afterPreviewLogin ? 2 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        const response = await fetch("/api/account/summary", {
+          method: "GET",
+          cache: "no-store",
+          signal: afterPreviewLogin ? AbortSignal.timeout(8000) : undefined,
+        });
+        const data: AccountSummaryResponse = await response.json().catch(() => ({}));
+        if (version !== requestVersion.current) return "superseded";
+        if (response.status === 401 || response.status === 403 || (response.ok && data?.signedIn === false)) {
+          applySignedOutSummary();
+          return "signed-out";
+        }
+        if (!response.ok && response.status < 500) break;
+        const email = typeof data?.email === "string" ? data.email.trim() : "";
+        if (response.ok && data?.signedIn === true && email) {
+          setSignedInEmail(email);
+          setAccountPlan(data.plan === "pro" || data.plan === "topup" ? data.plan : "free");
+          setRemainingEvaluations(normalizeCount(data.remainingEvaluations));
+          setCreditBalance(normalizeCount(data.creditsBalance));
+          setHasLoadedAccountSummary(true);
+          return "signed-in";
+        }
+      } catch {
+        if (version !== requestVersion.current) return "superseded";
       }
-
-      applySignedOutSummary();
-    } catch {
-      if (version === requestVersion.current) applySignedOutSummary();
     }
+    applySignedOutSummary();
+    return "unavailable";
   }, [applySignedOutSummary]);
 
   useEffect(() => {

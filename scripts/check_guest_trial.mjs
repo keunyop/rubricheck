@@ -12,6 +12,8 @@ await context.route("**/*", route => new URL(route.request().url()).origin === n
 const errors = [];
 page.on("pageerror", error => errors.push(error.message));
 let signedIn = false, used = false, evaluations = 0, claims = 0, failNext = true, failClaim = true;
+let codes = 0, verifications = 0, accountReads = 0, releaseSummary;
+const summaryGate = new Promise(resolve => { releaseSummary = resolve; });
 let releaseEvaluation;
 const evaluationGate = new Promise(resolve => { releaseEvaluation = resolve; });
 const preview = { guest_preview: true, title: "My essay", overall_range: [70, 80], summary: "Your argument is clear, but it needs better evidence." };
@@ -24,7 +26,12 @@ const result = { ...preview, guest_preview: undefined, evaluation_id: "33f33715-
 await context.route("**/api/**", async route => {
   const req = route.request(), path = new URL(req.url()).pathname;
   let json = {}, status = 200;
-  if (path === "/api/account/summary") json = { signedIn, email: signedIn ? "student@example.com" : null, plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
+  if (path === "/api/account/summary") {
+    if (signedIn && ++accountReads <= 2) {
+      await summaryGate;
+      status = 503;
+    } else json = { signedIn, email: signedIn ? "student@example.com" : null, plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
+  }
   else if (path === "/api/account/preferences") json = { preferences: null };
   else if (path === "/api/quizzes") json = { quizzes: [], jobs: [], access: { pro: false, used: 0, reserved: 0, remaining: 10 }, workspace: { projects: [], assignments: [] } };
   else if (path === "/api/entitlement") json = { plan: "free", status: "needs_restore" };
@@ -41,8 +48,8 @@ await context.route("**/api/**", async route => {
     if (failNext) { failNext = false; status = 504; json = { code: "OPENAI_TIMEOUT", message: "Please retry." }; }
     else { assert.equal(used, false); used = true; json = preview; }
   }
-  else if (path === "/api/entitlement/restore/start") json = { ok: true };
-  else if (path === "/api/entitlement/restore/verify") { signedIn = true; json = { ok: true, status: "signed_in", plan: "free" }; }
+  else if (path === "/api/entitlement/restore/start") { codes++; json = { ok: true }; }
+  else if (path === "/api/entitlement/restore/verify") { verifications++; signedIn = true; json = { ok: true, status: "signed_in", plan: "free" }; }
   else if (path === "/api/workspace") json = req.method() === "GET" ? { projects: [], assignments: [] } : { ok: true };
   else if ((path.startsWith("/api/evaluations/") || path.startsWith("/api/workspace/assignments/"))) json = { result, mode: "standard" };
   else throw Error("Unexpected API: " + path);
@@ -214,7 +221,20 @@ try {
   await dialog.getByRole("button", { name: /Send/ }).click();
   await dialog.getByPlaceholder("123456").fill("123456");
   await dialog.getByRole("button", { name: /Verify/ }).click();
+  await summary.getByRole("status").filter({ hasText: "Opening feedback..." }).waitFor();
+  assert.equal(await summary.getByRole("button", { name: /Sign up to see/ }).count(), 0);
+  assert.equal(await summary.getByRole("button", { name: "Open criterion feedback" }).isDisabled(), true);
+  releaseSummary();
+  await summary.getByRole("alert").filter({ hasText: "Email verified" }).waitFor();
+  assert.equal(accountReads, 2);
+  assert.equal(claims, 0);
+  assert.equal(await page.getByText("Only signed-in users see this criterion.").count(), 0);
+  await summary.getByRole("button", { name: "Try again", exact: true }).click();
   await page.getByText("Could not open your preview. Please retry.", { exact: true }).waitFor();
+  assert.equal(accountReads, 3);
+  assert.equal(verifications, 1);
+  assert.equal(codes, 1);
+  pass("a slow or failed account read retries once and then recovers without another code");
   await summary.getByRole("button", { name: "Open criterion feedback", exact: true }).click();
   await page.getByRole("heading", { name: "Evaluation Summary", exact: true }).waitFor();
   await page.getByText("Only signed-in users see this criterion.").filter({ visible: true }).waitFor();
@@ -261,6 +281,16 @@ try {
   assert.equal(evaluations, 2);
   assert.equal(claims, 2);
   pass("the linked Pro price, renewal terms and checkout button fit the mobile viewport");
+  // A fresh document may only have the pending marker, without a preview card.
+  await page.evaluate(() => sessionStorage.setItem("rubricheck_pending_trial", "1"));
+  failClaim = true;
+  await page.goto(base + "/workspace");
+  const retryClaim = page.getByRole("alert").getByRole("button", { name: "Open criterion feedback" });
+  await retryClaim.click();
+  await page.getByText("Only signed-in users see this criterion.").filter({ visible: true }).waitFor();
+  assert.equal(await retryClaim.count(), 0);
+  assert.deepEqual({ codes, verifications, evaluations, claims }, { codes: 1, verifications: 1, evaluations: 2, claims: 4 });
+  pass("a failed pending preview on reload is recoverable even without a guest card");
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
 
