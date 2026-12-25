@@ -174,9 +174,9 @@ try {
   await page.getByRole("button", { name: "Monthly", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "Monthly", exact: true }).getAttribute("aria-pressed"), "true");
   await page.screenshot({ path: join(directory, "pricing-mobile.png"), fullPage: true });
-  await page.getByRole("button", { name: "Evaluation Top-Ups", exact: true }).click();
+  await page.getByRole("button", { name: /^Evaluation Top-Ups/ }).click();
   await fits();
-  assert.equal(await page.getByRole("button", { name: "Evaluation Top-Ups", exact: true }).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.getByRole("button", { name: /^Evaluation Top-Ups/ }).getAttribute("aria-pressed"), "true");
   await page.screenshot({ path: join(directory, "topups-mobile.png"), fullPage: true });
   const topup = page.getByRole("button", { name: "Log in to Top Up", exact: true }).first();
   assert.equal(await topup.isEnabled(), true);
@@ -195,7 +195,7 @@ try {
   pass("Pricing selection states, guest top-up login, and checkout error/retry remain usable");
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("group", { name: "Plan type" }).getByRole("button", { name: "Upgrade to Pro", exact: true }).click();
+  await page.getByRole("group", { name: "Plan type" }).getByRole("button", { name: /^Pro / }).click();
   await page.screenshot({ path: join(directory, "pricing-desktop.png"), fullPage: true });
   await ready("/billing/manage");
   for (const name of ["Manage or cancel subscription", "Refund unused top-ups"]) {

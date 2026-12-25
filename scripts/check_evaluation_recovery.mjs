@@ -189,6 +189,47 @@ try {
     await page.getByText(/Unable to start checkout/).waitFor();
     assert.deepEqual(state.checkouts[1], { plan: "monthly" });
   });
+  await scenario("pricing shows terms and resumes annual checkout after email verification", async (page, context, state) => {
+    let verified = false;
+    await context.route("**/api/account/summary", route => verified
+      ? route.fallback()
+      : route.fulfill({ json: { signedIn: false, plan: "free" } }));
+    await context.route("**/api/entitlement/restore/start", route => route.fulfill({ json: { ok: true } }));
+    await context.route("**/api/entitlement/restore/verify", route => {
+      verified = true;
+      return route.fulfill({ json: { ok: true, status: "signed_in", plan: "free" } });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + "/pricing");
+    const email = page.getByRole("button", { name: "Continue with email" });
+    const review = page.locator('[aria-live="polite"]');
+    const renewal = "Renews automatically until canceled.";
+    await email.waitFor();
+    assert.equal(await page.getByRole("button", { name: "Compare Pro options" }).count(), 0);
+    assert.ok(await email.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && scrollY === 0));
+    assert.ok((await review.innerText()).includes(renewal));
+    await page.getByRole("button", { name: "Annual", exact: true }).click();
+    await email.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText(renewal, { exact: true }).waitFor();
+    assert.match(await dialog.innerText(), /\$59\.99/);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await email.evaluate(el => document.activeElement === el), true);
+    await email.click();
+    await dialog.getByLabel("Email", { exact: true }).fill("test@example.com");
+    await dialog.getByRole("button", { name: "Send code" }).click();
+    await dialog.getByLabel("Verification code", { exact: true }).fill("123456");
+    await dialog.getByRole("button", { name: "Verify & Log in" }).click();
+    await proCheckout(page).waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-live") === "polite");
+    assert.match(await review.innerText(), /\$59\.99/);
+    assert.deepEqual(state.checkouts, []);
+    state.checkoutFailure = 503;
+    await proCheckout(page).click();
+    await page.getByText(/Unable to start checkout/).waitFor();
+    assert.deepEqual(state.checkouts, [{ plan: "annual" }]);
+  });
   for (const tab of ["topups", "pro"]) {
     await scenario("expired result requires explicit choice for " + tab, async (page, _context, state) => {
       await page.setViewportSize({ width: tab === "topups" ? 375 : 1280, height: 844 });
@@ -209,7 +250,8 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await detach.click();
       assert.equal(page.url(), base + "/pricing?tab=" + tab + "#plans");
-      await page.getByRole("button", { name: "Compare Pro options" }).waitFor();
+      await page.getByRole("group", { name: "Plan type" }).getByRole("button", { name: /^Pro / }).waitFor();
+      if (tab === "pro") await page.getByRole("heading", { name: "Unlimited evaluations" }).waitFor();
       assert.equal(await page.getByText(/Word report for this draft/).count(), 0);
       assert.equal(state.checkouts.length, 2);
       state.checkoutFailure = 503;

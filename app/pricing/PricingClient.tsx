@@ -1,8 +1,5 @@
 "use client";
 import { useLanguage } from "../components/LanguageProvider";
-import { PlanFitNote } from "../components/PlanFitNote";
-
-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -115,6 +112,11 @@ export function PricingClient() {
   const [loginModalPurpose, setLoginModalPurpose] = useState<AuthVerificationPurpose>("login");
 
   const selectedCheckoutPlanDisplay = PRO_CHECKOUT_DISPLAY[checkoutPlan];
+  const renewalNote = checkoutPlan === "lifetime"
+    ? t("Pay once for ongoing Pro access. No recurring charges.")
+    : t("Renews automatically until canceled.");
+  const [proLogin, setProLogin] = useState(false);
+  const reviewRef = useRef<HTMLDivElement>(null);
   const checkoutBusy = useRef(false);
   const [expiredId, setExpiredId] = useState<string>();
   function checkoutEvaluationId() { return new URLSearchParams(window.location.search).get("evaluation_id") ?? undefined; }
@@ -140,13 +142,13 @@ export function PricingClient() {
   const billingMenuRef = useRef<HTMLDivElement | null>(null);
   const isTopUpsLocked = accountPlan === "pro";
   const selectedPricingTab = isTopUpsLocked ? "pro" : activePricingTab;
-  // This visitor already chose a product on the free result. Keep both
-  // tabs and the comparison, without repeating the product picker.
+  // Only promise the original score when the visitor brought a result.
   const fromResult = !isTopUpsLocked && Boolean(params.get("evaluation_id")) &&
     (requestedTab === "pro" || requestedTab === "topups") && process.env.NEXT_PUBLIC_GROWTH_POSITIONING_ENABLED !== "false";
   const canAccessAdmin = isKnownAdminEmail(signedInEmail);
 
-  function openLoginModal(infoMessage?: string) {
+  function openLoginModal(infoMessage?: string, forPro = false) {
+    setProLogin(forPro);
     setShowAccountMenu(false);
     setShowBillingMenu(false);
     setLoginModalPurpose("login");
@@ -156,6 +158,16 @@ export function PricingClient() {
     setRestoreInfo(infoMessage ?? "");
     setShowLoginModal(true);
   }
+
+  // After verification, review the chosen terms. Only a separate click
+  // on the checkout button can create a Stripe session.
+  useEffect(() => {
+    if (showLoginModal || !proLogin || !signedInEmail || isVerifyingRestore) return;
+    if (accountPlan !== "pro") {
+      reviewRef.current?.focus({ preventScroll: true });
+      reviewRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [showLoginModal, proLogin, signedInEmail, isVerifyingRestore, accountPlan]);
 
   useEffect(() => {
     if (!showAccountMenu && !showBillingMenu) {
@@ -212,7 +224,7 @@ export function PricingClient() {
     setCheckoutError("");
     if (!isProCheckoutPlanAvailable(checkoutPlan)) return;
     if (!signedInEmail) {
-      openLoginModal(t("Log in before starting Pro checkout."));
+      openLoginModal(undefined, true);
       return;
     }
 
@@ -249,7 +261,7 @@ export function PricingClient() {
       checkoutBusy.current = false;
       const code = error instanceof Error ? error.message : "CHECKOUT_SESSION_FAILED";
       if (code === "AUTH_REQUIRED") {
-        openLoginModal(t("Log in before starting Pro checkout."));
+        openLoginModal(undefined, true);
         return;
       }
       if (code === "ALREADY_PRO_ACTIVE") {
@@ -545,9 +557,7 @@ export function PricingClient() {
             </div>
           </div>
 
-          <PlanComparison />
-          {!isTopUpsLocked && !fromResult && <PlanFitNote onChoose={setActivePricingTab} />}
-          <div role="group" aria-label={t("Plan type")} className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          <div role="group" aria-label={t("Plan type")} className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
             <button
               type="button"
               aria-pressed={selectedPricingTab === "pro"}
@@ -557,7 +567,12 @@ export function PricingClient() {
                   ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
-            > {t("Upgrade to Pro")} </button>
+            >
+              Pro
+              {!isTopUpsLocked && <span className="block text-xs font-normal leading-5">
+                <bdi>{selectedCheckoutPlanDisplay.price} {t(selectedCheckoutPlanDisplay.periodLabel)}</bdi>
+              </span>}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -575,12 +590,17 @@ export function PricingClient() {
                     : "text-slate-600 hover:text-slate-900"
               }`}
               title={isTopUpsLocked ? t("Evaluation top-ups are unavailable while this account is on Pro.") : undefined}
-            > {t("Evaluation Top-Ups")} </button>
+            >
+              {t("Evaluation Top-Ups")}
+              {!isTopUpsLocked && <span className="block text-xs font-normal leading-5">
+                {t("10 evaluations")} · <bdi>{getCreditPackPriceLabel("10")}</bdi>
+              </span>}
+            </button>
           </div>
 
           {selectedPricingTab === "pro" ? (
-            <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-              <h2 className="text-lg font-semibold text-slate-900">{t("Upgrade to Pro")}</h2>
+            <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+              <h2 className="text-lg font-semibold text-slate-900">{fromResult && !expiredId ? t("Upgrade to Pro") : t("Unlimited evaluations")}</h2>
               {accountPlan === "pro" ? (
                 <p className="mt-1 text-sm text-emerald-700">{t("Pro is already active for this account.")}</p>
               ) : fromResult && !expiredId ? (
@@ -588,9 +608,9 @@ export function PricingClient() {
                   {t("Get detailed feedback, rewrite suggestions and a Word report for this draft. Your score stays the same. Pro includes unlimited evaluations.")}
                 </p>
               ) : (
-                <ul className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
-                  {[t("Unlimited evaluations"), t("Standard and Strict Mode"), t("Full improvements and criterion feedback"), t("Rewrite suggestions"), t("Revision report (.docx)")].map(feature => <li key={feature} className="flex items-start gap-2"><span aria-hidden="true" className="font-semibold text-indigo-600">{"\u2713"}</span>{feature}</li>)}
-                </ul>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  {t("Get detailed feedback on each criterion, rewrite suggestions and an editable Word report. Use Strict Mode on any draft.")}
+                </p>
               )}
               <div role="group" aria-label={t("Billing period")} className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-3">
                 <button
@@ -630,7 +650,7 @@ export function PricingClient() {
                   <span className="ml-2">{t("One-time payment")} · {t("Coming soon")}</span>
                 </p>
               ) : null}
-              <div aria-live="polite" className="my-4 px-1">
+              <div ref={reviewRef} tabIndex={-1} aria-live="polite" className="my-4 rounded-lg px-1 focus-visible:outline-indigo-600">
                 <p className="flex flex-wrap items-baseline gap-x-1 gap-y-1 text-4xl font-medium tabular-nums tracking-tight text-slate-900">
                   <PricingAmount label={selectedCheckoutPlanDisplay.price} />
                   <span className="whitespace-nowrap text-sm font-normal text-slate-500">
@@ -640,9 +660,7 @@ export function PricingClient() {
                 {selectedCheckoutPlanDisplay.saveNote ? (
                   <p className="mt-1 text-sm text-indigo-700">{t(selectedCheckoutPlanDisplay.saveNote)}</p>
                 ) : null}
-                <p className="mt-2 text-sm text-slate-600">{checkoutPlan === "lifetime"
-                  ? t("Pay once for ongoing Pro access. No recurring charges.")
-                  : t("Renews automatically until canceled.")}</p>
+                <p className="mt-2 text-sm text-slate-600">{renewalNote}</p>
               </div>
               {signedInEmail ? (
                 <div className="mt-3 break-words text-xs text-slate-500"> {t("Checkout account:")} <span className="font-semibold text-slate-900">{signedInEmail}</span>
@@ -670,9 +688,9 @@ export function PricingClient() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => openLoginModal(t("Log in before starting Pro checkout."))}
-                  className="mt-3 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-                > {t("Log in to Upgrade")} </button>
+                  onClick={handleUpgradeToPro}
+                  className="min-h-11 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                > {t("Continue with email")} </button>
               )}
             </section>
           ) : (
@@ -721,14 +739,21 @@ export function PricingClient() {
               </div>
             </section>
           )}
+          <PlanComparison />
         </section>
       </div>
 
       {showLoginModal ? (
-        <Modal titleId="pricing-login-title" closeLabel={t("Close login modal")} onClose={() => setShowLoginModal(false)}>
+        <Modal titleId="pricing-login-title" closeLabel={t("Close login modal")} onClose={() => { setProLogin(false); setShowLoginModal(false); }}>
             <form onSubmit={event => { event.preventDefault(); if (!isStartingRestore && !isVerifyingRestore) void (restoreStep === "code" ? handleVerifyRestorePro() : handleStartRestorePro()); }}>
-            <h3 id="pricing-login-title" className="text-lg font-semibold text-slate-900"> {t("Log in")} </h3>
-            <p className="mt-2 text-sm text-slate-600"> {t("We will email you a sign-in code.")} </p>
+            <h3 id="pricing-login-title" className="text-lg font-semibold text-slate-900">{proLogin ? t("Sign up or log in") : t("Log in")}</h3>
+            {proLogin && (
+              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+                <p className="font-semibold">Pro · <bdi>{selectedCheckoutPlanDisplay.price} {t(selectedCheckoutPlanDisplay.periodLabel)}</bdi></p>
+                <p>{renewalNote}</p>
+              </div>
+            )}
+            <p className="mt-2 text-sm text-slate-600">{proLogin ? t("Verify your email, then review your plan before paying in Stripe.") : t("We will email you a sign-in code.")}</p>
             <label htmlFor="pricing-restore-email" className="mt-4 block">
               <span className="text-xs font-semibold text-slate-700">{t("Email")}</span>
               <input

@@ -69,7 +69,7 @@ try {
   signedIn = true;
   await page.goto(base + "/pricing");
   await page.getByRole("button", { name: "Lifetime", exact: true }).click();
-  await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).nth(1).click();
+  await page.getByRole("button", { name: "Upgrade to Pro", exact: true }).click();
   await page.waitForURL(base + "/billing/cancel");
   assert.equal(checkoutRequests, 1);
   pro = true;

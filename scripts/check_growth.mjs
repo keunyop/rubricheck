@@ -52,7 +52,7 @@ try{
       return route.continue();
     });return context;
   }
-  const off=await context(false),offPage=await off.newPage();await offPage.goto(base+"/pricing");await offPage.getByText("Occasional assignment checks",{exact:false}).waitFor();await delay(500);
+  const off=await context(false),offPage=await off.newPage();await offPage.goto(base+"/pricing");await offPage.getByRole("group",{name:"Plan type"}).waitFor();await delay(500);
   assert.equal(seen.filter(x=>x.name==="rubricheck_growth_event").length,0,"no collection after an explicit refusal");await off.close();
   const gpc=await context(true,true),gpcPage=await gpc.newPage();await gpcPage.goto(base+"/pricing");await delay(500);assert.equal(seen.filter(x=>x.name==="rubricheck_growth_event").length,0,"GPC blocks consented tracking");await gpc.close();
   const on=await context(),page=await on.newPage();const statuses=[];page.on("response",r=>{if(r.url().includes("/api/analytics"))statuses.push(r.status());});await page.goto(base+"/pricing?utm_source=google&utm_medium=organic&utm_campaign=malaysia-students&email=private-sentinel@example.invalid&checkout_session_id=private-sentinel");
@@ -64,7 +64,7 @@ try{
   const visitor=seen.find(x=>x.value?.p_event_name==="page_view").value.p_visitor;
   const stored=JSON.parse(query(`select row_to_json(v) from public.growth_visitors v where visitor_id=${quote(visitor)};`));
   assert.equal(stored.first_touch.source,"google");assert.equal(stored.first_touch.campaign,"malaysia-students");assert.equal(stored.first_touch.landing,"/pricing");
-  await page.getByRole("button",{name:"Compare credit packs",exact:true}).click();await page.getByText("$4.99",{exact:true}).first().waitFor();
+  await page.getByRole("button",{name:/^Evaluation Top-Ups/}).click();await page.getByText("$4.99",{exact:true}).first().waitFor();
   assert.equal(await page.getByRole("heading",{name:"Evaluation Top-Ups",exact:true}).count(),1,"comparison opens credit options");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"mobile comparison fits viewport");
   assert.equal((await fetch(base+"/api/admin/growth")).status,401);

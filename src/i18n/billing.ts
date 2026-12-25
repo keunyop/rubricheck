@@ -1,4 +1,7 @@
 export const billing: Record<string, readonly [string, string]> = {
+  "Continue with email": ["이메일로 계속하기", "Teruskan dengan e-mel"],
+  "Verify your email, then review your plan before paying in Stripe.": ["이메일 인증 후 요금제를 확인하고 Stripe에서 결제하세요.", "Sahkan e-mel anda, kemudian semak pelan sebelum membayar melalui Stripe."],
+  "Get detailed feedback on each criterion, rewrite suggestions and an editable Word report. Use Strict Mode on any draft.": ["평가 항목별 상세 피드백과 문장 수정 제안, 편집 가능한 Word 보고서를 받으세요. 모든 초안에 엄격 모드를 적용할 수 있습니다.", "Dapatkan maklum balas terperinci bagi setiap kriteria, cadangan penulisan semula dan laporan Word yang boleh disunting. Gunakan Mod Ketat pada mana-mana draf."],
   "View Pro plans": ["Pro 요금제 보기", "Lihat pelan Pro"],
   "Get detailed feedback, rewrite suggestions and a Word report for this draft. Your score stays the same. Pro includes unlimited evaluations.": ["이 초안의 점수는 그대로 유지하고 상세 피드백과 문장 수정 제안, Word 보고서를 받으세요. Pro에서는 횟수 제한 없이 채점할 수 있습니다.", "Dapatkan maklum balas terperinci, cadangan penulisan semula dan laporan Word untuk draf ini. Markah anda kekal sama. Pro merangkumi penilaian tanpa had."],
   "Payment overdue": ["결제 연체", "Bayaran tertunggak"],
