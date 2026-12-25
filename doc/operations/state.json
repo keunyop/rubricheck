@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-25-resume-draft",
-  "last_run_record": "doc/operations/runs/2026-12-25-resume-draft.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-25-resume-draft",
+  "last_run": "2026-12-25-pricing-return",
+  "last_run_record": "doc/operations/runs/2026-12-25-pricing-return.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-25-pricing-return",
   "mode": "experiment",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "9f6943a17a7b5663e0cfeec0b9c2bdb5d66c4367",
+  "base_commit": "2c40942abf5eeca1367daf9304f7aba669319fdd",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
@@ -18,7 +18,7 @@
     },
     "supabase": {
       "checked_on": "2026-12-25",
-      "coverage": "Reviewed activity after verification, empty visitor records and delayed follow-up. Validated the post-release activity and paid outcomes query."
+      "coverage": "Checked prices before repeat attempts, checkout and payment order, successful evaluations and subsequent access errors. Verified the follow-up query."
     },
     "vercel": {
       "checked_on": "2026-12-25",
@@ -346,7 +346,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "78a3cbc80c01bc3a810e1593ccb184236fb250e3",
+    "commit": "d587cacfdf71c48ffc65621848df8770b6361b66",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -363,15 +363,16 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_26Mhnprxaxa7RaCDQPowHQqbwoKw",
+      "deployment_id": "dpl_43uZx3GYMDQgpSSnzCGdAGjWrubZ",
       "status": "READY",
       "url": "https://rubricheck.com",
-      "smoke": "Public workspace and result-linked pricing checked. Local fixtures cover the authenticated example and both purchase options."
+      "smoke": "Public workspace and result-linked pricing checked. Local fixtures cover last free results, quota, both pricing options and return with a mismatched cached result."
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Check final free evaluations and pricing return links on Jan 2, then review paid subscriptions and credit purchases on Jan 24. See the Dec 25 pricing-return run.",
     "Review recovery of the submitted text or files and same-result pricing on Jan 2. On Jan 24, compare first subscriptions, all purchases and repeat evaluation. See the Dec 25 resume-draft run.",
     "Review narrow-screen criterion visibility and GROW-002 on Jan 2 and Jan 24. Assess paid initial subscriptions, all-product conversion and follow-up activity. See the Dec 25 criterion-first run.",
     "Review the Pro example with GROW-002 on Jan 2 and Jan 24. Compare initial paid subscriptions per preview signup with credit purchases and free feedback as guardrails. See the Dec 25 rewrite example run.",
