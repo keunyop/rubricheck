@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-25-daily",
-  "last_run_record": "doc/operations/runs/2026-12-25-daily.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-25-daily",
-  "mode": "daily",
+  "last_run": "2026-12-25-conversion",
+  "last_run_record": "doc/operations/runs/2026-12-25-conversion.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-25-conversion",
+  "mode": "experiment",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "658399c3e4a2664db3154800111e71a9544c6eba",
+  "base_commit": "8299b85487b7752d3e32e6e0c6b8652cf3804e6d",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
@@ -346,7 +346,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "e1022733c027750ed3503a605201eae04545940c",
+    "commit": "eee16ed97941138acb809fb069052a2181ff24c2",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -363,15 +363,16 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_G2Z7cKuMCu9yy73MjTMmD6Aq1BVn",
+      "deployment_id": "dpl_FUrqqH9SgwptFuBDxBAVuAnjedhE",
       "status": "READY",
       "url": "https://rubricheck.com",
-      "smoke": "Article, list, workspace, pricing and billing paths checked. No live payment submitted."
+      "smoke": "Pricing and workspace routes checked. No live checkout submitted."
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Jan 2 and Jan 24: compare preview signup to pricing within five minutes and first payment within 24 hours, with subscription and pack counts separate. See Dec 25 conversion run.",
     "Dec 26: verify latest invoice retry against subscription, review any new total mismatch diagnostics, keep feedback draft private.",
     "Jan 1 and Jan 22: review checkout, renewals and rubric level guide. Refresh search and acquisition exports.",
     "Dec 29 and Jan 19: revision memo indexability and mature activation. Refresh GSC and GA4 before judging acquisition.",
@@ -421,7 +422,9 @@
     "growth_quiz_collection": "2026-11-30",
     "growth_quiz_outcomes": "2026-12-08",
     "security_tooling": "2026-11-30",
-    "last_weekly": "2026-11-30"
+    "last_weekly": "2026-11-30",
+    "preview_conversion_checkpoint": "2027-01-02",
+    "preview_conversion_outcome": "2027-01-24"
   },
   "automation": {
     "registered": false,
