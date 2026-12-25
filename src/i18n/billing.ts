@@ -1,4 +1,7 @@
 export const billing: Record<string, readonly [string, string]> = {
+  "Both include detailed feedback, three revision priorities and an editable Word report. Upgrading an eligible result keeps your score and uses no credit.": ["두 상품 모두 상세 피드백, 수정 우선순위 3가지, 편집 가능한 Word 보고서를 제공합니다. 업그레이드할 수 있는 결과는 점수가 유지되고 크레딧이 차감되지 않습니다.", "Kedua-duanya merangkumi maklum balas terperinci, tiga keutamaan semakan dan laporan Word yang boleh disunting. Naik taraf keputusan yang layak tidak mengubah markah atau menggunakan kredit."],
+  "Pro rewrite suggestion · Sample essay": ["예시 글에 대한 Pro 문장 수정 제안", "Cadangan penulisan semula Pro · Contoh esei"],
+  "Replace “A later start is better” with a specific benefit, such as “A later start could help students focus in class.”": ["“등교 시간을 늦추면 좋다”를 “등교 시간을 늦추면 학생들이 수업에 더 잘 집중할 수 있다”처럼 구체적인 장점이 드러나게 바꿔 보세요.", "Gantikan “Lebih baik jika sekolah bermula lewat” dengan manfaat khusus seperti “Jika sekolah bermula lewat, pelajar mungkin lebih mudah menumpukan perhatian di dalam kelas.”"],
   "Compare Pro and credits": ["Pro와 크레딧 요금 비교", "Bandingkan Pro dengan kredit"],
   "Both unlock detailed feedback. Pro also includes rewrite suggestions.": ["둘 다 상세 피드백을 제공합니다. Pro에서는 문장 수정 제안도 받을 수 있습니다.", "Kedua-duanya memberikan maklum balas terperinci. Pro turut menyediakan cadangan penulisan semula."],
   "Continue with email": ["이메일로 계속하기", "Teruskan dengan e-mel"],

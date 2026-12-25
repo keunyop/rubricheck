@@ -186,6 +186,7 @@ try {
   await summary.waitFor();
   assert.equal(evaluations, 2);
   assert.equal(await page.getByText("Only signed-in users see this criterion.").count(), 0);
+  assert.equal(await page.getByText("Pro rewrite suggestion · Sample essay", { exact: true }).count(), 0);
   assert.equal(await summary.getByText("Top Improvements", { exact: true }).count(), 0);
   await summary.getByText("Sign up to see brief feedback on each criterion in this evaluation. Your preview is saved for 24 hours.", { exact: true }).waitFor();
   await summary.getByText("3 free checks · No card required", { exact: true }).waitFor();
@@ -245,12 +246,20 @@ try {
   await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Top Improvements");
   const offer = page.getByRole("complementary", { name: "Revision report" });
   const pro = offer.getByRole("link", { name: /View Pro plans/ });
-  for (const item of [improvements, pro, offer.getByRole("link", { name: /10 evaluations/ })]) {
+  const sampleLabel = offer.getByText("Pro rewrite suggestion · Sample essay", { exact: true });
+  await sampleLabel.waitFor();
+  assert.equal(await sampleLabel.count(), 1);
+  assert.match(await offer.innerText(), /A later start could help students focus in class/);
+  assert.match(await pro.innerText(), /Unlimited evaluations/);
+  const credits = offer.getByRole("link", { name: /10 evaluations/ });
+  assert.doesNotMatch(await credits.innerText(), /Rewrite suggestions/);
+  assert.equal(await credits.getAttribute("href"), "/pricing?tab=topups&evaluation_id=" + result.evaluation_id);
+  for (const item of [improvements, sampleLabel, pro, credits]) {
     const box = await item.boundingBox();
     assert.ok(box && box.y >= 0 && box.y + box.height <= 844);
   }
   assert.equal(await pro.getAttribute("href"), "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
-  pass("a long claimed result brings the first new feedback and both plan choices into view");
+  pass("a long claimed result shows free feedback, a labeled Pro example and both linked plans");
   const plans = page.getByRole("link", { name: /Compare Pro and credits/ });
   for (const width of [1280, 320, 390]) {
     await page.setViewportSize({ width, height: 844 });
