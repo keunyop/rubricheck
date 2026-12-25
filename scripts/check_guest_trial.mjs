@@ -310,6 +310,81 @@ try {
   assert.equal(await retryClaim.count(), 0);
   assert.deepEqual({ codes, verifications, evaluations, claims }, { codes: 1, verifications: 1, evaluations: 2, claims: 4 });
   pass("a failed pending preview on reload is recoverable even without a guest card");
+  const editName = /^(Edit draft|Change file)$/;
+  assert.equal(await page.getByRole("button", { name: editName }).count(), 0, "no binding to a restored preview");
+  for (const mode of ["text", "file", "changed"]) {
+    signedIn = used = false;
+    const before = evaluations;
+    const tab = await context.newPage();
+    let claimedViews = 0;
+    // Intercept requests locally. A request alone does not prove that a
+    // restored view passed the database's completed-result check.
+    await tab.route("**/api/analytics", route => {
+      const event = route.request().postDataJSON();
+      if (event.name === "evaluation_result_viewed" && event.evaluation === result.evaluation_id) claimedViews++;
+      return route.fulfill({ status: 204 });
+    });
+    tab.on("pageerror", error => errors.push(error.message));
+    await tab.setViewportSize({ width: 375, height: 667 });
+    await tab.goto(base + "/workspace");
+    await tab.evaluate(() => { document.documentElement.dataset.growthEnabled = "true"; });
+    const form = tab.locator("#rubric-checker");
+    const text = tab.getByPlaceholder("Paste assignment text here");
+    const rubric = tab.getByPlaceholder("Paste rubric text here");
+    if (mode === "file") {
+      const inputs = form.locator('input[type="file"][multiple]');
+      for (const [i, name] of ["rubric.txt", "draft.txt"].entries()) {
+        await inputs.nth(i).setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from("Evidence: 100 points.") });
+      }
+    } else {
+      await form.getByRole("button", { name: "Text", exact: true }).first().click();
+      await form.getByRole("button", { name: "Text", exact: true }).nth(1).click();
+      await rubric.fill("Evidence: 100 points.");
+      await text.fill("My first draft");
+    }
+    await form.getByRole("button", { name: "Get my free summary", exact: true }).click();
+    const unlock = tab.getByRole("button", { name: "Sign up to see criterion feedback", exact: true });
+    await unlock.waitFor();
+    if (mode === "changed") await text.fill("An unrelated draft");
+    await unlock.click();
+    const login = tab.getByRole("dialog");
+    await login.getByLabel("Email", { exact: true }).fill("student@example.com");
+    await login.getByRole("button", { name: /Send/ }).click();
+    await login.getByPlaceholder("123456").fill("123456");
+    await login.getByRole("button", { name: /Verify/ }).click();
+    const feedback = tab.getByText("Only signed-in users see this criterion.").filter({ visible: true });
+    await feedback.waitFor();
+    const edit = tab.getByRole("button", { name: editName });
+    if (mode === "changed") {
+      assert.equal(await edit.count(), 0);
+    } else {
+      await edit.waitFor();
+      assert.equal(await form.isVisible(), false);
+      assert.ok((await edit.boundingBox()).height >= 44);
+      await edit.click();
+      await form.waitFor({ state: "visible" });
+      assert.equal(new URL(tab.url()).searchParams.has("evaluation_id"), false);
+      if (mode === "text") {
+        assert.equal(await text.inputValue(), "My first draft");
+        assert.equal(await rubric.inputValue(), "Evidence: 100 points.");
+        await tab.waitForFunction(() => document.activeElement?.getAttribute("aria-labelledby") === "assignment-input-title");
+        await text.fill("My revised draft");
+      } else {
+        for (const file of ["rubric.txt", "draft.txt"]) await form.getByText(file, { exact: true }).waitFor();
+        await tab.waitForFunction(() => document.activeElement?.textContent?.trim() === "Choose File");
+      }
+      assert.ok(await feedback.isVisible());
+      const plan = tab.getByRole("link", { name: /View Pro plans/ });
+      assert.equal(await plan.getAttribute("href"), "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
+      await plan.click();
+      await tab.waitForURL(base + "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
+      await tab.getByText(/Your score stays the same/).waitFor();
+      assert.equal(claimedViews, 1, "opening the editor does not count as another result view");
+    }
+    assert.equal(evaluations, before + 1, "editing never evaluates again");
+    await tab.close();
+    pass("same-tab preview revision: " + mode);
+  }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
 

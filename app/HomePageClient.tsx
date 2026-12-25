@@ -851,6 +851,7 @@ export default function Home() {
   const rubricInputRef = useRef<HTMLInputElement | null>(null);
   const rubricCameraInputRef = useRef<HTMLInputElement | null>(null);
   const assignmentInputRef = useRef<HTMLInputElement | null>(null);
+  const assignmentChooserRef = useRef<HTMLButtonElement | null>(null);
   const assignmentCameraInputRef = useRef<HTMLInputElement | null>(null);
   const evaluationHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const evaluationCaptureRef = useRef<HTMLElement | null>(null);
@@ -894,6 +895,11 @@ export default function Home() {
   const [previewLogin, setPreviewLogin] = useState<"idle" | "loading" | "retry">("idle");
   const [trialClaimError, setTrialClaimError] = useState("");
   const trialPreviewRef = useRef<TrialPreview | null>(null);
+  // Only the live guest submission can identify these inputs. A restored
+  // browser draft or another assignment in Recents may contain different work.
+  const draftInputs = [rubricMode, rubricText, rubricFiles, assignmentInstructions, assignmentMode, assignmentText, assignmentFiles] as const;
+  const liveTrial = useRef<{ preview: TrialPreview; inputs: typeof draftInputs } | null>(null);
+  const [editableClaim, setEditableClaim] = useState<{ id: string; inputs: typeof draftInputs } | null>(null);
   const claimedFeedbackId = useRef<string | null>(null);
   const improvementsHeading = useRef<HTMLHeadingElement>(null);
   const evaluationInFlightRef = useRef(false);
@@ -916,11 +922,13 @@ export default function Home() {
     return () => cancelAnimationFrame(frame);
   }, [growthResultId, resultOwnerEmail, signedInEmail, workspaceView]);
   const growthPreviewVisible = Boolean(trialPreview && !sampleSelected && !signedInEmail);
+  // Opening the editor keeps the same report visible underneath it.
+  const growthResultHidden = sampleSelected || workspaceView === "project";
   useEffect(() => {
-    if (sampleSelected || workspaceView === "project") return;
+    if (growthResultHidden) return;
     if (growthResultId && resultOwnerEmail === signedInEmail) trackGrowth("evaluation_result_viewed", { evaluation: growthResultId });
     else if (growthPreviewVisible) trackGrowth("evaluation_result_viewed");
-  }, [growthResultId, growthPreviewVisible, resultOwnerEmail, signedInEmail, sampleSelected, workspaceView]);
+  }, [growthResultId, growthPreviewVisible, resultOwnerEmail, signedInEmail, growthResultHidden]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [draftProjectId, setDraftProjectId] = useState<string | null>(null);
   const [openingAssignment, setOpeningAssignment] = useState(false);
@@ -1117,6 +1125,7 @@ export default function Home() {
     setResultReady(false);
     setTrialClaimError("");
     claimedFeedbackId.current = null;
+    setEditableClaim(null);
     setGradeResult(null);
     setResultMode(null);
     setActiveProjectId(null);
@@ -1129,6 +1138,7 @@ export default function Home() {
       if (!signedInEmail) {
         setTrialPreview(null);
         trialPreviewRef.current = null;
+        liveTrial.current = null;
         try {
           const response = await fetch("/api/trial", { cache: "no-store" });
           if (!response.ok) return;
@@ -1151,6 +1161,14 @@ export default function Home() {
           const data = await response.json();
           if (!active) return;
           if (response.ok && isGradeResult(data.result, "standard")) {
+            const submitted = liveTrial.current;
+            if (submitted && submitted.preview === trialPreviewRef.current && data.result.evaluation_id &&
+                data.result.access_tier === "free" && data.result.title === submitted.preview.title &&
+                data.result.summary === submitted.preview.summary &&
+                submitted.preview.overall_range.every((score, i) => score === data.result.overall_range[i])) {
+              setEditableClaim({ id: data.result.evaluation_id, inputs: submitted.inputs });
+            }
+            liveTrial.current = null;
             claimedFeedbackId.current = data.result.evaluation_id ?? null;
             setGradeResult(data.result); setResultMode("standard"); setWorkspaceView("result");
             setTrialPreview(null); trialPreviewRef.current = null;
@@ -1162,6 +1180,7 @@ export default function Home() {
             return;
           }
           if (response.status === 404) {
+            liveTrial.current = null;
             setTrialPreview(null); trialPreviewRef.current = null;
             try { window.sessionStorage.removeItem("rubricheck_pending_trial"); } catch {}
             setWorkspaceNotice(data.message || "This preview has expired. Your free account checks are ready to use.");
@@ -1233,6 +1252,13 @@ export default function Home() {
     if (!hasLoadedAccountSummary) return;
     setDraftReady(false);
     setShowRubricLibrary(false);
+    // The same tab is signing in with its guest form still mounted. Do not
+    // replace it with an older browser snapshot or cloned/missing File objects.
+    if (signedInEmail && liveTrial.current && liveTrial.current.preview === trialPreviewRef.current) {
+      setDraftOwnerEmail(signedInEmail);
+      setDraftReady(true);
+      return;
+    }
     setSavedRubric(null);
     setAssignmentInstructions("");
     let active = true;
@@ -2360,6 +2386,7 @@ export default function Home() {
     }
 
     setGradingMode(selectedMode);
+    setEditableClaim(null);
     setError("");
     setErrorCode("");
     setShowRedisWarning(false);
@@ -2595,6 +2622,7 @@ export default function Home() {
 
       if (isTrialPreview(data)) {
         const growthAttempt = response.headers.get("x-growth-attempt") ?? undefined;
+        liveTrial.current = { preview: data, inputs: draftInputs };
         setTrialPreview(data); trialPreviewRef.current = data; setTrialUsed(true);
         setSampleSelected(false);
         try { window.sessionStorage.setItem("rubricheck_pending_trial", "1"); } catch {}
@@ -2667,6 +2695,8 @@ export default function Home() {
   }
 
   async function handleLogout() {
+    liveTrial.current = null;
+    setEditableClaim(null);
     invalidateAccountSummary();
     setPreviewLogin("idle");
     evaluationAttemptRef.current = null;
@@ -2863,8 +2893,30 @@ export default function Home() {
     window.history.replaceState({}, "", url.pathname + url.search + url.hash);
   }
 
+  const canEditClaim = editableClaim && workspaceView === "result" && signedInEmail &&
+    draftReady && resultReady && draftOwnerEmail === signedInEmail && resultOwnerEmail === signedInEmail &&
+    editableClaim.id === upgradeId && editableClaim.id === displayedResult?.evaluation_id &&
+    editableClaim.inputs.every((value, i) => value === draftInputs[i]);
+
+  function editClaimedDraft() {
+    if (!canEditClaim || workspaceBusy || isResumingCheckout) return;
+    openRequestRef.current++;
+    setEditableClaim(null);
+    setWorkspaceView("compose");
+    updateWorkspaceUrl(null);
+    // Leave the previous feedback and its plan links below the editor.
+    requestAnimationFrame(() => {
+      const section = document.getElementById("assignment-input-title")?.closest("section");
+      const control = assignmentMode === "text" ? section?.querySelector("textarea") : assignmentChooserRef.current;
+      control?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  }
+
   function startAssignment(projectId: string | null = null) {
     if (workspaceBusy || isResumingCheckout) return;
+    liveTrial.current = null;
+    setEditableClaim(null);
     openRequestRef.current++;
     evaluationAttemptRef.current = null;
     setActiveProjectId(projectId);
@@ -2886,6 +2938,7 @@ export default function Home() {
 
   function openProject(project: AssignmentProject) {
     if (workspaceBusy || isResumingCheckout) return;
+    setEditableClaim(null);
     openRequestRef.current++;
     setActiveProjectId(project.id);
     setWorkspaceView("project");
@@ -2905,6 +2958,7 @@ export default function Home() {
       if (!response.ok || !isGradeResult(data.result, data.mode)) throw new Error(data.message || t("Could not open this assignment."));
       if (request !== openRequestRef.current || currentAccountRef.current !== account) return;
       setResultOwnerEmail(account);
+      setEditableClaim(null);
       setGradeResult(data.result); setResultMode(data.mode);
       setDraftRestoreNotice("");
       setActiveProjectId(item.projectId); setWorkspaceView("result");
@@ -3254,7 +3308,7 @@ export default function Home() {
                       <p>{t("Drag and drop a file here")}</p>
                       <p className={styles.formats}>{t("PDF, DOCX, TXT or images · Up to 10 MB each")}</p>
                       <div className={styles.fileActions}>
-                        <button type="button" onClick={() => assignmentInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
+                        <button ref={assignmentChooserRef} type="button" onClick={() => assignmentInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
                         <button type="button" onClick={() => assignmentCameraInputRef.current?.click()} className={styles.cameraButton}> {t("Take Photo")} </button>
                       </div>
                     </div>
@@ -3734,7 +3788,15 @@ export default function Home() {
               </div>
 
               <div className="mt-4">
-                <h3 ref={improvementsHeading} tabIndex={-1} className="scroll-mt-24 text-sm font-semibold text-slate-900">{t("Top Improvements")}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 ref={improvementsHeading} tabIndex={-1} className="scroll-mt-24 text-sm font-semibold text-slate-900">{t("Top Improvements")}</h3>
+                  {canEditClaim && (
+                    <button type="button" disabled={workspaceBusy || isResumingCheckout} onClick={editClaimedDraft}
+                      className="min-h-11 text-end text-sm font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900 disabled:opacity-50">
+                      {t(assignmentMode === "text" ? "Edit draft" : "Change file")}
+                    </button>
+                  )}
+                </div>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
                   {getVisibleTopImprovements(displayedResult).map((item, index) => (
                     <li key={`${index}-${item}`} dir="auto" lang={displayedResult.language} className="text-start">{item}</li>

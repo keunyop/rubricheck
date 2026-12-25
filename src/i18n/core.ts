@@ -1,4 +1,6 @@
 export const core: Record<string, readonly [string, string]> = {
+  "Edit draft": ["초안 수정", "Edit draf"],
+  "Change file": ["파일 변경", "Tukar fail"],
   "Email verified. Try again to load your account and open your feedback.": ["이메일 인증이 완료됐습니다. 계정 정보를 다시 불러와 피드백을 확인하세요.", "E-mel telah disahkan. Cuba lagi untuk memuatkan akaun dan membuka maklum balas anda."],
   "{count} characters over the limit": ["{count}자 초과", "Melebihi had sebanyak {count} aksara"],
   "We couldn't read the upload. Select the file again or paste its text before grading.": ["업로드한 파일을 읽지 못했습니다. 파일을 다시 선택하거나 내용을 붙여 넣은 후 채점하세요.", "Muat naik tidak dapat dibaca. Pilih semula fail atau tampal teksnya sebelum menyemak."],
