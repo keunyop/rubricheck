@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-25-first-minute",
-  "last_run_record": "doc/operations/runs/2026-12-25-first-minute.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-25-first-minute",
+  "last_run": "2026-12-25-rewrite-example",
+  "last_run_record": "doc/operations/runs/2026-12-25-rewrite-example.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-25-rewrite-example",
   "mode": "experiment",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "6150393947db31db9bc320cbc3201821258ecc97",
+  "base_commit": "677858c3440b9e796526a79bb53d938672f13622",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
@@ -18,7 +18,7 @@
     },
     "supabase": {
       "checked_on": "2026-12-25",
-      "coverage": "Compared sub-minute pricing, wider intervals and first subscription outcomes after preview signup."
+      "coverage": "Compared time to first price view by initial acquisition, guest preview timing and paid outcomes. Validated the follow-up cohort query on completed windows."
     },
     "vercel": {
       "checked_on": "2026-12-25",
@@ -346,7 +346,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "dfc98540abf92644b987e6c5d8ea16603359ab5c",
+    "commit": "0473d3c3c72e5cdaf79297634fa63842022a6e60",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -363,15 +363,16 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_75pY3zCRGMaRsZ7veesxJa9pfnwQ",
+      "deployment_id": "dpl_CEtD7DDkfP9znYY1qizUAueTG7jB",
       "status": "READY",
       "url": "https://rubricheck.com",
-      "smoke": "Checked public workspace and pricing routes. Used local fixtures for authentication, account data and trial recovery."
+      "smoke": "Public workspace and result-linked pricing checked. Local fixtures cover the authenticated example and both purchase options."
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Review the Pro example with GROW-002 on Jan 2 and Jan 24. Compare initial paid subscriptions per preview signup with credit purchases and free feedback as guardrails. See the Dec 25 rewrite example run.",
     "Check preview recovery in recent logs and review first-minute pricing and paid conversion with the signup review on Jan 2 and Jan 24. See Dec 25 first-minute run.",
     "Jan 2 and Jan 24: include time to first price view after signup in the preview conversion review alongside first paid subscriptions, not just visits. See Dec 25 signup run.",
     "Jan 2 and Jan 24: check first signed-in pricing view to paid subscription within 24 hours. Separate new signups, checkout starts, one-time payments and total sales. See Dec 25 pricing run.",
