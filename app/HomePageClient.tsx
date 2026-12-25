@@ -2,7 +2,7 @@
 import { flushGrowth, trackGrowth } from "../src/lib/growthClient";
 import { AssignmentQuizCard } from "./components/AssignmentQuizCard";
 import { safeQuizReturn } from "../src/lib/quizTypes";
-import { PlanFitNote } from "./components/PlanFitNote";
+import { PlanChoices, PlanFitNote } from "./components/PlanFitNote";
 import { RevisionReportDownload } from "./components/RevisionReportDownload";
 import { VersionComparison } from "./components/VersionComparison";
 
@@ -859,6 +859,7 @@ export default function Home() {
     signedInEmail,
     accountPlan,
     remainingEvaluations,
+    creditBalance,
     hasLoadedAccountSummary,
     refreshAccountSummary,
     clearAccountSummary,
@@ -945,6 +946,8 @@ export default function Home() {
   const [openAiTimeoutCount, setOpenAiTimeoutCount] = useState(0);
   const [showRedisWarning, setShowRedisWarning] = useState(false);
   const [showDailyLimitAlert, setShowDailyLimitAlert] = useState(false);
+  const [limitSaveFailed, setLimitSaveFailed] = useState(false);
+  const [lastFreeResult, setLastFreeResult] = useState<string | null>(null);
   const [dailyLimitValue, setDailyLimitValue] = useState<number | null>(null);
   const [evaluationMessageIndex, setEvaluationMessageIndex] = useState(0);
   const [expandedRewriteSections, setExpandedRewriteSections] = useState<Record<string, boolean>>(
@@ -1070,18 +1073,6 @@ export default function Home() {
     }
 
     return true;
-  }
-
-  function openOperationsLimitMessage(): string {
-    if (SHOW_ACCOUNT_AND_PRICING) {
-      return t("Check pricing options for Pro and one-time top-ups.");
-    }
-
-    return t("Free trial limit reached for this device.");
-  }
-
-  function shouldShowPricingCta(): boolean {
-    return SHOW_ACCOUNT_AND_PRICING;
   }
 
   function shouldShowLoginModal(): boolean {
@@ -1210,7 +1201,7 @@ export default function Home() {
         if (active && isGradeResult(candidate, mode)) {
           setGradeResult(candidate);
           setResultMode(mode);
-          if (params.get("evaluation_id") === candidate.evaluation_id && !params.has("checkout_session_id") && !params.has("checkout_canceled")) setWorkspaceView("result");
+          if (params.get("evaluation_id") === candidate.evaluation_id && !params.has("checkout_session_id") && !params.has("checkout_canceled") && params.get("from") !== "pricing") setWorkspaceView("result");
         }
       } catch { /* Storage may be unavailable in private browsing. */ }
     };
@@ -1505,7 +1496,7 @@ export default function Home() {
           setResultOwnerEmail(signedInEmail);
           setGradeResult(data.result);
           setResultMode(data.mode);
-          if (!params.has("checkout_canceled")) setWorkspaceView("result");
+          if (!params.has("checkout_canceled") && params.get("from") !== "pricing") setWorkspaceView("result");
         } else {
           setWorkspaceNotice(data.message || "Could not open this assignment.");
         }
@@ -1679,7 +1670,11 @@ export default function Home() {
   const firstMobileBrief = criterionPlans && displayedResult?.criteria[0]?.detailed_breakdown_locked
     ? displayedResult.criteria[0] : null;
 
-  async function goToPricingPage() {
+  function goToPricingPage() {
+    return openPricingWithDraft(pricingHref);
+  }
+
+  async function openPricingWithDraft(destination: string) {
     if (!draftReady) return;
     try {
       const snapshot: EvaluationDraft = {
@@ -1691,14 +1686,15 @@ export default function Home() {
       await draftFilesSave.current.catch(() => {});
       if (rubricFiles.length || assignmentFiles.length) await saveDraftFiles(draftFileKey.current, rubricFiles, assignmentFiles);
     } catch {
-      setDraftRestoreNotice(t("Your browser could not save these inputs. Keep this page open and open Pricing in a new tab."));
+      if (showDailyLimitAlert) setLimitSaveFailed(true);
+      else setDraftRestoreNotice("Your browser could not save these inputs. Keep this page open and open Pricing in a new tab.");
       return;
     }
     setShowLoginModal(false);
     setShowStrictModeUpgradeModal(false);
     setShowAccountMenu(false);
     setShowBillingMenu(false);
-    window.location.assign(pricingHref);
+    window.location.assign(destination);
   }
 
   function toggleRewriteSection(criteriaKey: string) {
@@ -2391,6 +2387,8 @@ export default function Home() {
     setErrorCode("");
     setShowRedisWarning(false);
     setShowDailyLimitAlert(false);
+    setLimitSaveFailed(false);
+    setLastFreeResult(null);
     setDraftRestoreNotice("");
     setDailyLimitValue(null);
     setShouldFocusEvaluationHeading(false);
@@ -2645,6 +2643,14 @@ export default function Home() {
       setShouldFocusEvaluationHeading(true);
       setResultOwnerEmail(signedInEmail);
       setGradeResult(data);
+      // The summary alone can fall back to a credit balance if usage is
+      // unavailable. Only offer the next check after a confirmed final one.
+      if (data.access_tier === "free" && data.evaluation_id &&
+          response.headers.get("x-ratelimit-remaining") === "0" &&
+          response.headers.get("x-credits-balance") === "0") {
+        setLastFreeResult(data.evaluation_id);
+        setDailyLimitValue(detectedDailyLimit ?? FREE_TRIAL_EVALUATIONS);
+      }
       const growthAttempt = response.headers.get("x-growth-attempt") ?? undefined;
       if (!data.evaluation_id) requestAnimationFrame(() => trackGrowth("evaluation_result_viewed", { attempt: growthAttempt }));
       setResultMode(selectedMode);
@@ -2889,6 +2895,7 @@ export default function Home() {
     const url = new URL(window.location.href);
     url.searchParams.delete("evaluation_id");
     url.searchParams.delete("checkout_canceled");
+    if (url.searchParams.get("from") === "pricing") url.searchParams.delete("from");
     if (id) url.searchParams.set("evaluation_id", id);
     window.history.replaceState({}, "", url.pathname + url.search + url.hash);
   }
@@ -3414,6 +3421,16 @@ export default function Home() {
                 </button>
               </div>
             )}
+            {SHOW_ACCOUNT_AND_PRICING && lastFreeResult && lastFreeResult === upgradeId &&
+              !hasProAccess && accountPlan === "free" && remainingEvaluations === 0 && creditBalance === 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-2 text-sm text-slate-700">
+                <span>{t("You used {count} free evaluations for this account.", { count: dailyLimitValue ?? FREE_TRIAL_EVALUATIONS })}</span>
+                <button type="button" className="min-h-11 font-semibold text-indigo-700 underline underline-offset-2"
+                  onClick={() => { setLimitSaveFailed(false); setShowDailyLimitAlert(true); }}>
+                  {t("Compare Pro and credits")}
+                </button>
+              </div>
+            )}
             <div className={styles.submitRow}>
               <button
                 type="submit"
@@ -3448,30 +3465,25 @@ export default function Home() {
 
         {showDailyLimitAlert ? (
           <Modal titleId="daily-limit-title" closeLabel={t("Close daily limit warning")} onClose={() => setShowDailyLimitAlert(false)} alert>
-              <div className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"> {t("Warning")} </div>
-              <h2 id="daily-limit-title" className="mt-3 text-lg font-semibold text-slate-900"> {t("Free trial limit reached")} </h2>
+              <h2 id="daily-limit-title" className="text-lg font-semibold text-slate-900"> {t("Free trial limit reached")} </h2>
               <p className="mt-2 text-sm text-slate-600">
                 {SHOW_ACCOUNT_AND_PRICING
                   ? t("You used {count} free evaluations for this account.", { count: dailyLimitValue ?? FREE_TRIAL_EVALUATIONS })
                   : t("You used {count} free evaluations for this device.", { count: dailyLimitValue ?? FREE_TRIAL_EVALUATIONS })}
               </p>
-              <p className="mt-1 text-sm text-slate-600">
-                {openOperationsLimitMessage()}
-              </p>
-              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowDailyLimitAlert(false)}
-                  className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-300"
-                > {t("Close")} </button>
-                {shouldShowPricingCta() ? (
-                  <Link
-                    href={pricingHref}
-                      onClick={(event: import("react").MouseEvent<HTMLAnchorElement>) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); void goToPricingPage(); } }}
-                    className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                  > {t("Go to Pricing")} </Link>
-                ) : null}
-              </div>
+              {SHOW_ACCOUNT_AND_PRICING && (
+                <>
+                  <p className="mt-1 text-sm text-slate-600">{t("Choose a plan for your next evaluation. You can review the price before paying.")}</p>
+                  {limitSaveFailed && (
+                    <p role="alert" className="mt-2 text-sm text-amber-800">{t("Your browser could not save these inputs. Keep this page open and open Pricing in a new tab.")}</p>
+                  )}
+                  <PlanChoices saveAndOpen={openPricingWithDraft} newTab={limitSaveFailed} />
+                </>
+              )}
+              <button type="button" onClick={() => setShowDailyLimitAlert(false)}
+                className="mt-3 min-h-11 w-full rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                {t("Close")}
+              </button>
           </Modal>
         ) : null}
 

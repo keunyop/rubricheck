@@ -119,6 +119,12 @@ export function PricingClient() {
   const reviewRef = useRef<HTMLDivElement>(null);
   const checkoutBusy = useRef(false);
   const [expiredId, setExpiredId] = useState<string>();
+  // Bring only the selected result back. The workspace still verifies its
+  // owner. Never forward a checkout session or arbitrary query parameters.
+  const resultIds = params.getAll("evaluation_id");
+  const returnEvaluationId = signedInEmail && !expiredId && resultIds.length === 1 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resultIds[0])
+    ? resultIds[0] : undefined;
   function checkoutEvaluationId() { return new URLSearchParams(window.location.search).get("evaluation_id") ?? undefined; }
   function detachExpiredResult() {
     if (checkoutBusy.current || !expiredId || expiredId !== checkoutEvaluationId()) return;
@@ -468,7 +474,7 @@ export function PricingClient() {
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-white px-4 py-8 sm:px-6 md:py-12">
       <div className="mx-auto w-full max-w-4xl space-y-8">
         <section className="bg-white sm:px-8">
-          <SubpageBackHomeLink className="mb-3 inline-block text-sm font-medium text-indigo-700 transition hover:text-indigo-600" />
+          <SubpageBackHomeLink evaluationId={returnEvaluationId} className="mb-3 inline-block text-sm font-medium text-indigo-700 transition hover:text-indigo-600" />
           <div className="border-b border-slate-100 pb-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">

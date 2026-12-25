@@ -326,6 +326,85 @@ try {
     assert.equal(new URL(page.url()).pathname, "/workspace");
     await assertText(page);
   });
+  await scenario("last free result offers next-check prices without resubmitting or starting checkout", async (page, _context, state) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await fillText(page);
+    await page.route("**/api/account/summary", route => route.fulfill({ json: {
+      signedIn: true, email: "test@example.com", plan: "free", remainingEvaluations: 0, creditsBalance: 0,
+    } }));
+    await page.route("**/api/evaluate", route => {
+      state.evaluations++;
+      return route.fulfill({ headers: { "x-ratelimit-remaining": "0", "x-ratelimit-limit": "3", "x-credits-balance": "0" }, json: free });
+    });
+    await page.getByRole("button", { name: "Grade my assignment", exact: true }).click();
+    await page.getByText("Original assignment summary.", { exact: true }).waitFor();
+    const compare = page.getByRole("button", { name: "Compare Pro and credits", exact: true });
+    await compare.click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.waitFor();
+    const pro = dialog.getByRole("link", { name: /View Pro plans/ });
+    const pack = dialog.getByRole("link", { name: /10 evaluations/ });
+    assert.match(await pro.innerText(), /\$7\.99\/month/);
+    assert.match(await pack.innerText(), /\$4\.99/);
+    assert.equal(await pro.getAttribute("href"), "/pricing?tab=pro");
+    assert.equal(await pack.getAttribute("href"), "/pricing?tab=topups");
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press("Escape");
+    await assertText(page);
+    await compare.click();
+    await pro.click();
+    await page.waitForURL(base + "/pricing?tab=pro");
+    await proCheckout(page).waitFor();
+    await page.getByRole("link", { name: /Back to workspace/ }).click();
+    await page.getByPlaceholder("Paste assignment text here").waitFor();
+    await assertText(page);
+    assert.equal(state.evaluations, 1);
+    assert.deepEqual(state.checkouts, []);
+  });
+  await scenario("server-confirmed free limit links to credits and keeps the ungraded draft", async (page, _context, state) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await fillText(page);
+    await page.route("**/api/evaluate", route => {
+      state.evaluations++;
+      return route.fulfill({ status: 429, json: { code: "FREE_LIMIT_REACHED", action: "SHOW_INTERSTITIAL", freeLimit: 3 } });
+    });
+    await page.getByRole("button", { name: "Grade my assignment", exact: true }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Free trial limit reached" });
+    await dialog.waitFor();
+    for (const link of await dialog.getByRole("link").all()) {
+      const box = await link.boundingBox();
+      assert.ok(box.y >= 0 && box.height >= 44 && box.y + box.height <= 640);
+    }
+    await dialog.getByRole("link", { name: /10 evaluations/ }).click();
+    await page.waitForURL(base + "/pricing?tab=topups");
+    await page.getByRole("heading", { name: "Evaluation Top-Ups", exact: true }).waitFor();
+    await page.getByRole("link", { name: /Back to workspace/ }).click();
+    await page.getByPlaceholder("Paste assignment text here").waitFor();
+    await assertText(page);
+    assert.equal(state.evaluations, 1);
+    assert.deepEqual(state.checkouts, []);
+  });
+  await scenario("pricing return keeps the linked result and the editor even with a different cached score", async (page, _context, state) => {
+    await fillText(page);
+    const back = page.getByRole("link", { name: /Back to workspace/ });
+    await page.goto(base + "/pricing?tab=pro&evaluation_id=" + id + "&checkout_session_id=ignored");
+    await proCheckout(page).waitFor();
+    await page.evaluate(result => sessionStorage.setItem("rubricheck_evaluation_result_v1", JSON.stringify({
+      ownerEmail: "test@example.com", gradeResult: result, resultMode: "standard", savedAt: Date.now(),
+    })), { ...free, evaluation_id: "ee7f951b-1810-4f55-90c2-029899442ff2", summary: "Wrong cached draft" });
+    assert.equal(await back.getAttribute("href"), "/workspace?evaluation_id=" + id + "&from=pricing");
+    await back.click();
+    await page.getByText("Original assignment summary.", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Wrong cached draft").count(), 0);
+    assert.ok(await page.locator("#rubric-checker").isVisible());
+    await assertText(page);
+    assert.equal(state.evaluations + state.confirmations + state.upgrades + state.checkouts.length, 0);
+    for (const value of ["invalid", id + "&evaluation_id=" + id]) {
+      await page.goto(base + "/pricing?evaluation_id=" + value);
+      await proCheckout(page).waitFor();
+      assert.equal(await back.getAttribute("href"), "/workspace");
+    }
+  });
   await scenario("expired and corrupted drafts do not crash or restore stale input", async page => {
     await page.goto(base + "/workspace");
     await page.evaluate(() => sessionStorage.setItem("rubricheck_evaluation_draft_v1", JSON.stringify({ rubricMode: "text", assignmentMode: "text", rubricText: "stale", assignmentText: "stale", savedAt: Date.now() - 86400001 })));

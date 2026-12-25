@@ -1,4 +1,5 @@
 export const core: Record<string, readonly [string, string]> = {
+  "Choose a plan for your next evaluation. You can review the price before paying.": ["다음 채점에 사용할 상품을 선택하세요. 결제 전에 요금을 확인할 수 있습니다.", "Pilih pelan untuk penilaian seterusnya. Anda boleh menyemak harga sebelum membayar."],
   "Edit draft": ["초안 수정", "Edit draf"],
   "Change file": ["파일 변경", "Tukar fail"],
   "Email verified. Try again to load your account and open your feedback.": ["이메일 인증이 완료됐습니다. 계정 정보를 다시 불러와 피드백을 확인하세요.", "E-mel telah disahkan. Cuba lagi untuk memuatkan akaun dan membuka maklum balas anda."],
