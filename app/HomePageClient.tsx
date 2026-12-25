@@ -230,6 +230,26 @@ function getCriterionShareDetailBullets(item: CriteriaResult, accessTier: Accoun
   return splitDetailedBreakdownBullets(item.detailed_breakdown).slice(0, 4);
 }
 
+function MobileCriterionBrief({ item, result }: { item: CriteriaResult; result: GradeResult }) {
+  const { t } = useLanguage();
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 dir="auto" className="break-words text-start text-sm font-semibold text-slate-900">
+          {result.grading_basis === "general" ? t(item.name) : item.name}
+        </h4>
+        <span className="inline-flex rounded-full bg-indigo-100 px-2 py-0.5 text-sm font-medium text-indigo-700">
+          {formatEstimatedRangeDisplay(item.estimated_range, "-")}
+        </span>
+      </div>
+      <p className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-500">{t("Max score:")} {item.max_score}</p>
+      <p dir="auto" lang={result.language} className="mt-2 whitespace-normal break-words text-start text-sm text-slate-700">
+        {getCriterionPrimaryFeedbackText(item)}
+      </p>
+    </>
+  );
+}
+
 function getVisibleTopImprovements(result: GradeResult): string[] {
   return result.top_improvements.slice(0, getVisibleTopImprovementsCount(result.access_tier));
 }
@@ -1627,6 +1647,11 @@ export default function Home() {
       <span aria-hidden="true" className="text-indigo-700 rtl:rotate-180">→</span>
     </Link>
   ) : null;
+
+  // On phones, deliver the promised brief before the offer. The two plan
+  // links replace the first locked row's duplicate comparison link.
+  const firstMobileBrief = criterionPlans && displayedResult?.criteria[0]?.detailed_breakdown_locked
+    ? displayedResult.criteria[0] : null;
 
   async function goToPricingPage() {
     if (!draftReady) return;
@@ -3725,7 +3750,14 @@ export default function Home() {
                 {SHOW_PRO_FEATURES && signedInEmail && !sampleSelected && displayedResult.evaluation_id && canAccessDetailedFeedback(displayedResult.access_tier) ? (
                   <RevisionReportDownload key={displayedResult.evaluation_id} evaluationId={displayedResult.evaluation_id} />
                 ) : showResultOffer ? (
-                  <PlanFitNote evaluationId={displayedResult.evaluation_id} />
+                  <>
+                    {firstMobileBrief && (
+                      <article className="mt-4 border-t border-slate-200 pt-4 md:hidden">
+                        <MobileCriterionBrief item={firstMobileBrief} result={displayedResult} />
+                      </article>
+                    )}
+                    <PlanFitNote evaluationId={displayedResult.evaluation_id} />
+                  </>
                 ) : getLockedTopImprovementsCount(displayedResult) > 0 && !displayedResult.evaluation_id ? (
                   <p className="mt-2 text-xs font-medium text-indigo-700">{t(LOCKED_TOP_IMPROVEMENTS_NOTICE)}</p>
                 ) : null}
@@ -3918,9 +3950,9 @@ export default function Home() {
 
             <div className="mt-6 grid grid-cols-1 gap-3 md:hidden">
               {displayedResult.criteria.map((item, index) => {
+                if (index === 0 && firstMobileBrief) return null;
                 const criteriaKey = `criteria-${index}-${displayedResult.grading_basis === "general" ? t(item.name) : item.name}`;
                 const isRewriteOpen = Boolean(expandedRewriteSections[criteriaKey]);
-                const rationaleText = getCriterionPrimaryFeedbackText(item);
                 const evidenceList = item.evidence ?? [];
                 const resultAccessTier = displayedResult.access_tier;
                 const canShowDetailedBreakdown = SHOW_PRO_FEATURES && canAccessDetailedFeedback(resultAccessTier);
@@ -3947,17 +3979,7 @@ export default function Home() {
                     key={`${displayedResult.grading_basis === "general" ? t(item.name) : item.name}-mobile-${index}`}
                     className="rounded-xl border border-slate-200 bg-slate-50 p-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 dir="auto" className="text-start text-sm font-semibold text-slate-900">{displayedResult.grading_basis === "general" ? t(item.name) : item.name}</h4>
-                      <span className="inline-flex rounded-full bg-indigo-100 px-2 py-0.5 text-sm font-medium text-indigo-700">
-                        {formatEstimatedRangeDisplay(item.estimated_range, "-")}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-500"> {t("Max score:")} {item.max_score}
-                    </p>
-                    <p dir="auto" lang={displayedResult.language} className="mt-2 whitespace-normal break-words text-start text-sm text-slate-700">
-                      {rationaleText}
-                    </p>
+                    <MobileCriterionBrief item={item} result={displayedResult} />
                     {detailedBreakdownBullets.length > 0 ? (
                       <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-700">
                         {detailedBreakdownBullets.map((bullet, bulletIndex) => (

@@ -17,7 +17,7 @@ const summaryGate = new Promise(resolve => { releaseSummary = resolve; });
 let releaseEvaluation;
 const evaluationGate = new Promise(resolve => { releaseEvaluation = resolve; });
 const preview = { guest_preview: true, title: "My essay", overall_range: [70, 80], summary: "Your argument is clear, but it needs better evidence." };
-const result = { ...preview, guest_preview: undefined, evaluation_id: "33f33715-5c6a-4f84-bb24-79cff24e3171", access_tier: "free", top_improvements: ["Use a credible source"],
+const result = { ...preview, guest_preview: undefined, evaluation_id: "33f33715-5c6a-4f84-bb24-79cff24e3171", access_tier: "free", top_improvements: ["Connect the evidence in paragraph two to your claim about school start times. Explain how the survey supports your conclusion and mention one limitation."],
   criteria: Array.from({ length: 8 }, (_, i) => ({
     name: "Evidence " + (i + 1), max_score: 12.5, score: 9, estimated_range: [8.75, 10],
     feedback: i === 0 ? "Only signed-in users see this criterion." : "Explain which part of the claim your source supports.",
@@ -254,16 +254,26 @@ try {
   const credits = offer.getByRole("link", { name: /10 evaluations/ });
   assert.doesNotMatch(await credits.innerText(), /Rewrite suggestions/);
   assert.equal(await credits.getAttribute("href"), "/pricing?tab=topups&evaluation_id=" + result.evaluation_id);
-  for (const item of [improvements, sampleLabel, pro, credits]) {
+  const firstBrief = page.getByText("Only signed-in users see this criterion.").filter({ visible: true });
+  for (const item of [improvements, firstBrief, pro, credits]) {
     const box = await item.boundingBox();
     assert.ok(box && box.y >= 0 && box.y + box.height <= 844);
   }
   assert.equal(await pro.getAttribute("href"), "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
-  pass("a long claimed result shows free feedback, a labeled Pro example and both linked plans");
+  pass("a long claimed result shows the first criterion and both plans without scrolling");
   const plans = page.getByRole("link", { name: /Compare Pro and credits/ });
-  for (const width of [1280, 320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    assert.equal(await plans.count(), result.criteria.length);
+  for (const [width, height] of [[1280, 844], [320, 640], [375, 667], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const mobile = width < 768;
+    assert.equal(await plans.count(), result.criteria.length - (mobile ? 1 : 0));
+    if (mobile) {
+      await improvements.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+      const briefBox = await firstBrief.boundingBox(), proBox = await pro.boundingBox(), creditBox = await credits.boundingBox();
+      assert.ok(briefBox.y >= 0 && briefBox.y + briefBox.height <= proBox.y);
+      assert.ok(proBox.y + proBox.height <= creditBox.y && creditBox.y + creditBox.height <= height);
+      assert.ok(creditBox.y + creditBox.height <= (await sampleLabel.boundingBox()).y);
+      assert.equal(await page.getByRole("heading", { name: /^Evidence [0-9]+$/ }).count(), result.criteria.length);
+    }
     const link = plans.first();
     assert.equal(await link.getAttribute("href"), await pro.getAttribute("href"));
     assert.match(await link.innerText(), /Pro also includes rewrite suggestions/);
