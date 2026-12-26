@@ -301,3 +301,74 @@ test("explicitly unscored rows remain supporting requirements in a verified maxi
     table.replace("Include a cover sheet.", "Only the best two rows count."),
   ]) assert.equal(auditRubricSource(ambiguous).rubric, undefined);
 });
+
+test("three explicitly named columns are independently mapped in every order", async () => {
+  const headings = ["Criterion", "Max points", "Description"];
+  const orders = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  const rows = [
+    ["Evidence", "12.5", "Cite the observations."],
+    ["Design", "7.5", "Explain the method."],
+    ["Cover sheet", "0", "Attach a cover sheet."],
+  ];
+  for (const order of orders) {
+    const pipe = (row: string[]) => order.map(index => row[index]).join(" | ");
+    const tsv = (row: string[]) => order.map(index => row[index]).join("\t");
+    const bordered = (row: string[]) => "| " + pipe(row) + " |";
+    for (const source of [
+      [pipe(headings), ...rows.map(pipe), "Total marks: 20"].join("\n"),
+      [tsv(headings), ...rows.map(tsv), "Grand total: 20"].join("\n"),
+      [bordered(headings), "| --- | --- | --- |", ...rows.map(bordered), bordered(["Total", "20", ""])].join("\n"),
+    ]) {
+      const result = await structureRubric(source, {
+        cacheRedisOverride: null,
+        modelCaller: async () => assert.fail("unambiguous columns and total should be interpreted deterministically"),
+      });
+      assert.equal(result.total_score, 20);
+      assert.deepEqual(result.criteria.map(row => [row.name, row.max_score]), [["Evidence", 12.5], ["Design", 7.5]]);
+      assert.equal(result.criteria[0].description, "Cite the observations.");
+      assert.match(result.criteria[1].description, /Explain the method/);
+      assert.match(result.criteria[1].description, /Cover sheet: Attach a cover sheet/);
+    }
+  }
+});
+
+test("reordered points tables never guess at missing cells, totals or score adjustments", () => {
+  const source = [
+    "Description | Criteria | Maximum marks",
+    "Cite observations. | Evidence | 12.5",
+    "Describe the method. | Design | 7.5",
+    "Total marks: 20",
+  ].join("\n");
+  for (const ambiguous of [
+    source.replace("marks: 20", "marks: 25"),
+    source.replace("Maximum marks", "Earned points"),
+    source.replace("Description", "Criteria"),
+    source.replace("Describe the method. | Design", "Describe the method. | Evidence"),
+    source.replace("Describe the method. | Design", "Describe the method. | Bonus"),
+    source.replace("Describe the method.", "Deduct two points if missing."),
+    source.replace("Describe the method.", "Only the best row counts."),
+    source.replace("Describe the method.", "The score is capped at 15."),
+    source.replace("Describe the method.", "The raw score is converted to a mark out of 100."),
+    source.replace("Describe the method. |", "|"),
+    source.replace(" | 7.5", ""),
+    source.replace("Total marks: 20", "Total | 20"),
+    source.replace("Total marks: 20", "| Total | 20"),
+    source.replace("Total marks: 20", "note | Total | 20"),
+    source.replace("Total marks: 20", "20 | Total |"),
+    source.replace("Total marks: 20", "Sub total: 20"),
+    source.replace("Total marks: 20", "Total after conversion: 20"),
+    source.split("\n").slice(0,-1).join("\n"),
+    "Maximum marks\tCriteria\tDescription\n12.5\tEvidence\tCite observations.\n7.5\tDesign\tDescribe the method.\n20\tTotal",
+    source.replace("Describe the method.", "The total points for the assessment is 30."),
+    source.replace("Describe the method.", "Overall total: 30."),
+    "Description\tCriterion\tMax points\n\tInserted description\tShifted criterion\t10\nTotal points: 10",
+    "Description\tCriterion\tMax points\nState a clear argument.\tThesis\t10\t\nTotal points: 10",
+    "Description\tCriterion\tMax points\t\nState a clear argument.\tThesis\t10\nTotal points: 10",
+    "Description | Criterion | Max points\n| State a clear argument. | Thesis | 10\nTotal points: 10",
+    "Description | Criterion | Max points\nState a clear argument. | Thesis | 10 |\nTotal points: 10",
+    "| Description | Criterion | Max points |\nState a clear argument. | Thesis | 10\nTotal points: 10",
+    "Description | Criterion | Max points\nState a clear argument.\tThesis\t10\nTotal points: 10",
+    "Description\tCriterion\tMax points\nState a clear argument. | Thesis | 10\nTotal points: 10",
+    "Description | Criterion | Max points\nState a clear argument. | Thesis | 10\n\tTotal points: 10",
+  ]) assert.equal(auditRubricSource(ambiguous).kind, "unknown", ambiguous);
+});

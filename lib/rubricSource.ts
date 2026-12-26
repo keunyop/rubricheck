@@ -76,7 +76,7 @@ function auditWeightageTable(text: string, totals: number[]): RubricSourceAudit 
 }
 
 // Pasted tables from a spreadsheet or Markdown have explicit cell boundaries.
-function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
+function auditPointsTable(lines: string[], rawLines: string[]): RubricSourceAudit | undefined {
   if (lines.length < 3) return;
   const cells = (line: string) => line.includes("\t")
     ? line.split("\t").map(cell => cell.trim())
@@ -84,9 +84,37 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
   const header = cells(lines[0]).map(cell => cell.toLowerCase());
   const maximumColumn = header.findIndex(cell => ["max points", "maximum points", "max marks", "maximum marks"].includes(cell));
   const descriptionColumn = header.indexOf("description");
-  if (header.length !== 3 || !["criterion", "criteria"].includes(header[0]) ||
-      maximumColumn < 1 || descriptionColumn < 1) return;
-  const rows = lines.slice(1).map(cells);
+  const criterionColumn = header.findIndex(cell => ["criterion", "criteria"].includes(cell));
+  if (header.length !== 3 || criterionColumn < 0 || maximumColumn < 0 || descriptionColumn < 0) return;
+  let rows = lines.slice(1).map(cells);
+  if (criterionColumn !== 0) {
+    // In the newly supported orders, do not infer boundaries from a trimmed
+    // or mixed-delimiter row. Preserve TSV empty cells and require consistent
+    // pipe framing from header to footer.
+    const dialect = rawLines[0].includes("\t") ? "tsv"
+      : lines[0].startsWith("|") && lines[0].endsWith("|") ? "bordered" : "pipe";
+    const strictCells = (line: string): string[] | undefined => {
+      if (dialect === "tsv") {
+        if (line.includes("|") || !line.includes("\t")) return;
+        return line.split("\t").map(cell => cell.trim());
+      }
+      const trimmed = line.trim();
+      if (line.includes("\t") || !trimmed.includes("|")) return;
+      const starts = trimmed.startsWith("|"), ends = trimmed.endsWith("|");
+      if (dialect === "bordered" ? !starts || !ends : starts || ends) return;
+      return (dialect === "bordered" ? trimmed.slice(1, -1) : trimmed).split("|").map(cell => cell.trim());
+    };
+    const strictHeader = strictCells(rawLines[0]);
+    if (strictHeader?.length !== 3 || strictHeader.map(cell => cell.toLowerCase()).some((value, index) => value !== header[index])) return;
+    const parsedRows: string[][] = [];
+    for (const [index, raw] of rawLines.slice(1).entries()) {
+      const isStandaloneFooter = index === rawLines.length - 2 && !/[|\t]/.test(raw);
+      const parsed = isStandaloneFooter ? [raw.trim()] : strictCells(raw);
+      if (!parsed || (!isStandaloneFooter && parsed.length !== 3)) return;
+      parsedRows.push(parsed);
+    }
+    rows = parsedRows;
+  }
   if (rows[0].length === 3 && rows[0].every(cell => /^:?-{3,}:?$/.test(cell))) rows.shift();
   const footer = rows.pop();
   const points = /^\d+(?:\.\d+)?$/;
@@ -94,7 +122,10 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
   const standaloneTotal = footer?.length === 1
     ? /^(?:grand )?total(?: points| marks)?\s*:\s*(\d+(?:\.\d+)?)$/i.exec(footer[0])?.[1]
     : undefined;
-  const tableTotal = footer && footer.length <= 3 && /^(?:grand )?total(?: points| marks)?$/i.test(footer[0]) &&
+  // For reordered layouts, require all three table-footer cells to survive
+  // parsing; a lost leading/trailing empty cell must not shift the score.
+  const tableTotal = footer && (criterionColumn === 0 ? footer.length <= 3 : footer.length === 3) &&
+    /^(?:grand )?total(?: points| marks)?$/i.test(footer[criterionColumn] ?? "") &&
     !footer[descriptionColumn] ? footer[maximumColumn] : undefined;
   const statedTotal = standaloneTotal ?? tableTotal;
   if (!statedTotal || !points.test(statedTotal) || Number(statedTotal) <= 0 || !rows.length) return;
@@ -102,10 +133,13 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
   const extras: string[] = [];
   const names = new Set<string>();
   for (const row of rows) {
-    const name = row[0], maximum = row[maximumColumn], description = row[descriptionColumn];
+    const name = row[criterionColumn], maximum = row[maximumColumn], description = row[descriptionColumn];
     if (row.length !== 3 || !name || !description ||
         /\b(?:total|subtotal|bonus|deduction|penalty|extra credit)\b/i.test(name) ||
         names.has(fold(name))) return;
+    // A second total/overall-score statement in a cell weakens the evidence
+    // that the footer is the final additive total; use normal extraction.
+    if (criterionColumn !== 0 && /\b(?:(?:total|subtotal|overall|grand|final)\s+(?:score|points|marks|total|grade)|(?:total|subtotal)\s*[:=])/i.test(name + " " + description)) return;
     names.add(fold(name));
     const unscored = /^(?:0(?:\.0+)?|unscored|not scored)$/i.test(maximum);
     if (!unscored && !points.test(maximum)) return;
@@ -126,8 +160,9 @@ function auditPointsTable(lines: string[]): RubricSourceAudit | undefined {
  * are delegated to extraction; a model mismatch alone is never source evidence. */
 export function auditRubricSource(source: string): RubricSourceAudit {
   const text = source.replace(/\r\n?/g, "\n");
-  const lines = text.split("\n").map(line => line.trim()).filter(Boolean);
-  const pointsTable = auditPointsTable(lines);
+  const rawLines = text.split("\n").filter(line => Boolean(line.trim()));
+  const lines = rawLines.map(line => line.trim());
+  const pointsTable = auditPointsTable(lines, rawLines);
   if (pointsTable) return pointsTable;
   const totals: number[] = [];
   for (let i = 0; i < lines.length; i++) {

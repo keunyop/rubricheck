@@ -249,6 +249,10 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
         "Criterion\tDescription\tMax points\nThesis\tState a clear argument.\t10\nTotal\t\t10",
         "Criterion | Description | Max points\nThesis | State a clear argument. | 10\nFormatting | Submit a legible copy. | 0\nTotal points: 10",
         "Criterion | Max points | Description\nThesis | 10 | State a clear argument.\nCover sheet | Not scored | Attach a cover sheet.\nTotal | 10 |",
+        "Description | Criterion | Max points\nState a clear argument. | Thesis | 10\nTotal points: 10",
+        "Max points | Description | Criterion\n10 | State a clear argument. | Thesis\nTotal points: 10",
+        "| Max points | Criterion | Description |\n| 10 | Thesis | State a clear argument. |\n| 10 | Total | |",
+        "| Description | Max points | Criterion |\n| State a clear argument. | 10 | Thesis |\n| | 10 | Total |",
       ];
       try {
         for (const [index, source] of sources.entries()) {
@@ -263,6 +267,28 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
           assert.equal(settlements().length, 1);
         }
       } finally { failure = null; }
+    });
+    await t.test("reordered columns with conflicting source totals stay on strict extraction and refund on persistent mismatch", async () => {
+      const source = "Description | Criterion | Max points\nState a clear argument. | Thesis | 10\nTotal points: 15";
+      try {
+        for (const paid of [false, true]) {
+          reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+          calls.length = 0; capturedFailures.length = 0; failure = "rubricMismatchAlways";
+          const beforeStructures = structureCalls, beforeEvaluations = evaluationCalls;
+          const response = await POST(request("standard", "reordered-conflict-" + paid, source));
+          assert.equal(response.status, 503);
+          assert.equal((await response.json()).details.reason, "model_total_mismatch");
+          assert.equal(structureCalls, beforeStructures + 2);
+          assert.equal(evaluationCalls, beforeEvaluations);
+          assert.equal(capturedFailures.length, 1);
+          assert.equal(capturedFailures[0].code, "RUBRIC_TOTAL_MISMATCH");
+          if (paid) assert.equal(calls.filter(c => c.name === "rubricheck_refund_credit_reservation").length, 1);
+          else {
+            assert.equal(settlements().length, 1);
+            assert.equal(settlements()[0].body.p_succeeded, false);
+          }
+        }
+      } finally { reserveStatus = "reserved"; credits = 0; failure = null; }
     });
     await t.test("source-proven missing rows and contradictory totals release free/paid usage without model calls or archiving", async () => {
       const sources = [
