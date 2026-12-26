@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "timezone": "America/Vancouver",
-  "last_run": "2026-12-25-pricing-return",
-  "last_run_record": "doc/operations/runs/2026-12-25-pricing-return.md",
-  "last_journal_entry": "doc/operations/journal.md#2026-12-25-pricing-return",
+  "last_run": "2026-12-25-preview-next-step",
+  "last_run_record": "doc/operations/runs/2026-12-25-preview-next-step.md",
+  "last_journal_entry": "doc/operations/journal.md#2026-12-25-preview-next-step",
   "mode": "experiment",
   "status": "verified_production",
   "repository_visibility": "public",
-  "base_commit": "2c40942abf5eeca1367daf9304f7aba669319fdd",
+  "base_commit": "f97e8565ed9f35022c583c7ae1452e297d98422b",
   "private_records": ".growth-local/owner/",
   "private_cursors_initialized": false,
   "source_checkpoints": {
@@ -18,7 +18,7 @@
     },
     "supabase": {
       "checked_on": "2026-12-25",
-      "coverage": "Checked prices before repeat attempts, checkout and payment order, successful evaluations and subsequent access errors. Verified the follow-up query."
+      "coverage": "Compared neither-action accounts by prior preview timing, request success, source, market and follow-up availability. Rechecked the review query."
     },
     "vercel": {
       "checked_on": "2026-12-25",
@@ -346,7 +346,7 @@
       "evidence": "https://vercel.com/kb/bulletin/node-js-security-advisory",
       "checked_on": "2026-11-10"
     },
-    "commit": "d587cacfdf71c48ffc65621848df8770b6361b66",
+    "commit": "5f33bce801adef7a1fd5dd4c87a1d892c5a6c6c1",
     "security_audit": {
       "production_total": 0,
       "development_total": 0,
@@ -363,15 +363,16 @@
       }
     },
     "production": {
-      "deployment_id": "dpl_43uZx3GYMDQgpSSnzCGdAGjWrubZ",
+      "deployment_id": "dpl_A66nUpG7xpR2d5Kpj4f3NhmSGxnE",
       "status": "READY",
       "url": "https://rubricheck.com",
-      "smoke": "Public workspace and result-linked pricing checked. Local fixtures cover last free results, quota, both pricing options and return with a mismatched cached result."
+      "smoke": "Public workspace and linked pricing checked. Local fixtures cover free preview signups, protected text and uploads, both pricing links and editor recovery."
     },
     "user_reconfirmed_on": "2026-11-22",
     "authorization": "2026-11-22 explicit current-conversation authorization to deploy prepared changes and automatically deploy future verified routine changes; no repeat permission; existing high-risk exclusions and release verification retained"
   },
   "next_actions": [
+    "Review draft preservation on Jan 2. Compare first subscriptions per preview signup on Jan 24 and use pre-signup timing as a secondary breakdown. See the Dec 25 preview-next-step run.",
     "Check final free evaluations and pricing return links on Jan 2, then review paid subscriptions and credit purchases on Jan 24. See the Dec 25 pricing-return run.",
     "Review recovery of the submitted text or files and same-result pricing on Jan 2. On Jan 24, compare first subscriptions, all purchases and repeat evaluation. See the Dec 25 resume-draft run.",
     "Review narrow-screen criterion visibility and GROW-002 on Jan 2 and Jan 24. Assess paid initial subscriptions, all-product conversion and follow-up activity. See the Dec 25 criterion-first run.",
