@@ -312,7 +312,9 @@ try {
   pass("a failed pending preview on reload is recoverable even without a guest card");
   const editName = /^(Edit draft|Change file)$/;
   assert.equal(await page.getByRole("button", { name: editName }).count(), 0, "no binding to a restored preview");
-  for (const mode of ["text", "file", "changed"]) {
+  for (const mode of ["text", "file", "changed", "blocked-text", "blocked-file"]) {
+    const blocked = mode.startsWith("blocked-");
+    const isFile = mode.endsWith("file");
     signedIn = used = false;
     const before = evaluations;
     const tab = await context.newPage();
@@ -325,13 +327,18 @@ try {
       return route.fulfill({ status: 204 });
     });
     tab.on("pageerror", error => errors.push(error.message));
+    if (blocked) {
+      await tab.addInitScript(() => {
+        Storage.prototype.setItem = () => { throw new Error("storage unavailable"); };
+      });
+    }
     await tab.setViewportSize({ width: 375, height: 667 });
     await tab.goto(base + "/workspace");
     await tab.evaluate(() => { document.documentElement.dataset.growthEnabled = "true"; });
     const form = tab.locator("#rubric-checker");
     const text = tab.getByPlaceholder("Paste assignment text here");
     const rubric = tab.getByPlaceholder("Paste rubric text here");
-    if (mode === "file") {
+    if (isFile) {
       const inputs = form.locator('input[type="file"][multiple]');
       for (const [i, name] of ["rubric.txt", "draft.txt"].entries()) {
         await inputs.nth(i).setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from("Evidence: 100 points.") });
@@ -355,16 +362,34 @@ try {
     const feedback = tab.getByText("Only signed-in users see this criterion.").filter({ visible: true });
     await feedback.waitFor();
     const edit = tab.getByRole("button", { name: editName });
+    const priorities = tab.getByRole("heading", { name: "3 ways to improve this draft" });
     if (mode === "changed") {
       assert.equal(await edit.count(), 0);
+      assert.equal(await priorities.count(), 0);
     } else {
       await edit.waitFor();
+      await priorities.waitFor();
+      if (blocked) {
+        const pro = tab.getByRole("link", { name: /View Pro plans/ });
+        const credits = tab.getByRole("link", { name: /10 evaluations/ });
+        const criterion = tab.getByRole("link", { name: /Compare Pro and credits/ }).first();
+        for (const link of [pro, credits, criterion]) {
+          assert.equal(await link.getAttribute("target"), "_blank");
+          assert.equal(await link.getAttribute("rel"), "noopener");
+        }
+        const popup = tab.waitForEvent("popup");
+        await (isFile ? credits : pro).click();
+        const pricing = await popup;
+        await pricing.waitForURL(base + "/pricing?tab=" + (isFile ? "topups" : "pro") + "&evaluation_id=" + result.evaluation_id);
+        await pricing.close();
+        assert.equal(new URL(tab.url()).pathname, "/workspace");
+      }
       assert.equal(await form.isVisible(), false);
       assert.ok((await edit.boundingBox()).height >= 44);
       await edit.click();
       await form.waitFor({ state: "visible" });
       assert.equal(new URL(tab.url()).searchParams.has("evaluation_id"), false);
-      if (mode === "text") {
+      if (!isFile) {
         assert.equal(await text.inputValue(), "My first draft");
         assert.equal(await rubric.inputValue(), "Evidence: 100 points.");
         await tab.waitForFunction(() => document.activeElement?.getAttribute("aria-labelledby") === "assignment-input-title");
@@ -376,9 +401,11 @@ try {
       assert.ok(await feedback.isVisible());
       const plan = tab.getByRole("link", { name: /View Pro plans/ });
       assert.equal(await plan.getAttribute("href"), "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
-      await plan.click();
-      await tab.waitForURL(base + "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
-      await tab.getByText(/Your score stays the same/).waitFor();
+      if (!blocked) {
+        await plan.click();
+        await tab.waitForURL(base + "/pricing?tab=pro&evaluation_id=" + result.evaluation_id);
+        await tab.getByText(/Your score stays the same/).waitFor();
+      }
       assert.equal(claimedViews, 1, "opening the editor does not count as another result view");
     }
     assert.equal(evaluations, before + 1, "editing never evaluates again");

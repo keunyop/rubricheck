@@ -989,6 +989,9 @@ export default function Home() {
   const [showBillingMenu, setShowBillingMenu] = useState(false);
   const [shouldFocusEvaluationHeading, setShouldFocusEvaluationHeading] = useState(false);
   const [draftRestoreNotice, setDraftRestoreNotice] = useState("");
+  // Once a draft write fails, keep this tab alive through pricing. A later
+  // successful text write doesn't imply that the files were saved too.
+  const [draftSaveFailed, setDraftSaveFailed] = useState(false);
   const copyResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const comparisonGalleryRef = useRef<HTMLDivElement | null>(null);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1327,7 +1330,10 @@ export default function Home() {
     };
     const save = () => {
       try { window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(snapshot)); }
-      catch { setDraftRestoreNotice("Browser storage is unavailable. Keep this page open to preserve your inputs."); }
+      catch {
+        setDraftSaveFailed(true);
+        setDraftRestoreNotice("Browser storage is unavailable. Keep this page open to preserve your inputs.");
+      }
     };
     save();
     window.addEventListener("pagehide", save);
@@ -1340,6 +1346,7 @@ export default function Home() {
       saveDraftFiles(draftFileKey.current, rubricFiles, assignmentFiles),
     );
     void draftFilesSave.current.catch(() => {
+      setDraftSaveFailed(true);
       setDraftRestoreNotice("Files could not be saved in this browser. Re-select them after returning.");
     });
   }, [draftReady, rubricFiles, assignmentFiles]);
@@ -1655,11 +1662,14 @@ export default function Home() {
     <Link
       href={href(`/pricing?tab=pro&evaluation_id=${encodeURIComponent(upgradeId)}`)}
       prefetch={false}
+      target={draftSaveFailed ? "_blank" : undefined}
+      rel={draftSaveFailed ? "noopener" : undefined}
       className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-2 text-start hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600"
     >
       <span>
         <span className="block text-sm font-semibold text-indigo-700 underline underline-offset-2">{t("Compare Pro and credits")}</span>
         <span className="mt-1 block text-xs leading-5 text-slate-600">{t("Both unlock detailed feedback. Pro also includes rewrite suggestions.")}</span>
+        {draftSaveFailed && <span className="mt-1 block text-xs leading-5 text-amber-800">{t("Pricing opens in a new tab. Keep this tab open for your draft.")}</span>}
       </span>
       <span aria-hidden="true" className="text-indigo-700 rtl:rotate-180">→</span>
     </Link>
@@ -1686,6 +1696,7 @@ export default function Home() {
       await draftFilesSave.current.catch(() => {});
       if (rubricFiles.length || assignmentFiles.length) await saveDraftFiles(draftFileKey.current, rubricFiles, assignmentFiles);
     } catch {
+      setDraftSaveFailed(true);
       if (showDailyLimitAlert) setLimitSaveFailed(true);
       else setDraftRestoreNotice("Your browser could not save these inputs. Keep this page open and open Pricing in a new tab.");
       return;
@@ -3830,7 +3841,7 @@ export default function Home() {
                         <MobileCriterionBrief item={firstMobileBrief} result={displayedResult} />
                       </article>
                     )}
-                    <PlanFitNote evaluationId={displayedResult.evaluation_id} />
+                    <PlanFitNote evaluationId={displayedResult.evaluation_id} currentDraft={Boolean(canEditClaim)} newTab={draftSaveFailed} />
                   </>
                 ) : getLockedTopImprovementsCount(displayedResult) > 0 && !displayedResult.evaluation_id ? (
                   <p className="mt-2 text-xs font-medium text-indigo-700">{t(LOCKED_TOP_IMPROVEMENTS_NOTICE)}</p>
