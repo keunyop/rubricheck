@@ -94,15 +94,22 @@ export function GradingFailures() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 id="grading-failures-title" className="text-lg font-semibold text-slate-900">Grading failures</h2>
-        <p className="mt-1 text-sm text-slate-600">Metadata only by default. Originals keep their existing 7-day expiry. A closed review does not delete an original or imply a recovered result.</p>
+        <p className="mt-1 text-sm text-slate-600">Metadata only by default. Records and originals expire after 7 days. Expiry is not recovery. Closing a review does not delete the original or necessarily mean the grade was recovered.</p>
       </div>
       <button type="button" className={buttonClass} disabled={loading || Boolean(busy)} onClick={() => void load()}>Refresh failures</button>
     </div>
     <label className="mt-4 inline-flex items-center gap-2 text-sm">Show reviews <select className={buttonClass} value={filter} onChange={event => setFilter(event.target.value)}><option value="open">Open</option><option value="closed">Closed</option><option value="all">All</option></select></label>
     {notice && <p role="status" className="mt-3 text-sm text-emerald-800">{notice}</p>}
     {error && <div role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <button type="button" className="font-semibold underline" disabled={loading || Boolean(busy)} onClick={() => void load(retryOffset.current)}>Retry loading failures</button></div>}
-    {loaded && !items.length && !loading && !error && <p className="py-8 text-center text-sm text-slate-500">No grading failures in the last 7 days.</p>}
-    {loaded && items.length > 0 && !visible.length && !loading && <p className="py-5 text-sm text-slate-500">No {filter} reviews on the loaded page. Older pages may contain more records.</p>}
+    {loaded && !loading && !error && !visible.length && (
+      <p role="status" className="py-5 text-sm text-slate-500">
+        {nextOffset !== null
+          ? "No matching reviews on the pages loaded so far. Load older failures to check the remaining pages."
+          : items.length === 0
+            ? "No retained grading failure records were returned."
+            : `No ${filter} reviews among the retained records.`}
+      </p>
+    )}
     <div className="mt-4 space-y-3">
       {visible.map(item => <article key={item.id} className="min-w-0 rounded-2xl border border-slate-200 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
