@@ -20,6 +20,7 @@ import { buildFinalEvaluation, type FeedbackAccessTier } from "../../../lib/grad
 import { detectHiddenAiAlert } from "../../../lib/hiddenAiAlert";
 import { FileParseValidationError, parseFile } from "../../../lib/parse";
 import { hashNormalizedEmail, structureRubric } from "../../../lib/rubricStructuring";
+import { reviewScoreMismatch } from "../../../lib/rubricScoreReview";
 import { RUBRIC_CACHE_VERSION } from "../../../lib/rubricVersion";
 import { GradingModeSchema, type GradingMode } from "../../../lib/schema";
 import { createRequestContext, errorResponse } from "../../../src/lib/apiError";
@@ -577,6 +578,18 @@ async function runGrade(request: Request) {
         return errorResponse(context, 503, "RUBRIC_MODEL_UNAVAILABLE", "The AI rubric reader is temporarily unavailable. Please try again shortly.", undefined, usageHeaders);
       }
       if (diagnosticCode === "RUBRIC_TOTAL_MISMATCH" || diagnosticCode === "RUBRIC_RETRY_TOTAL_MISSING") {
+        const uploaded = rubricSource === "provided" && !rubricTextInput && rubricFiles.length > 0;
+        const review = reviewScoreMismatch(rubricText, uploaded && rubricFiles.every(isImageFile));
+        if (review) {
+          diagnosticCode = undefined;
+          // Return editable text only to the workspace submitting this upload.
+          // Never return saved rubrics, assignment content or model responses.
+          const editable = uploaded && request.headers.get("x-rubric-review") === "text" && rubricText.length <= TRIAL_TEXT_LIMIT;
+          return errorResponse(context, 400, "RUBRIC_POINTS_CONFLICT",
+            review.reason === "image_total" ? "Check the total read from the rubric image." : "Check the listed weights and the rubric total.",
+            { field: "rubric", ...review, ...(editable ? { extractedRubric: rubricText } : {}) },
+            { ...usageHeaders, "Cache-Control": "private, no-store" });
+        }
         return errorResponse(context, 503, "RUBRIC_STRUCTURE_FAILED",
           "We could not reconcile the extracted criterion points with the rubric total. Paste the complete rubric table or upload a clearer copy.",
           { field: "rubric", reason: "model_total_mismatch" }, usageHeaders);

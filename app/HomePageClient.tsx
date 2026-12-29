@@ -943,6 +943,7 @@ export default function Home() {
   const workspaceBusy = loadingStep !== "idle" || openingAssignment;
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
+  const [editableRubric, setEditableRubric] = useState<{ files: File[]; text: string } | null>(null);
   const [openAiTimeoutCount, setOpenAiTimeoutCount] = useState(0);
   const [showRedisWarning, setShowRedisWarning] = useState(false);
   const [showDailyLimitAlert, setShowDailyLimitAlert] = useState(false);
@@ -2186,6 +2187,16 @@ export default function Home() {
     }
 
     if (message === "RUBRIC_POINTS_CONFLICT") {
+      const { reason, weights, total } = data.details ?? {};
+      if (typeof total === "number" && Number.isFinite(total)) {
+        if (reason === "image_total") return t("We read {total} as the total. A slash in the image may look like a 1. Check the total and the rows against the original before grading again.", { total });
+        if (Array.isArray(weights) && weights.length && weights.every(Number.isFinite)) {
+          const sum = Number(weights.reduce((a, b) => a + b, 0).toFixed(3));
+          const equation = weights.join(" + ") + " = " + sum;
+          if (reason === "points") return t("The listed points add up to {sum}. The rubric total is {total}. Check each row and the total before grading again.", { sum, total }) + " " + equation;
+          if (reason === "percent") return t("The listed weights add up to {sum}%. The rubric shows {total} marks. Check for missing rows or incorrect percentages before grading again.", { sum, total }) + " " + equation + "%";
+        }
+      }
       return t("The rubric gives conflicting point totals. Ask your instructor which total and criterion points to use, then provide the corrected rubric.");
     }
 
@@ -2394,6 +2405,7 @@ export default function Home() {
 
     setGradingMode(selectedMode);
     setEditableClaim(null);
+    setEditableRubric(null);
     setError("");
     setErrorCode("");
     setShowRedisWarning(false);
@@ -2527,7 +2539,8 @@ export default function Home() {
         requestPromise = fetch("/api/evaluate", {
           method: "POST",
           body: formData,
-          headers: { "Idempotency-Key": attemptKey, ...(draftProjectId ? { "x-project-id": draftProjectId } : {}) },
+          headers: { "Idempotency-Key": attemptKey, ...(rubricMode === "file" ? { "x-rubric-review": "text" } : {}),
+            ...(draftProjectId ? { "x-project-id": draftProjectId } : {}) },
         });
       }
 
@@ -2616,6 +2629,9 @@ export default function Home() {
         }
         if ((apiCode || apiError) === "EVALUATION_ALREADY_COMPLETED") evaluationAttemptRef.current = null;
         setError(mapApiError((data ?? {}) as GradeErrorResponse));
+        const extracted = apiErrorResponse.details?.extractedRubric;
+        setEditableRubric(apiCode === "RUBRIC_POINTS_CONFLICT" && activeRubricFiles && typeof extracted === "string" && extracted
+          ? { files: activeRubricFiles, text: extracted } : null);
         const code = apiCode || apiError;
         setErrorCode(code === "RUBRIC_STRUCTURE_FAILED" && apiErrorResponse.details?.reason === "model_total_mismatch"
           ? "RUBRIC_TOTAL_MISMATCH" : code);
@@ -3391,6 +3407,27 @@ export default function Home() {
             {error && !(canPreviewAsGuest && errorCode === "TRIAL_INPUT_TOO_LONG") && errorCode !== "OPENAI_TIMEOUT" && errorCode !== "FILE_PARSE_FAILED" ? (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <p>{t(error)}</p>
+                {errorCode === "RUBRIC_POINTS_CONFLICT" && editableRubric && editableRubric.files === activeRubricFiles ? (
+                  <button type="button" disabled={isLoading} className="mt-2 mr-2 min-h-11 rounded-lg bg-red-800 px-3 text-sm font-semibold text-white"
+                    onClick={() => {
+                      switchRubricMode("text");
+                      setRubricText(editableRubric.text);
+                      setEditableRubric(null);
+                      setErrorCode("");
+                      requestAnimationFrame(() => {
+                        const input = document.getElementById("rubric-entry-control");
+                        if (!(input instanceof HTMLTextAreaElement)) return;
+                        const footer = /^\s*total\s*[:=]?\s*(\d+(?:\.\d+)?)\s*$/im.exec(input.value);
+                        if (footer) {
+                          const start = footer.index + footer[0].lastIndexOf(footer[1]);
+                          input.setSelectionRange(start, start + footer[1].length);
+                        }
+                        input.focus();
+                      });
+                    }}>
+                    {t("Edit extracted rubric text")}
+                  </button>
+                ) : null}
                 {(errorCode === "RUBRIC_TOTAL_MISMATCH" || errorCode === "RUBRIC_INCOMPLETE" || errorCode === "RUBRIC_POINTS_CONFLICT") &&
                   (rubricMode === "text" || rubricMode === "file") ? (
                     <button type="button" onClick={() => document.getElementById("rubric-entry-control")?.focus()} disabled={isLoading}

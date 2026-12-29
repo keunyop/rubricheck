@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
-export default async function HomePage({ searchParams }: Props = {}) {
+export default async function HomePage({ searchParams }: Props) {
   const [locale, params, requestHeaders] = await Promise.all([getLocale(), searchParams, headers()]);
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params ?? {})) {

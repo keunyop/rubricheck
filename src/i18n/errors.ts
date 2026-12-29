@@ -1,4 +1,8 @@
 export const errors: Record<string, readonly [string, string]> = {
+  "The listed points add up to {sum}. The rubric total is {total}. Check each row and the total before grading again.": ["항목별 배점 합계는 {sum}점이고 표기된 총점은 {total}점입니다. 각 항목과 총점을 확인한 뒤 다시 채점해 주세요.","Jumlah markah setiap kriteria ialah {sum}. Jumlah dalam rubrik ialah {total}. Semak setiap baris dan jumlah sebelum menilai semula."],
+  "The listed weights add up to {sum}%. The rubric shows {total} marks. Check for missing rows or incorrect percentages before grading again.": ["항목별 비율의 합은 {sum}%이고 표기된 총점은 {total}점입니다. 누락된 항목이나 잘못된 비율을 확인한 뒤 다시 채점해 주세요.","Jumlah wajaran ialah {sum}%. Rubrik menunjukkan {total} markah. Semak baris yang hilang atau peratusan yang salah sebelum menilai semula."],
+  "We read {total} as the total. A slash in the image may look like a 1. Check the total and the rows against the original before grading again.": ["총점을 {total}점으로 읽었습니다. 이미지의 빗금(/)이 숫자 1로 인식됐을 수 있습니다. 원본과 총점 및 각 항목을 대조한 뒤 다시 채점해 주세요.","Kami membaca jumlah sebagai {total}. Garis miring pada imej mungkin kelihatan seperti angka 1. Semak jumlah dan baris dengan dokumen asal sebelum menilai semula."],
+  "Edit extracted rubric text": ["추출된 루브릭 텍스트 수정","Edit teks rubrik yang diekstrak"],
   "Back to rubric input": ["기준표 입력으로 돌아가기", "Kembali ke input rubrik"],
   "Part of the scoring table is missing. Upload all rubric pages or paste the complete table, including every criterion and its points.": [
     "배점표의 일부가 누락되어 있습니다. 루브릭의 모든 페이지를 올리거나 항목별 배점을 포함한 전체 표를 붙여 넣어 주세요.",

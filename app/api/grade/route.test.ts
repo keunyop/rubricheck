@@ -290,6 +290,56 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
         }
       } finally { reserveStatus = "reserved"; credits = 0; failure = null; }
     });
+    await t.test("give source-specific guidance after failed retries, preserving normal successful retries and usage", async () => {
+      const source = "Possible Points\nPoints Earned\nPlan\n5\nExecution\n10\nReview\n10\nTotal\n20";
+      try {
+        for (const paid of [false, true]) {
+          reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+          calls.length = 0; capturedFailures.length = 0; failure = "rubricMismatchAlways";
+          const prior = evaluationCalls;
+          const res = await POST(request("standard", "check-points", source));
+          assert.equal(res.status, 400);
+          assert.deepEqual((await res.json()).details, { field: "rubric", reason: "points", weights: [5,10,10], total: 20 });
+          assert.equal(capturedFailures.length, 0);
+          assert.equal(evaluationCalls, prior);
+          if (paid) assert.equal(calls.filter(c => c.name === "rubricheck_refund_credit_reservation").length, 1);
+          else assert.deepEqual(settlements().map(s => s.body.p_succeeded), [false]);
+          failure = "rubricMismatchOnce"; rubricFailureCalls = 0;
+          assert.equal((await POST(request("standard", "successful-retry", source))).status, 200);
+          assert.equal(evaluationCalls, prior + 1);
+        }
+      } finally { reserveStatus = "reserved"; credits = 0; failure = null; }
+    });
+    await t.test("only this request's uploaded rubric text is editable on explicit opt-in", async () => {
+      const source = "Criteria\nPoor (1)\nFair (2)\nGood (3)\nMarks\nReasoning\nPresentation\nTotal\n136\n/20%";
+      const old = process.env.GOOGLE_CLOUD_VISION_API_KEY;
+      try {
+        process.env.GOOGLE_CLOUD_VISION_API_KEY = "synthetic";
+        visionResponse = { responses: [{ fullTextAnnotation: { text: source } }] };
+        failure = "rubricMismatchAlways";
+        for (const optIn of [false, true]) {
+          const form = new FormData();
+          form.set("rubric", new File(["synthetic"], "table.png", { type: "image/png" }));
+          form.set("assignmentText", "Private assignment must never be returned.");
+          const req = request();
+          const res = await POST(new Request(req.url, { method: "POST", body: form, headers: {
+            cookie: req.headers.get("cookie")!, "idempotency-key": "verify-" + optIn,
+            ...(optIn ? { "x-rubric-review": "text" } : {}),
+          } }));
+          assert.equal(res.status, 400);
+          assert.match(res.headers.get("cache-control") ?? "", /no-store/);
+          const payload = await res.json();
+          assert.equal(payload.code, "RUBRIC_POINTS_CONFLICT");
+          assert.deepEqual(payload.details, { field: "rubric", reason: "image_total", total: 136,
+            ...(optIn ? { extractedRubric: source } : {}) });
+          assert.ok(!JSON.stringify(payload).includes("Private assignment"));
+        }
+      } finally {
+        if (old === undefined) delete process.env.GOOGLE_CLOUD_VISION_API_KEY;
+        else process.env.GOOGLE_CLOUD_VISION_API_KEY = old;
+        failure = null; visionResponse = { responses: [] };
+      }
+    });
     await t.test("source-proven missing rows and contradictory totals release free/paid usage without model calls or archiving", async () => {
       const sources = [
         ["RUBRIC_INCOMPLETE", "Criterion\nScore\nEvidence\n/2\nOrganization\n/3\nOverall Score\n/20"],
