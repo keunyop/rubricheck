@@ -5,6 +5,7 @@ import { gradingFailureCode } from "../../../src/lib/gradingFailureCapture.ts";
 import type { GradingFailureInput } from "../../../src/lib/gradingFailures.ts";
 import { makePdf } from "../../../lib/testFixtures/pdf.ts";
 import { docxFixture } from "../../../lib/testFixtures/docx.ts";
+import { scoreCell } from "../../../lib/testFixtures/imageRubric.ts";
 import { ModelOutputError } from "../../../lib/modelOutput.ts";
 
 const capturedFailures: GradingFailureInput[] = [];
@@ -20,6 +21,7 @@ let evaluationCalls = 0;
 let negativeCalls = 0;
 let structurePrompt = "";
 let weightedFixture = false;
+let imageRows: { name: string; max_score: number; description: string }[] | undefined;
 const rubric = { criteria: [{ name: "Thesis", max_score: 10, description: "Clarity" }] };
 const evaluation = {
   summary: "Clear argument", top_improvements: ["Add evidence", "Add detail", "Revise conclusion"],
@@ -36,6 +38,7 @@ mock.module("../../../lib/openai.ts", { namedExports: {
   callStructureModel: async (prompt: string) => {
     structurePrompt = prompt;
     structureCalls++;
+    if (imageRows) return { criteria: imageRows, total_score: prompt.includes("TOTAL\n/50\n/30%") ? 50 : 150 };
     if (failure === "rubricProvider") throw new Error("upstream unavailable");
     if (failure === "rubricTimeout") throw new Error("OPENAI_TIMEOUT");
     if (failure === "missingCriteria") return { total_score: 0, criteria: [], adjustments: [] };
@@ -52,6 +55,9 @@ mock.module("../../../lib/openai.ts", { namedExports: {
   },
   callEvaluationModel: async () => {
     evaluationCalls++;
+    if (imageRows) return { ...evaluation, criteria_scores: imageRows.map(row => ({
+      ...evaluation.criteria_scores[0], name: row.name, score: 4, estimated_range: [3, 5],
+    })) };
     if (weightedFixture) return { ...evaluation, criteria_scores: [
       { ...evaluation.criteria_scores[0], name: "Measurements", score: 12, estimated_range: [10, 13] },
       { ...evaluation.criteria_scores[0], name: "Explanation", score: 7, estimated_range: [6, 9] },
@@ -85,9 +91,14 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
   let pro = false;
   let visionResponse: unknown = { responses: [] };
   let visionStatus = 200;
+  const visionPages: unknown[] = [];
+  let visionCalls = 0;
   globalThis.fetch = async (input, init) => {
     const url = String(input);
-    if (url.startsWith("https://vision.googleapis.com/")) return Response.json(visionResponse, { status: visionStatus });
+    if (url.startsWith("https://vision.googleapis.com/")) {
+      visionCalls++;
+      return Response.json(visionPages.shift() ?? visionResponse, { status: visionStatus });
+    }
     const name = url.split("/").pop()!;
     const body = JSON.parse(String(init?.body ?? "{}"));
     calls.push({ name, body });
@@ -309,6 +320,51 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
           assert.equal(evaluationCalls, prior + 1);
         }
       } finally { reserveStatus = "reserved"; credits = 0; failure = null; }
+    });
+    await t.test("image totals are checked against pixels before grading once, for single and split uploads", async () => {
+      const old = process.env.GOOGLE_CLOUD_VISION_API_KEY;
+      try {
+        process.env.GOOGLE_CLOUD_VISION_API_KEY = "synthetic";
+        for (const paid of [false, true]) for (const glyph of ["slash", "one"] as const) {
+          calls.length = 0; capturedFailures.length = 0; failure = null;
+          reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+          const maximum = glyph === "slash" ? 5 : 15;
+          imageRows = Array.from({ length: 10 }, (_, i) => ({ name: "Dimension " + (i + 1), max_score: maximum, description: "Explain with evidence." }));
+          const header = "CRITERIA\nPoor (1)\nFair (2)\nGood (3)\nStrong (4)\nExcellent (5)\nMARKS\n";
+          const rows = imageRows.map(row => row.name + " " + row.description + " (" + maximum + " marks)");
+          const pages = paid ? [rows.slice(0, 4), rows.slice(4)] : [rows];
+          const { image, textAnnotations } = await scoreCell(glyph);
+          const form = new FormData();
+          for (const [i, page] of pages.entries()) {
+            const last = i === pages.length - 1;
+            const text = header + page.join("\n") + (last ? "\nTOTAL\n150\n/30%" : "");
+            visionPages.push({ responses: [{ fullTextAnnotation: { text }, textAnnotations: last ? textAnnotations : [] }] });
+            form.append("rubric", new File([new Uint8Array(image)], "page-" + i + ".png", { type: "image/png" }));
+          }
+          form.set("assignmentText", "A clear argument with support.");
+          const req = request();
+          const beforeVision = visionCalls, beforeStructure = structureCalls, beforeEvaluation = evaluationCalls;
+          const response = await POST(new Request(req.url, { method: "POST", body: form, headers: {
+            cookie: req.headers.get("cookie")!, "idempotency-key": "score-cell-" + glyph + paid,
+          } }));
+          assert.equal(response.status, 200);
+          const result = await response.json();
+          assert.equal(result.score_calculation.rubric_total, maximum * 10);
+          assert.deepEqual(result.criteria.map((row: { max_score: number }) => row.max_score), Array(10).fill(maximum));
+          assert.ok(structurePrompt.includes("TOTAL\n" + (glyph === "slash" ? "/50" : "150") + "\n/30%"));
+          assert.equal(visionCalls - beforeVision, pages.length);
+          assert.equal(structureCalls - beforeStructure, 1);
+          assert.equal(evaluationCalls - beforeEvaluation, 1);
+          assert.equal(capturedFailures.length, 0);
+          assert.equal(calls.filter(call => call.name === (paid ? "rubricheck_reserve_one_credit" : "rubricheck_reserve_free_evaluate")).length, 1);
+          assert.equal(calls.filter(call => call.name === "rubricheck_refund_credit_reservation").length, 0);
+          if (!paid) assert.deepEqual(settlements().map(call => call.body.p_succeeded), [true]);
+        }
+      } finally {
+        if (old === undefined) delete process.env.GOOGLE_CLOUD_VISION_API_KEY;
+        else process.env.GOOGLE_CLOUD_VISION_API_KEY = old;
+        imageRows = undefined; visionPages.length = 0; reserveStatus = "reserved"; credits = 0;
+      }
     });
     await t.test("only this request's uploaded rubric text is editable on explicit opt-in", async () => {
       const source = "Criteria\nPoor (1)\nFair (2)\nGood (3)\nMarks\nReasoning\nPresentation\nTotal\n136\n/20%";

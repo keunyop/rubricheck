@@ -21,6 +21,7 @@ import { detectHiddenAiAlert } from "../../../lib/hiddenAiAlert";
 import { FileParseValidationError, parseFile } from "../../../lib/parse";
 import { hashNormalizedEmail, structureRubric } from "../../../lib/rubricStructuring";
 import { reviewScoreMismatch } from "../../../lib/rubricScoreReview";
+import { verifiedRubricText } from "../../../lib/imageRubricTotal";
 import { RUBRIC_CACHE_VERSION } from "../../../lib/rubricVersion";
 import { GradingModeSchema, type GradingMode } from "../../../lib/schema";
 import { createRequestContext, errorResponse } from "../../../src/lib/apiError";
@@ -129,7 +130,7 @@ function mapFieldParseError(error: unknown, field: FieldName): never {
   throw error;
 }
 
-async function resolveFieldText(field: FieldName, textValue: string | null, files: File[]): Promise<string> {
+async function resolveFieldText(field: FieldName, textValue: string | null, files: File[], onVerifiedImageTotal?: (total: number) => void): Promise<string> {
   if (textValue !== null) {
     return textValue;
   }
@@ -146,7 +147,7 @@ async function resolveFieldText(field: FieldName, textValue: string | null, file
     const chunks: string[] = [];
     for (const file of files) {
       try {
-        const parsed = await parseFile(file, { field, requireMeaningfulText: false });
+        const parsed = await parseFile(file, { field, requireMeaningfulText: false, onVerifiedImageTotal });
         const trimmed = parsed.trim();
         if (trimmed.length > 0) {
           chunks.push(trimmed);
@@ -164,7 +165,7 @@ async function resolveFieldText(field: FieldName, textValue: string | null, file
   }
 
   try {
-    return await parseFile(files[0], { field });
+    return await parseFile(files[0], { field, onVerifiedImageTotal });
   } catch (error) {
     mapFieldParseError(error, field);
   }
@@ -460,12 +461,15 @@ async function runGrade(request: Request) {
       });
       return null;
     });
-    const [rubricText, assignmentText] = await Promise.all([
+    const verifiedTotals: number[] = [];
+    const [rawRubricText, assignmentText] = await Promise.all([
       rubricSource === "general" ? Promise.resolve(JSON.stringify(generalRubric(assignmentInstructions))) :
-        savedRubric ? Promise.resolve(savedRubric.text) : resolveFieldText("rubric", rubricTextInput, rubricFiles),
+        savedRubric ? Promise.resolve(savedRubric.text) : resolveFieldText("rubric", rubricTextInput, rubricFiles, total => verifiedTotals.push(total)),
       resolveFieldText("assignment", assignmentTextInput, assignmentFiles),
     ]);
-    diagnosticInput.inputs.extractedRubricText = rubricText;
+    const verified = verifiedRubricText(rawRubricText, verifiedTotals);
+    const rubricText = verified?.text ?? rawRubricText;
+    diagnosticInput.inputs.extractedRubricText = rawRubricText;
     diagnosticInput.inputs.extractedAssignmentText = assignmentText;
     if (!signedInEmail && (rubricText.length > TRIAL_TEXT_LIMIT || assignmentText.length > TRIAL_TEXT_LIMIT)) {
       return errorResponse(context, 400, "TRIAL_INPUT_TOO_LONG", `Use up to ${TRIAL_TEXT_LIMIT.toLocaleString("en-US")} characters per preview input, or sign up to keep the full draft.`, {
@@ -541,6 +545,7 @@ async function runGrade(request: Request) {
     let structuredRubric;
     try {
       structuredRubric = rubricSource === "general" ? generalRubric(assignmentInstructions) : savedRubric?.structureVersion === RUBRIC_CACHE_VERSION ? savedRubric.rubric : await structureRubric(rubricText, {
+        verifiedTotal: verified?.total,
         cacheIdentity,
         requestId: context.requestId,
       });

@@ -3,6 +3,7 @@ import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { createHash } from "node:crypto";
 import { auditRubricSource } from "./rubricSource";
 import { normalizeText } from "./uploadText";
+import { verifyImageTotal } from "./imageRubricTotal";
 
 type ParsedField = "rubric" | "assignment";
 type VisionFeatureType = "DOCUMENT_TEXT_DETECTION" | "TEXT_DETECTION";
@@ -13,6 +14,7 @@ type VisionOcrClient = {
 
 type ParseFileOptions = {
   field?: ParsedField;
+  onVerifiedImageTotal?: (total: number) => void;
   visionOcrClient?: VisionOcrClient;
   requireMeaningfulText?: boolean;
 };
@@ -128,7 +130,7 @@ function resolveVisionFeature(field: ParsedField): VisionFeatureType {
   return field === "rubric" ? "DOCUMENT_TEXT_DETECTION" : "TEXT_DETECTION";
 }
 
-function createGoogleVisionOcrClient(): VisionOcrClient {
+function createGoogleVisionOcrClient(image?: { buffer: Buffer; onVerifiedImageTotal: (total: number) => void }): VisionOcrClient {
   const apiKey = process.env.GOOGLE_CLOUD_VISION_API_KEY?.trim();
 
   const languageHints = parseOcrLanguageHints(process.env.GOOGLE_VISION_LANGUAGE_HINTS);
@@ -190,6 +192,10 @@ function createGoogleVisionOcrClient(): VisionOcrClient {
         throw new Error("TEXT_EXTRACTION_FAILED");
       }
 
+      if (image && field === "rubric") {
+        const total = await verifyImageTotal(image.buffer, rawText, result);
+        if (total !== undefined) image.onVerifiedImageTotal(total);
+      }
       return rawText;
     },
   };
@@ -387,11 +393,12 @@ async function parseImageWithOcr(
   field: ParsedField,
   visionOcrClient: VisionOcrClient | undefined,
   requireMeaningfulText: boolean,
+  onVerifiedImageTotal?: ParseFileOptions["onVerifiedImageTotal"],
 ): Promise<string> {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
   const imageContentBase64 = buffer.toString("base64");
-  const ocrClient = visionOcrClient ?? createGoogleVisionOcrClient();
+  const ocrClient = visionOcrClient ?? createGoogleVisionOcrClient(onVerifiedImageTotal ? { buffer, onVerifiedImageTotal } : undefined);
   try {
     const ocrText = await ocrClient.extractText({ imageContentBase64, field });
     const cleaned = cleanupOcrText(ocrText, field);
@@ -524,7 +531,7 @@ export async function parseFile(file: File, options: ParseFileOptions = {}): Pro
   }
 
   if (IMAGE_EXTENSIONS.has(extension)) {
-    return parseImageWithOcr(file, field, options.visionOcrClient, requireMeaningfulText);
+    return parseImageWithOcr(file, field, options.visionOcrClient, requireMeaningfulText, options.onVerifiedImageTotal);
   }
 
   throw new Error("UNSUPPORTED_FILE_TYPE");

@@ -29,6 +29,7 @@ type RubricCacheRedisClient = {
 };
 
 type StructureRubricOptions = {
+  verifiedTotal?: number;
   cacheIdentity?: RubricCacheIdentity | null;
   requestId?: string;
   cacheRedisOverride?: RubricCacheRedisClient | null;
@@ -88,9 +89,15 @@ export function hashNormalizedEmail(email: string): string {
 }
 
 export async function structureRubric(rubricText: string, options: StructureRubricOptions = {}): Promise<Rubric> {
+  const { verifiedTotal } = options;
   const sourceAudit = auditRubricSource(rubricText);
   if (sourceAudit.kind === "incomplete" || sourceAudit.kind === "points_conflict") {
     throw new Error(sourceAudit.kind === "incomplete" ? "RUBRIC_INCOMPLETE" : "RUBRIC_POINTS_CONFLICT");
+  }
+  // The schema checks the row sum. Also require the actual image maximum,
+  // even for a cached extraction that is internally consistent.
+  if (sourceAudit.rubric && verifiedTotal !== undefined && sourceAudit.rubric.total_score !== verifiedTotal) {
+    throw new Error("RUBRIC_TOTAL_MISMATCH");
   }
   if (sourceAudit.layout === "weightage" || sourceAudit.layout === "points_table") {
     return RubricSchema.parse(sourceAudit.rubric);
@@ -110,7 +117,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
       if (cached !== null && cached !== undefined) {
         // Upstash deserializes JSON by default; older clients may return a string.
         const parsedCached = RubricSchema.safeParse(typeof cached === "string" ? JSON.parse(cached) : cached);
-        if (parsedCached.success) {
+        if (parsedCached.success && (verifiedTotal === undefined || parsedCached.data.total_score === verifiedTotal)) {
           incrementCounter(cacheRedis, "rubric_cache_hit");
           console.info("RUBRIC_STRUCT_CACHE", {
             requestId,
@@ -138,7 +145,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
     }
   }
 
-  const extract = () => extractModelRubric(rubricText, requestId, options.modelCaller ?? callStructureModel);
+  const extract = () => extractModelRubric(rubricText, requestId, options.modelCaller ?? callStructureModel, verifiedTotal);
   const rubric = sourceAudit.rubric ?? await (options.modelCaller ? extract() : observeRubricModelExtraction(extract));
 
   // Redis Lua cjson turns empty arrays into objects on a library metadata edit.
@@ -161,12 +168,15 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   return rubric;
 }
 
-async function extractModelRubric(rubricText: string, requestId: string | undefined, modelCaller: typeof callStructureModel): Promise<Rubric> {
+async function extractModelRubric(rubricText: string, requestId: string | undefined, modelCaller: typeof callStructureModel, verifiedTotal?: number): Promise<Rubric> {
   const prompt = [
     "Extract rubric criteria from the text.",
     "Return JSON only, matching this schema exactly:",
     '{ "total_score": number, "criteria": [{ "name": "string", "max_score": number, "description": "string" }], "adjustments": [{ "name": "string", "kind": "deduction" | "bonus", "max_points": number, "description": "string" }] }',
     "Rules:",
+    ...(verifiedTotal === undefined ? [] : [
+      `- The image total cell reads /${verifiedTotal}. Use ${verifiedTotal} as the raw maximum, separate from any course percentage. Count overlapping screenshot rows once and preserve each row's actual maximum even if the sum conflicts.`,
+    ]),
     "- Include all identifiable scoring criteria. Numeric scoring structure determines whether a row is scored; its title alone does not.",
     "- In LMS tables, use the actual Points/Pts column for each criterion. A terminal '--', em dash, N/A or unscored Points cell means an outcome is non-scoring, even when its performance ratings or mastery threshold contain numbers. Keep those outcome requirements as supporting description text. Never turn their rating scale into base points.",
     "- A scored row remains a base criterion when its numeric Pts cell is included in the stated total, even if its prose casually says EXTRA CREDIT. Only separate a bonus when the scoring structure explicitly excludes it from the base total; do not use labels alone to override numeric cells.",
@@ -251,6 +261,11 @@ async function extractModelRubric(rubricText: string, requestId: string | undefi
       throw new Error("RUBRIC_CRITERIA_NOT_FOUND");
     }
     const parsed = RubricSchema.safeParse(modelResult);
+    if (parsed.success && verifiedTotal !== undefined && parsed.data.total_score !== verifiedTotal) {
+      if (attempt === 1) throw new Error("RUBRIC_TOTAL_MISMATCH");
+      retryInstruction = prepareRetry([{ code: "image_total_mismatch", path: "total_score" }], modelResult);
+      continue;
+    }
     if (parsed.success && (!retryRequiresTotal || parsed.data.total_score !== undefined)) {
       rubric = parsed.data;
       break;

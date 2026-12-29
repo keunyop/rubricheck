@@ -46,6 +46,30 @@ function createRedisStub(): RedisStub {
   };
 }
 
+test("a verified denominator rejects a stale total, an omitted total and inconsistent row sums", async () => {
+  const redis = createRedisStub();
+  const options = { cacheIdentity: { userIdType: "customer" as const, userIdValue: "cus_image" }, cacheRedisOverride: redis };
+  const source = "Check the experimental design.\nTOTAL\n/50\n/30%";
+  const rows = (points: number) => [{ name: "Experiment", max_score: points, description: "Design" }];
+  const stale = { total_score: 150, criteria: rows(150) };
+  await structureRubric(source, { ...options, modelCaller: async () => stale });
+  for (const wrong of [stale, { criteria: rows(50) }, { total_score: 50, criteria: rows(45) }]) {
+    let attempts = 0;
+    await assert.rejects(structureRubric(source, { ...options, verifiedTotal: 50, modelCaller: async () => {
+      attempts++;
+      return wrong;
+    } }), /RUBRIC_TOTAL_MISMATCH/);
+    assert.equal(attempts, 2);
+    assert.equal(redis.setCalls.length, 1);
+  }
+  let attempts = 0;
+  const good = { total_score: 50, criteria: rows(50) };
+  const checked = { ...options, verifiedTotal: 50, modelCaller: async () => ++attempts === 1 ? stale : good };
+  assert.deepEqual(await structureRubric(source, checked), good);
+  assert.deepEqual(await structureRubric(source, checked), good);
+  assert.equal(attempts, 2);
+});
+
 test("same user + same rubric hits cache and skips structuring model", async () => {
   const redis = createRedisStub();
   let modelCalls = 0;
