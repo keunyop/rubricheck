@@ -46,6 +46,47 @@ function createRedisStub(): RedisStub {
   };
 }
 
+test("listed estimates retain original decimal row weights on cache reuse and ignore model-supplied metadata", async () => {
+  const redis = createRedisStub();
+  const source = "Possible Points\nPoints Earned\nPlanning and design\n12.5\nMethods\n7.5\nProof\n10\nTotal 25";
+  const criteria = ["Planning", "Methods", "Proof"].map((name, i) => ({ name, description: "Detail", max_score: [12.5, 7.5, 10][i] }));
+  const basis = { listed_total: 30, stated_total: 25, unit: "points" };
+  const output = { criteria, total_score: 25, listed_basis: { ...basis, listed_total: 999 } };
+  let attempts = 0;
+  const options = { cacheIdentity: { userIdType: "customer" as const, userIdValue: "cus_rows" }, cacheRedisOverride: redis,
+    modelCaller: async () => { attempts++; return output; } };
+  for (let i = 0; i < 2; i++) {
+    const result = await structureRubric(source, options);
+    assert.deepEqual(result, { criteria, total_score: 30, listed_basis: basis });
+    assert.ok(RubricSchema.safeParse(result).success);
+  }
+  assert.equal(attempts, 1);
+  assert.equal((await structureRubric(source.replace("Total 25", "Total 30"), {
+    ...options, modelCaller: async () => ({ ...output, total_score: 30 }),
+  })).listed_basis, undefined);
+  assert.equal(RubricSchema.safeParse(output).success, false);
+});
+
+test("listed estimates never accept missing, redistributed, reordered, invented or adjusted rows", async () => {
+  const source = "Possible Points\nPoints Earned\nPlan\n5\nDesign\n10\nTest\n15\nTotal 25";
+  const rows = ["Plan", "Design", "Test"].map((name, i) => ({ name, description: "Detail", max_score: (i + 1) * 5 }));
+  for (const wrong of [
+    { criteria: rows.slice(1), total_score: 25 },
+    { criteria: rows.map((r, i) => ({ ...r, max_score: [5,5,15][i] })), total_score: 25 },
+    { criteria: [...rows].reverse(), total_score: 30 },
+    { criteria: rows.map((r, i) => ({ ...r, name: i === 1 ? "Other" : r.name })), total_score: 30 },
+    { criteria: rows, total_score: 30, adjustments: [{ name: "Extra", kind: "bonus", max_points: 5, description: "Extra" }] },
+    { criteria: rows, total_score: 999 }, { criteria: rows },
+  ]) {
+    await assert.rejects(structureRubric(source, { cacheRedisOverride: null, modelCaller: async () => wrong }), /RUBRIC_TOTAL_MISMATCH/);
+  }
+  let attempts = 0;
+  const recovered = await structureRubric(source, { cacheRedisOverride: null, modelCaller: async () =>
+    ({ criteria: ++attempts === 1 ? rows.slice(1) : rows, total_score: 25 }) });
+  assert.equal(attempts, 2);
+  assert.equal(recovered.listed_basis?.listed_total, 30);
+});
+
 test("a verified denominator rejects a stale total, an omitted total and inconsistent row sums", async () => {
   const redis = createRedisStub();
   const options = { cacheIdentity: { userIdType: "customer" as const, userIdValue: "cus_image" }, cacheRedisOverride: redis };

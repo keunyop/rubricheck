@@ -8,7 +8,7 @@ import { useId } from "react";
 
 import { SAMPLE_EVALUATION as sample } from "../../src/config/sampleEvaluation";
 import type { TrialPreview } from "../../src/lib/trialPreview";
-import { formatOverallScoreDisplay, SCORE_RANGE_NOTICE, SCORE_COMPARISON_NOTICE } from "../../src/lib/scorePresentation";
+import { formatOverallScoreDisplay, listedBasisNotice, SCORE_RANGE_NOTICE, SCORE_COMPARISON_NOTICE } from "../../src/lib/scorePresentation";
 import { WorkspaceIcon } from "./AssignmentSidebar";
 import workspaceStyles from "./assignmentWorkspace.module.css";
 import styles from "./evaluationPreview.module.css";
@@ -165,7 +165,7 @@ export function SampleExperience({ onTryOwn }: { onTryOwn: () => void }) {
 export function GuestSummary({ result: original, signedIn, busy, recoveryError, onUnlock }: {
   result: TrialPreview; signedIn: boolean; busy: boolean; recoveryError: string; onUnlock: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, siteLanguage } = useLanguage();
   const translation = useResultTranslation(original);
   const result = translation.result!;
   return <section aria-label={t("Your evaluation preview")} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
@@ -181,6 +181,9 @@ export function GuestSummary({ result: original, signedIn, busy, recoveryError, 
       </div>
       <AssignmentQuizCard email="" trial />
     </div>
+    {result.listed_basis && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+      {listedBasisNotice(result.listed_basis, siteLanguage)}
+    </p>}
     <SummaryCard score={formatOverallScoreDisplay(result.overall_range)} summary={result.summary} />
     <section aria-label={t("Locked evaluation criteria")} className="mt-6">
       <h3 className="mb-4 text-base font-semibold text-slate-900">{t("Evaluation Criteria")}</h3>

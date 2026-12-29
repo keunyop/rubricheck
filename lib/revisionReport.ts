@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import type { FinalEvaluation } from "./gradeFinalization";
 import type { GradingMode } from "./schema";
 import { translate } from "../src/i18n/translate";
-import { formatOverallScoreDisplay, SCORE_RANGE_NOTICE } from "../src/lib/scorePresentation";
+import { formatOverallScoreDisplay, listedBasisNotice, SCORE_RANGE_NOTICE } from "../src/lib/scorePresentation";
 import { canAccessRewriteSuggestions } from "../src/lib/accountFeatureAccess";
 
 export const REPORT_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -38,6 +38,7 @@ export async function revisionReport(result: FinalEvaluation, mode: GradingMode)
   paragraph("RubriCheck   /   " + t("Revision report") + "   ·   " + t(mode === "strict" ? "Strict" : "Standard"), "brand");
   paragraph(result.title, "title");
   paragraph(t("Estimated Score Range") + "   " + formatOverallScoreDisplay(result.overall_range) + " / 100", "heading");
+  if (result.listed_basis) paragraph(listedBasisNotice(result.listed_basis, locale), "note");
   paragraph(t(SCORE_RANGE_NOTICE), "note");
   paragraph(result.summary);
   if (result.hidden_ai_alert) paragraph(result.hidden_ai_alert.message, "note");

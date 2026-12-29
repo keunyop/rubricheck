@@ -3,7 +3,7 @@ import { mock, test } from "node:test";
 import { createCreditSessionToken, CREDIT_SESSION_COOKIE_NAME } from "../../../src/lib/creditSession.ts";
 import { gradingFailureCode } from "../../../src/lib/gradingFailureCapture.ts";
 import type { GradingFailureInput } from "../../../src/lib/gradingFailures.ts";
-import { makePdf } from "../../../lib/testFixtures/pdf.ts";
+import { makePdf, makePositionedPdf } from "../../../lib/testFixtures/pdf.ts";
 import { docxFixture } from "../../../lib/testFixtures/docx.ts";
 import { scoreCell } from "../../../lib/testFixtures/imageRubric.ts";
 import { ModelOutputError } from "../../../lib/modelOutput.ts";
@@ -22,6 +22,7 @@ let negativeCalls = 0;
 let structurePrompt = "";
 let weightedFixture = false;
 let imageRows: { name: string; max_score: number; description: string }[] | undefined;
+let listedRows: typeof imageRows | undefined;
 const rubric = { criteria: [{ name: "Thesis", max_score: 10, description: "Clarity" }] };
 const evaluation = {
   summary: "Clear argument", top_improvements: ["Add evidence", "Add detail", "Revise conclusion"],
@@ -38,6 +39,7 @@ mock.module("../../../lib/openai.ts", { namedExports: {
   callStructureModel: async (prompt: string) => {
     structurePrompt = prompt;
     structureCalls++;
+    if (listedRows) return { criteria: listedRows, total_score: 100 };
     if (imageRows) return { criteria: imageRows, total_score: prompt.includes("TOTAL\n/50\n/30%") ? 50 : 150 };
     if (failure === "rubricProvider") throw new Error("upstream unavailable");
     if (failure === "rubricTimeout") throw new Error("OPENAI_TIMEOUT");
@@ -55,6 +57,9 @@ mock.module("../../../lib/openai.ts", { namedExports: {
   },
   callEvaluationModel: async () => {
     evaluationCalls++;
+    if (listedRows) return { ...evaluation, criteria_scores: listedRows.map(row => ({
+      ...evaluation.criteria_scores[0], name: row.name, score: row.max_score * 0.8, estimated_range: [row.max_score * 0.6, row.max_score * 0.8],
+    })) };
     if (imageRows) return { ...evaluation, criteria_scores: imageRows.map(row => ({
       ...evaluation.criteria_scores[0], name: row.name, score: 4, estimated_range: [3, 5],
     })) };
@@ -301,7 +306,7 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
         }
       } finally { reserveStatus = "reserved"; credits = 0; failure = null; }
     });
-    await t.test("give source-specific guidance after failed retries, preserving normal successful retries and usage", async () => {
+    await t.test("a retry that drops source rows cannot bypass a printed point conflict", async () => {
       const source = "Possible Points\nPoints Earned\nPlan\n5\nExecution\n10\nReview\n10\nTotal\n20";
       try {
         for (const paid of [false, true]) {
@@ -316,10 +321,61 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
           if (paid) assert.equal(calls.filter(c => c.name === "rubricheck_refund_credit_reservation").length, 1);
           else assert.deepEqual(settlements().map(s => s.body.p_succeeded), [false]);
           failure = "rubricMismatchOnce"; rubricFailureCalls = 0;
-          assert.equal((await POST(request("standard", "successful-retry", source))).status, 200);
-          assert.equal(evaluationCalls, prior + 1);
+          assert.equal((await POST(request("standard", "incomplete-retry", source))).status, 400);
+          assert.equal(evaluationCalls, prior);
         }
       } finally { reserveStatus = "reserved"; credits = 0; failure = null; }
+    });
+    await t.test("listed points and weights grade once with the original row maxima, stated total and a visible basis", async () => {
+      const old = process.env.GOOGLE_CLOUD_VISION_API_KEY;
+      try {
+        process.env.GOOGLE_CLOUD_VISION_API_KEY = "synthetic";
+        for (const layout of ["points", "percent", "images"]) for (const paid of [false, true]) {
+          calls.length = 0; capturedFailures.length = 0; failure = null;
+          reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+          const points = layout === "points";
+          const weights = points ? [5,15,5,15,5,20,5,15,5,15] : [20,15,10,20,15,10];
+          listedRows = weights.map((max_score, i) => ({ name: "Section " + (i + 1), max_score, description: "Provide supporting details." }));
+          const titles = listedRows.map((row, i) => (i + 1) + ". " + row.name + " (" + row.max_score + "%)").join("\n");
+          const levels = "Level 3\nExcellent support with multiple examples\nLevel 2\nAdequate support with one example\nLevel 1\nDeveloping support, more examples needed\nMarks";
+          const source = points ? "Possible Points\nPoints Earned\n" + listedRows.map(row => row.name + "\n" + row.max_score).join("\n") + "\nTotal\n100" + (paid ? "\nNotes\nUse clear examples." : "")
+            : "Criteria\n" + levels + "\n" + titles + "\nTOTAL 100";
+          let req = request("standard", "listed-" + layout + paid, source);
+          if (layout === "percent") {
+            const form = new FormData();
+            form.set("rubric", makePositionedPdf(source.split("\n").map((text, index) => ({ text, x: 50, y: 750 - index * 20 }))));
+            form.set("assignmentText", "A clear argument with support.");
+            req = new Request(req.url, { method: "POST", body: form, headers: { cookie: req.headers.get("cookie")!, "idempotency-key": "listed-pdf-" + paid } });
+          } else if (layout === "images") {
+            const form = new FormData();
+            for (const [i, text] of ["Criteria\nTotal Marks 100\n" + titles, levels + "\nTOTAL\nFurther descriptors\n100"].entries()) {
+              visionPages.push({ responses: [{ fullTextAnnotation: { text } }] });
+              form.append("rubric", new File(["synthetic"], "rubric" + i + ".png", { type: "image/png" }));
+            }
+            form.set("assignmentText", "A clear argument with support.");
+            req = new Request(req.url, { method: "POST", body: form, headers: { cookie: req.headers.get("cookie")!, "idempotency-key": "listed-img-" + paid } });
+          }
+          const beforeStructure = structureCalls, beforeEvaluation = evaluationCalls;
+          const response = await POST(req);
+          const result = await response.json();
+          assert.equal(response.status, 200, JSON.stringify(result));
+          assert.deepEqual(result.listed_basis, { unit: points ? "points" : "percent", stated_total: 100, listed_total: points ? 105 : 90 });
+          assert.deepEqual(result.criteria.map((row: { max_score: number }) => row.max_score), weights);
+          assert.deepEqual(result.overall_range, [60, 80]);
+          assert.deepEqual(result.score_calculation.criteria_range_sum, points ? [63, 84] : [54, 72]);
+          assert.equal(result.score_calculation.rubric_total, points ? 105 : 90);
+          assert.equal(structureCalls - beforeStructure, 1);
+          assert.equal(evaluationCalls - beforeEvaluation, 1);
+          assert.equal(capturedFailures.length, 0);
+          assert.equal(calls.filter(call => call.name === (paid ? "rubricheck_reserve_one_credit" : "rubricheck_reserve_free_evaluate")).length, 1);
+          assert.equal(calls.filter(call => call.name === "rubricheck_refund_credit_reservation").length, 0);
+          if (!paid) assert.deepEqual(settlements().map(s => s.body.p_succeeded), [true]);
+        }
+      } finally {
+        if (old === undefined) delete process.env.GOOGLE_CLOUD_VISION_API_KEY;
+        else process.env.GOOGLE_CLOUD_VISION_API_KEY = old;
+        listedRows = undefined; visionPages.length = 0; reserveStatus = "reserved"; credits = 0;
+      }
     });
     await t.test("image totals are checked against pixels before grading once, for single and split uploads", async () => {
       const old = process.env.GOOGLE_CLOUD_VISION_API_KEY;

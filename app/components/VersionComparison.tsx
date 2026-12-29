@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AssignmentHistoryItem } from "../../src/lib/assignmentWorkspaceTypes";
 import { compareVersions } from "../../src/lib/versionComparison";
-import { SCORE_COMPARISON_NOTICE } from "../../src/lib/scorePresentation";
+import { listedBasisNotice, SCORE_COMPARISON_NOTICE } from "../../src/lib/scorePresentation";
 import { useLanguage } from "./LanguageProvider";
 
 type Version = AssignmentHistoryItem;
@@ -19,7 +19,7 @@ async function readVersion(id: string, signal: AbortSignal) {
 }
 
 function CriteriaComparison({ earlier, later, from, to }: { earlier: Version; later: Version; from: number; to: number }) {
-  const { t } = useLanguage();
+  const { t, siteLanguage } = useLanguage();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<ReturnType<typeof compareVersions> | "loading" | "failed">("loading");
 
@@ -48,6 +48,7 @@ function CriteriaComparison({ earlier, later, from, to }: { earlier: Version; la
       <span className="font-semibold">{t("Estimated Score Range")}</span>
       <span className="font-semibold tabular-nums text-indigo-800" dir="ltr">V{from} {range(earlier.overallRange)} → V{to} {range(later.overallRange)} / 100</span>
     </div>
+    {state.basis && <p className="text-sm leading-6 text-amber-950">{listedBasisNotice(state.basis, siteLanguage)}</p>}
     <p className="text-xs leading-5 text-slate-600">{t(SCORE_COMPARISON_NOTICE)}</p>
     <div className="divide-y divide-slate-200 border-y border-slate-200">
       {state.rows.map(({ before, current }) => <details key={current.name}>

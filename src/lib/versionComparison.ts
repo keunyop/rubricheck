@@ -2,7 +2,7 @@ import type { FinalEvaluation } from "../../lib/gradeFinalization";
 import type { AssignmentHistoryItem } from "./assignmentWorkspaceTypes";
 
 type Criterion = Pick<FinalEvaluation["criteria"][number], "name" | "max_score" | "estimated_range" | "feedback">;
-type Snapshot = Pick<FinalEvaluation, "grading_basis" | "score_calculation" | "score_adjustments"> & {
+type Snapshot = Pick<FinalEvaluation, "grading_basis" | "listed_basis" | "score_calculation" | "score_adjustments"> & {
   evaluation_id: string;
   criteria: Criterion[];
 };
@@ -35,6 +35,8 @@ export function compareVersions(earlier: AssignmentHistoryItem, later: Assignmen
     throw new Error("INVALID_VERSION");
   }
   if (first.mode !== second.mode || a.grading_basis !== b.grading_basis ||
+      a.listed_basis?.unit !== b.listed_basis?.unit || a.listed_basis?.stated_total !== b.listed_basis?.stated_total ||
+      a.listed_basis?.listed_total !== b.listed_basis?.listed_total ||
       a.score_calculation?.version !== b.score_calculation?.version ||
       a.score_calculation?.rubric_total !== b.score_calculation?.rubric_total ||
       adjustmentKeys(a) !== adjustmentKeys(b) || a.criteria.length !== b.criteria.length) return null;
@@ -48,5 +50,5 @@ export function compareVersions(earlier: AssignmentHistoryItem, later: Assignmen
     previous.delete(name);
     rows.push({ before, current });
   }
-  return { rows, general: b.grading_basis === "general" };
+  return { rows, general: b.grading_basis === "general", ...(b.listed_basis ? { basis: b.listed_basis } : {}) };
 }

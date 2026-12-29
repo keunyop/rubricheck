@@ -100,7 +100,10 @@ export const StrictEvaluationSchema = z.object({
     .length(3),
 });
 
-export type Rubric = z.infer<typeof RubricSchema>;
+// Derived from source rows by the server. Deliberately absent from the
+// model response schema, so a model cannot enable this scoring basis.
+export type ListedBasis = { unit: "points" | "percent"; listed_total: number; stated_total: number };
+export type Rubric = z.infer<typeof RubricSchema> & { listed_basis?: ListedBasis };
 export type Evaluation = z.infer<typeof EvaluationSchema>;
 export type StrictEvaluation = z.infer<typeof StrictEvaluationSchema>;
 export type CriterionResult = z.infer<typeof CriterionResultSchema>;

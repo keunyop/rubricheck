@@ -10,6 +10,12 @@ import { entry } from "./entry";
 import { onboarding } from "./onboarding";
 export const messages: Record<string, readonly [string, string]> = { ...core, ...errors, ...extras, ...billing, ...legal, ...growth, ...saas, ...onboarding, ...entry,
   "Compare versions": ["버전 비교", "Bandingkan versi"],
+  "Estimate based on listed criteria only. The weights add up to {sum}% and the rubric shows {total} marks. We used the original weights and converted the result to a score out of 100.": [
+    "기재된 항목 기준 추정치입니다. 항목별 가중치 합계는 {sum}%이고 표기 총점은 {total}점입니다. 원래 가중치를 유지해 기재된 항목만 100점 만점으로 환산했습니다.",
+    "Anggaran ini berdasarkan kriteria yang disenaraikan sahaja. Jumlah wajaran ialah {sum}% dan jumlah pada rubrik ialah {total} markah. Wajaran asal dikekalkan dan keputusan ditukar kepada skala 100 markah."],
+  "Estimate based on listed criteria only. The rows add up to {sum} points and the rubric shows {total}. We kept each row’s points and converted the result to a score out of 100.": [
+    "기재된 항목 기준 추정치입니다. 항목별 배점 합계는 {sum}점이고 표기 총점은 {total}점입니다. 각 항목의 원래 배점을 유지해 100점 만점으로 환산했습니다.",
+    "Anggaran ini berdasarkan kriteria yang disenaraikan sahaja. Jumlah markah kriteria ialah {sum} dan jumlah pada rubrik ialah {total}. Markah asal setiap kriteria dikekalkan dan keputusan ditukar kepada skala 100 markah."],
   "Earlier version": ["이전 버전", "Versi terdahulu"],
   "Later version": ["이후 버전", "Versi kemudian"],
   "These versions use different criteria or scoring settings. Open each result separately.": ["평가 항목이나 채점 설정이 서로 다릅니다. 각 결과를 따로 확인하세요.", "Kriteria atau tetapan pemarkahan berbeza. Buka setiap keputusan secara berasingan."],

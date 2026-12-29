@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { reviewScoreMismatch } from "./rubricScoreReview";
+import { listedTable, reviewScoreMismatch } from "./rubricScoreReview";
 
 const sheet = [
   "Criteria", "Possible Points", "Grade", "Points Earned",
@@ -8,6 +8,18 @@ const sheet = [
 ].join("\n");
 const levels = "Level 3\nStrong\nLevel 2\nFair\nLevel 1\nWeak\nMarks";
 const titles = "1. Design\n(25%)\n2. Testing (35%)\n3. Reflection\nand discussion\n(20%)";
+
+test("only complete additive tables with identifiable rows qualify for listed scoring", () => {
+  const table = "Criteria\n" + levels + "\n" + titles + "\nTOTAL 100";
+  assert.deepEqual(listedTable(table)?.labels, ["design", "testing", "reflection and discussion"]);
+  assert.ok(listedTable(sheet));
+  for (const source of [
+    table.replace("TOTAL", "4. Missing weight\nTOTAL"), table.replace("2. Testing", "4. Testing"),
+    sheet.replace("Prototype", "Testing"), sheet.replace("Prototype", "3. Prototype"),
+    sheet.replace("Prototype", "Prototype 8 points"), sheet + "\nTOTAL 100",
+    ...["Bonus 5", "Optional assignment", "Extra credit", "Select one", "Drop lowest", "Page 1 of 2", "Continued", "Next page", "Missing criterion", "Penalty 2 points", "Scaled to 100"].map(s => table + "\n" + s),
+  ]) assert.equal(listedTable(source), undefined, source);
+});
 
 test("possible and earned columns distinguish numeric rows from prose and trailing instructions", () => {
   const expected = { reason: "points", weights: [12.5, 7.5, 10], total: 25 };

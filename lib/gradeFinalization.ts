@@ -27,6 +27,7 @@ export type FinalEvaluation = {
   language?: import("../src/i18n/config").Locale;
   title: string;
   grading_basis?: "general";
+  listed_basis?: Rubric["listed_basis"];
   access_tier: FeedbackAccessTier;
   overall_range: [number, number];
   score_calculation?: {
@@ -344,6 +345,7 @@ export function buildFinalEvaluation(
     title: "Evaluation Summary",
     access_tier: tier,
     overall_range: overallRange,
+    ...(rubric.listed_basis ? { listed_basis: rubric.listed_basis } : {}),
     score_calculation: {
       version: adjustments.length ? "rubric-sum-v3" : "rubric-sum-v2",
       range_kind: "uncalibrated_estimate",

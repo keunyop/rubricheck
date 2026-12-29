@@ -7,6 +7,7 @@ import { callStructureModel } from "./openai";
 import { RubricSchema, type Rubric } from "./schema";
 import { RUBRIC_CACHE_VERSION } from "./rubricVersion";
 import { auditRubricSource } from "./rubricSource";
+import { listedTable, matchListedRows } from "./rubricScoreReview";
 
 export { RUBRIC_CACHE_VERSION } from "./rubricVersion";
 export const RUBRIC_CACHE_TTL_SECONDS = 604800;
@@ -88,6 +89,24 @@ export function hashNormalizedEmail(email: string): string {
   return createHash("sha256").update(normalizedEmail).digest("hex");
 }
 
+type ListedTable = ReturnType<typeof listedTable>;
+
+// Keep the normal schema strict. For an independently identified table,
+// inspect the rows before accepting either the printed total or their sum.
+function parseExtraction(value: unknown, table: ListedTable) {
+  if (!table || !value || typeof value !== "object") return RubricSchema.safeParse(value);
+  const { total_score, ...rows } = value as Record<string, unknown>;
+  const parsed = RubricSchema.safeParse(rows);
+  if (!parsed.success) return parsed;
+  const basis = matchListedRows(table, parsed.data);
+  if (!basis || (total_score !== basis.stated_total && total_score !== basis.listed_total)) {
+    return { success: false as const, error: { issues: [{ code: "custom", path: ["total_score"] }] } };
+  }
+  const checked = RubricSchema.safeParse({ ...parsed.data, total_score: basis.listed_total });
+  if (!checked.success) return checked;
+  return { success: true as const, data: { ...checked.data, listed_basis: basis } };
+}
+
 export async function structureRubric(rubricText: string, options: StructureRubricOptions = {}): Promise<Rubric> {
   const { verifiedTotal } = options;
   const sourceAudit = auditRubricSource(rubricText);
@@ -102,6 +121,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   if (sourceAudit.layout === "weightage" || sourceAudit.layout === "points_table") {
     return RubricSchema.parse(sourceAudit.rubric);
   }
+  const table = !sourceAudit.rubric && verifiedTotal === undefined ? listedTable(rubricText) : undefined;
   const cacheRedis = options.cacheRedisOverride === undefined ? getOptionalCacheRedisClient() : options.cacheRedisOverride;
   const { cacheIdentity = null, requestId } = options;
 
@@ -109,14 +129,15 @@ export async function structureRubric(rubricText: string, options: StructureRubr
     incrementCounter(cacheRedis, "rubric_cache_skipped_no_user");
   }
 
-  const cacheKey = cacheIdentity ? buildRubricCacheKey(rubricText, cacheIdentity) : null;
+  // Whitespace normalization can merge different table layouts into one key.
+  const cacheKey = cacheIdentity ? buildRubricCacheKey(table ? "listed-rows-v1|" + JSON.stringify(rubricText) : rubricText, cacheIdentity) : null;
 
   if (cacheRedis && cacheKey) {
     try {
       const cached = await cacheRedis.get(cacheKey);
       if (cached !== null && cached !== undefined) {
         // Upstash deserializes JSON by default; older clients may return a string.
-        const parsedCached = RubricSchema.safeParse(typeof cached === "string" ? JSON.parse(cached) : cached);
+        const parsedCached = parseExtraction(typeof cached === "string" ? JSON.parse(cached) : cached, table);
         if (parsedCached.success && (verifiedTotal === undefined || parsedCached.data.total_score === verifiedTotal)) {
           incrementCounter(cacheRedis, "rubric_cache_hit");
           console.info("RUBRIC_STRUCT_CACHE", {
@@ -145,7 +166,7 @@ export async function structureRubric(rubricText: string, options: StructureRubr
     }
   }
 
-  const extract = () => extractModelRubric(rubricText, requestId, options.modelCaller ?? callStructureModel, verifiedTotal);
+  const extract = () => extractModelRubric(rubricText, requestId, options.modelCaller ?? callStructureModel, verifiedTotal, table);
   const rubric = sourceAudit.rubric ?? await (options.modelCaller ? extract() : observeRubricModelExtraction(extract));
 
   // Redis Lua cjson turns empty arrays into objects on a library metadata edit.
@@ -168,12 +189,16 @@ export async function structureRubric(rubricText: string, options: StructureRubr
   return rubric;
 }
 
-async function extractModelRubric(rubricText: string, requestId: string | undefined, modelCaller: typeof callStructureModel, verifiedTotal?: number): Promise<Rubric> {
+async function extractModelRubric(rubricText: string, requestId: string | undefined, modelCaller: typeof callStructureModel, verifiedTotal?: number, table?: ListedTable): Promise<Rubric> {
   const prompt = [
     "Extract rubric criteria from the text.",
     "Return JSON only, matching this schema exactly:",
     '{ "total_score": number, "criteria": [{ "name": "string", "max_score": number, "description": "string" }], "adjustments": [{ "name": "string", "kind": "deduction" | "bonus", "max_points": number, "description": "string" }] }',
     "Rules:",
+    ...(table ? [
+      "- Keep every scored row in printed order. For each name copy the exact row title without numbering or a trailing percentage. If a row has no title, copy a short unique phrase verbatim from that row. Preserve all scoring descriptors in the descriptions.",
+      "- Report each printed maximum or percentage exactly as written (20% means max_score 20). Return the printed total_score even when the rows do not add up to it. Never fill gaps or rebalance the rows.",
+    ] : []),
     ...(verifiedTotal === undefined ? [] : [
       `- The image total cell reads /${verifiedTotal}. Use ${verifiedTotal} as the raw maximum, separate from any course percentage. Count overlapping screenshot rows once and preserve each row's actual maximum even if the sum conflicts.`,
     ]),
@@ -260,7 +285,7 @@ async function extractModelRubric(rubricText: string, requestId: string | undefi
       console.info("RUBRIC_CRITERIA_NOT_FOUND", { requestId });
       throw new Error("RUBRIC_CRITERIA_NOT_FOUND");
     }
-    const parsed = RubricSchema.safeParse(modelResult);
+    const parsed = parseExtraction(modelResult, table);
     if (parsed.success && verifiedTotal !== undefined && parsed.data.total_score !== verifiedTotal) {
       if (attempt === 1) throw new Error("RUBRIC_TOTAL_MISMATCH");
       retryInstruction = prepareRetry([{ code: "image_total_mismatch", path: "total_score" }], modelResult);

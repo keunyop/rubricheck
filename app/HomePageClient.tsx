@@ -40,7 +40,7 @@ import { useAssignmentWorkspace } from "./components/useAssignmentWorkspace";
 import { projectVersions, type AssignmentHistoryItem, type AssignmentProject } from "../src/lib/assignmentWorkspaceTypes";
 import workspaceStyles from "./components/assignmentWorkspace.module.css";
 import type { FinalEvaluation } from "../lib/gradeFinalization";
-import { formatOverallScoreDisplay, explainScoreCalculation, SCORE_RANGE_NOTICE, SCORE_COMPARISON_NOTICE } from "../src/lib/scorePresentation";
+import { formatOverallScoreDisplay, explainScoreCalculation, listedBasisNotice, SCORE_RANGE_NOTICE, SCORE_COMPARISON_NOTICE } from "../src/lib/scorePresentation";
 import type { HiddenAiAlertSource } from "../lib/hiddenAiAlert";
 import { isKnownAdminEmail } from "../src/config/admin";
 import { ACTIVE_LANDING_COPY } from "../src/config/copy";
@@ -114,6 +114,7 @@ type GradeResult = {
   score_calculation?: FinalEvaluation["score_calculation"];
   score_adjustments?: FinalEvaluation["score_adjustments"];
   grading_basis?: FinalEvaluation["grading_basis"];
+  listed_basis?: FinalEvaluation["listed_basis"];
   summary: string;
   top_improvements: string[];
   criteria: CriteriaResult[];
@@ -588,7 +589,7 @@ function buildShareFallbackCanvas(result: GradeResult, locale: Locale = "en"): H
   });
 
   ctx.font = "600 18px system-ui, -apple-system, Segoe UI, sans-serif";
-  const rangeNoticeLines = wrapCanvasText(ctx, t("AI estimate - not a calibrated confidence interval"), summaryWidth);
+  const rangeNoticeLines = wrapCanvasText(ctx, [listedBasisNotice(result.listed_basis, locale), t("AI estimate - not a calibrated confidence interval")].filter(Boolean).join(" "), summaryWidth);
   const summaryHeight = getWrappedTextHeight(summaryLines, bodyLineHeight);
   const improvementsHeight = improvementLines.reduce(
     (total, lines) => total + Math.max(bodyLineHeight, getWrappedTextHeight(lines, detailLineHeight)) + 16,
@@ -3818,6 +3819,9 @@ export default function Home() {
                             : t("Share")}
                     </button>
                   </div>
+                  {displayedResult.listed_basis && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                    {listedBasisNotice(displayedResult.listed_basis, siteLanguage)}
+                  </p>}
                   <p dir="auto" lang={displayedResult.language} className="mt-4 text-start text-sm leading-6 text-slate-700 md:text-[15px]">{displayedResult.summary}</p>
                   {shareFeedback !== "idle" && shareFeedback !== "copied" ? (
                     <p
@@ -3835,7 +3839,7 @@ export default function Home() {
                     {t(SCORE_RANGE_NOTICE)}
                   </p>
                   <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-500 md:text-sm">
-                    {explainScoreCalculation(displayedResult, siteLanguage)}
+                    <span dir={displayedResult.listed_basis ? "ltr" : undefined}>{explainScoreCalculation(displayedResult, siteLanguage)}</span>
                   </p>
                   <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-500 md:text-sm">
                     {t(SCORE_COMPARISON_NOTICE)}

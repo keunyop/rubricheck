@@ -71,7 +71,7 @@ mock.module("../../../src/lib/abuseTelemetry.ts", { namedExports: {
 const { POST: grade } = await import("../grade/route.ts");
 const { POST: evaluate } = await import("../evaluate/route.ts");
 const { GET: status, POST: claim } = await import("./route.ts");
-const { trialIdentity, reserveTrial, releaseTrial, completeTrial, readTrial } = await import("../../../src/lib/guestTrial.ts");
+const { trialIdentity, reserveTrial, releaseTrial, completeTrial, readTrial, trialPreview } = await import("../../../src/lib/guestTrial.ts");
 const { buildFinalEvaluation } = await import("../../../lib/gradeFinalization.ts");
 const { getEvaluation } = await import("../../../src/lib/evaluationRecovery.ts");
 const token = "a".repeat(64);
@@ -82,6 +82,15 @@ function request(options: { token?: string; ip?: string; email?: string; mode?: 
     ...(options.project ? { "x-project-id": options.project } : {}),
   }, body: JSON.stringify({ mode: options.mode ?? "standard", rubricText: "Evidence: 100 points", assignmentText: options.assignment ?? "A supported argument." }) });
 }
+test("guest estimates disclose the source totals without revealing criteria or feedback", () => {
+  const listed_basis = { unit: "percent" as const, listed_total: 90, stated_total: 100 };
+  const preview = trialPreview({ title: "Example", access_tier: "free", overall_range: [70,80], summary: "Draft",
+    listed_basis, criteria: [], top_improvements: ["Private improvements"] });
+  assert.deepEqual(preview.listed_basis, listed_basis);
+  assert.equal("criteria" in preview, false);
+  assert.equal("top_improvements" in preview, false);
+});
+
 test("guest previews enforce access, one use, retries and account ownership without billing", async t => {
   const env = { ...process.env }, oldFetch = globalThis.fetch;
   process.env.UPSTASH_REDIS_REST_URL = "https://redis.invalid";

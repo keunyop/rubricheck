@@ -1,16 +1,19 @@
-// Only report numbers printed in a single scoring table. Never use a model
-// response to decide that the instructor's rubric is contradictory.
+import type { ListedBasis, Rubric } from "./schema";
+
+// Only use numbers printed in a single scoring table. Labels stay server-side.
 export type ScoreReview =
   | { reason: "points" | "percent"; weights: number[]; total: number }
   | { reason: "image_total"; total: number };
 
 const numberCell = /^\d{1,4}(?:\.\d{1,3})?$/;
 
-function discrepancy(reason: "points" | "percent", weights: number[], total: number): ScoreReview | undefined {
+type Table = { reason: "points" | "percent"; weights: number[]; total: number; labels: string[] };
+
+function discrepancy(reason: "points" | "percent", weights: number[], total: number, labels: string[]): Table | undefined {
   if (weights.length < 3 || weights.length > 50 || !total ||
       weights.some(n => n <= 0 || n > total)) return;
   if (Math.abs(weights.reduce((sum, n) => sum + n, 0) - total) < 1e-6) return;
-  return { reason, weights, total };
+  return { reason, weights, total, labels };
 }
 
 function possiblePoints(lines: string[], footer: number, total: number) {
@@ -19,18 +22,20 @@ function possiblePoints(lines: string[], footer: number, total: number) {
   const earned = lines.findIndex((line, i) => i > header && /^points earned$/i.test(line));
   if (earned < 0 || earned > header + 2 || earned >= footer) return;
   const weights: number[] = [];
-  let description = false;
+  const labels: string[] = [];
+  let description = "";
   for (const line of lines.slice(earned + 1, footer)) {
     if (numberCell.test(line)) {
-      if (!description) return;
+      if (!/\p{L}/u.test(description)) return;
       weights.push(Number(line));
-      description = false;
+      labels.push(description.trim());
+      description = "";
     } else {
       if (/^[\d\s.,%/+-]+$|^\d+(?:\.\d+)?\s*(?:pts?|points?|marks?)$|^possible points$/i.test(line)) return;
-      if (/\p{L}/u.test(line)) description = true;
+      description += " " + line;
     }
   }
-  if (!description) return discrepancy("points", weights, total);
+  if (!description) return discrepancy("points", weights, total, labels);
 }
 
 function percentageRows(lines: string[], footer: number, total: number) {
@@ -44,6 +49,8 @@ function percentageRows(lines: string[], footer: number, total: number) {
   const levels = table.filter(line => /^level\s+\d+\b/i.test(line));
   if (levels.length < 3 || !table.some(line => /^marks$/i.test(line))) return;
   const weights: number[] = [];
+  const labels: string[] = [];
+  let incomplete = false;
   for (let i = 0; i < table.length; i++) {
     const title = /^(\d{1,2})[.)]\s+\p{L}/u.exec(table[i]);
     if (!title) continue;
@@ -53,17 +60,16 @@ function percentageRows(lines: string[], footer: number, total: number) {
       end++;
     }
     const weight = /\((\d{1,3}(?:\.\d{1,3})?)\s*%\)$/.exec(table[end] ?? "");
-    if (!weight) continue;
+    if (!weight) { incomplete = true; continue; }
     if (Number(title[1]) !== weights.length + 1) return;
     weights.push(Number(weight[1]));
+    labels.push(table.slice(i, end + 1).join(" ").replace(/^\d+[.)]\s+/, "").replace(weight[0], "").trim());
     i = end;
   }
-  return discrepancy("percent", weights, total);
+  return discrepancy("percent", weights, total, incomplete ? [] : labels);
 }
 
-// Called only after a failed extraction. A valid structure or successful
-// retry always wins, including for non-additive or unusual grading policies.
-export function reviewScoreMismatch(source: string, images: boolean): ScoreReview | undefined {
+function inspectScoreMismatch(source: string, images: boolean): Table | { reason: "image_total"; total: number } | undefined {
   const lines = source.split(/\r?\n/).map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
   const footers = lines.flatMap((line, i) => /^(?:grand )?total(?:\s*[:=]?\s*\d+(?:\.\d+)?)?$/i.test(line) ? [i] : []);
   if (footers.length !== 1) return;
@@ -89,4 +95,51 @@ export function reviewScoreMismatch(source: string, images: boolean): ScoreRevie
     lines.slice(0, footer).some(line => /^total marks\s*:?\s*100\b/i.test(line));
   if (!detached && !numberCell.test(cell)) return;
   return percentageRows(lines, footer, detached ? 100 : Number(cell));
+}
+
+export function reviewScoreMismatch(source: string, images: boolean): ScoreReview | undefined {
+  const review = inspectScoreMismatch(source, images);
+  if (!review || review.reason === "image_total") return review;
+  return { reason: review.reason, weights: review.weights, total: review.total };
+}
+
+function labelKey(text: string) {
+  return text.normalize("NFKC").toLowerCase().replace(/^\s*\d+[.)]\s+/, "")
+    .replace(/\(\s*\d+(?:\.\d+)?\s*%\s*\)$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+// A conflict can support a listed-criteria estimate only if every row can
+// be independently matched to the extraction. Never infer a missing weight.
+export function listedTable(source: string): Table | undefined {
+  const table = inspectScoreMismatch(source, false);
+  if (!table || table.reason === "image_total" || table.labels.length !== table.weights.length) return;
+  const text = source.replace(/\s+/g, " ");
+  if (/\b(?:missing (?:row|page|criterion|criteria|section)|continued|continues|next page|incomplete table|remaining \d+|excluded?|unscored|either|choose|select (?:one|two|\d+)|only \d+|drop|maximum of|up to \d+ (?:extra|additional)|additional (?:marks|points)|extra (?:marks|points)|alternative scoring|multiply|multiplier|plus \d+)\b/i.test(text)) return;
+  if (/\b(?:(?:marks|points) per|pick (?:any|one|two|\d+)|at most \d+|one of the following)\b/i.test(text)) return;
+  const pages = [...text.matchAll(/\bpage (\d+) of (\d+)\b/gi)];
+  if (pages.some((page, i) => Number(page[1]) !== i + 1 || Number(page[2]) !== pages.length)) return;
+  if (table.reason === "points") {
+    const numbers = table.labels.map(label => /^(\d+)[.)]\s+/.exec(label)?.[1]);
+    if (numbers.some(Boolean) && numbers.some((n, i) => Number(n) !== i + 1)) return;
+    if (table.labels.some(label => /\d+\s*%|\b\d+\s*(?:marks?|pts?|points?)\b/i.test(label))) return;
+  }
+  const labels = table.labels.map(labelKey);
+  if (labels.some(label => !label) || new Set(labels).size !== labels.length) return;
+  return { ...table, labels };
+}
+
+export function matchListedRows(table: Table, rubric: Rubric): ListedBasis | undefined {
+  if (rubric.adjustments?.length || table.weights.length !== rubric.criteria.length) return;
+  const names = rubric.criteria.map(row => labelKey(row.name));
+  if (new Set(names).size !== names.length) return;
+  for (const [i, row] of rubric.criteria.entries()) {
+    if (row.max_score !== table.weights[i] || !names[i]) return;
+    const label = table.labels[i];
+    // A points row can be a full sentence. Allow an exact, unique excerpt.
+    if (names[i] !== label && (table.reason !== "points" || names[i].length < 4 ||
+        !(" " + label + " ").includes(" " + names[i] + " ") ||
+        table.labels.some((other, j) => j !== i && (" " + other + " ").includes(" " + names[i] + " ")))) return;
+  }
+  const sum = Number(table.weights.reduce((n, value) => n + value, 0).toFixed(3));
+  return { unit: table.reason, listed_total: sum, stated_total: table.total };
 }

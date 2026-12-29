@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatOverallScoreDisplay, explainScoreCalculation } from "./scorePresentation.ts";
+import { formatOverallScoreDisplay, explainScoreCalculation, listedBasisNotice } from "./scorePresentation.ts";
+
+test("listed estimates expose both totals in each supported language and identify the actual divisor", () => {
+  for (const unit of ["points", "percent"] as const) {
+    const listed_total = unit === "points" ? 105 : 90;
+    const basis = { unit, listed_total, stated_total: 100 };
+    const messages = new Set<string>();
+    for (const locale of ["en", "ko", "ms", "zh", "hi", "ur", "vi"] as const) {
+      const notice = listedBasisNotice(basis, locale);
+      assert.ok(notice.includes(unit === "points" ? "105" : "90%") && notice.includes("100") && !notice.includes("{"));
+      messages.add(notice);
+    }
+    assert.equal(messages.size, 7);
+    assert.ok(explainScoreCalculation({ overall_range: [60,80], listed_basis: basis, score_calculation: {
+      version: "rubric-sum-v2", range_kind: "uncalibrated_estimate", grading_mode: "standard",
+      rubric_total: listed_total, criteria_range_sum: [listed_total * 0.6, listed_total * 0.8], mode_adjustment: 0,
+    } }).includes("÷ " + listed_total + " × 100"));
+  }
+});
 
 test("display keeps both endpoints even for a narrow estimate", () => {
   for (const [range, expected] of [[[70, 71], "70~71"], [[70, 75], "70~75"], [[70, 80], "70~80"], [[0, 100], "0~100"], [[80, 80], "80"]] as const) {

@@ -22,6 +22,7 @@ test("mode, basis, weights, adjustment rules and duplicate names prevent compari
   assert.equal(compareVersions(early, { ...late, mode: strict }, first, { ...second, mode: strict }), null);
   for (const difference of [
     { grading_basis: "general" as const },
+    { listed_basis: { unit: "percent" as const, listed_total: 90, stated_total: 100 } },
     { criteria: [evidence, { ...claim, max_score: 60 }] },
     { criteria: [claim, claim] },
     { criteria: [evidence] },
