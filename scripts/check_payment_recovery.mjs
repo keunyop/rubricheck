@@ -14,6 +14,7 @@ context.on("weberror", event => errors.push(event.error().message));
 context.setDefaultTimeout(15000);
 let plan = "free", signedIn = true, checkRenewal = true, status = "past_due", renewalAction = "funds";
 let checkout = 0, portal = 0, statusReads = 0, visits = 0, invoiceUnavailable = false;
+let gradeCode = "FREE_LIMIT_REACHED", grades = 0, blockedImpressions = 0;
 await context.route("**/*", async route => {
   const request = route.request();
   if (request.url() === invoiceUrl) {
@@ -28,9 +29,24 @@ await context.route("**/*", async route => {
     json = { signedIn, email: signedIn ? email : null, plan, checkRenewal, remainingEvaluations: 2, creditsBalance: 0 };
   } else if (pathname === "/api/billing/status" && request.method() === "GET") {
     statusReads++;
-    json = { status, renewalAction: status === "past_due" ? renewalAction : null };
+    json = { status, renewalAction: status === "past_due" ? renewalAction : null, renewalReceipt: status === "past_due" ? "test-receipt" : null };
+  } else if (pathname === "/api/billing/notice") {
+    assert.equal(request.headers()["x-renewal-receipt"], "test-receipt");
+    if (request.headers()["x-grading-block"] === "1") blockedImpressions++;
+    return route.fulfill({ status: 204 });
+  } else if (pathname === "/api/evaluate") {
+    grades++;
+    return route.fulfill({ status: gradeCode === "STRICT_MODE_LOCKED" ? 403 : 429, json: {
+      code: gradeCode, ...(gradeCode === "FREE_LIMIT_REACHED" ? { action: "SHOW_INTERSTITIAL", freeLimit: 3 } : {}),
+    } });
   } else if (pathname === "/api/billing/status") {
     assert.deepEqual(request.postDataJSON(), { email });
+    if (request.isNavigationRequest()) {
+      assert.equal(request.method(), "POST");
+      // The browser follows a fulfilled redirect outside Playwright's first
+      // route handler. Use a real local page as the stand-in for Stripe.
+      return route.fulfill({ status: 303, headers: { location: base + "/billing/manage?mock=invoice" } });
+    }
     if (invoiceUnavailable) return route.fulfill({ status: 409, json: { code: "NO_RENEWAL" } });
     json = { url: invoiceUrl };
   } else if (pathname === "/api/billing/portal") {
@@ -118,6 +134,86 @@ try {
   await fits(page);
   assert.deepEqual(errors, []);
   console.log("PASS stale account checkout conflict and Korean localization");
+  checkRenewal = false;
+  await page.goto(base + "/workspace");
+  await page.getByRole("button", { name: "Text", exact: true }).first().click();
+  await page.getByRole("button", { name: "Text", exact: true }).nth(1).click();
+  const draft = page.getByPlaceholder("Paste assignment text here");
+  await page.getByPlaceholder("Paste rubric text here").fill("Evidence 60 points. Analysis 40 points.");
+  await draft.fill("Keep this exact assignment in the grading tab.");
+  const grade = page.getByRole("button", { name: "Grade my assignment", exact: true });
+  const strict = page.getByRole("button", { name: "Strict Mode", exact: true });
+  const dialog = page.locator("dialog[open]");
+  const invoice = dialog.getByRole("button", { name: /Open invoice in Stripe/ });
+  status = "none";
+  await grade.click();
+  await dialog.getByText("Free trial limit reached", { exact: true }).waitFor();
+  assert.equal(await invoice.count(), 0);
+  await page.keyboard.press("Escape");
+  await strict.click();
+  await dialog.getByText("Strict Mode is locked", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(blockedImpressions, 0);
+  status = "past_due";
+  gradeCode = "ABUSE_BLOCKED";
+  const beforeReads = statusReads;
+  await grade.click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Grade my assignment", exact: true }).waitFor();
+  assert.equal(statusReads, beforeReads);
+  assert.equal(await dialog.count(), 0);
+  gradeCode = "FREE_LIMIT_REACHED";
+  await strict.click();
+  await invoice.waitFor();
+  await page.keyboard.press("Escape");
+  const recorded = page.waitForRequest(req => req.headers()["x-grading-block"] === "1");
+  await grade.click();
+  await invoice.waitFor();
+  await recorded;
+  await fits(page);
+  const submissions = grades;
+  const [tab] = await Promise.all([context.waitForEvent("page"), invoice.click()]);
+  await tab.waitForURL(base + "/billing/manage?mock=invoice");
+  await tab.getByRole("heading", { name: "Billing and refunds" }).waitFor();
+  status = "active"; plan = "pro";
+  await tab.close();
+  await page.bringToFront();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await dialog.getByText(/Pro is active/).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await draft.inputValue(), "Keep this exact assignment in the grading tab.");
+  assert.equal(grades, submissions);
+  assert.equal(checkout, 1);
+  assert.ok(blockedImpressions > 0);
+  gradeCode = "STRICT_MODE_LOCKED";
+  status = "past_due";
+  await strict.click();
+  await invoice.waitFor();
+  assert.equal(grades, submissions + 1);
+  assert.deepEqual(errors, []);
+  console.log("PASS standard and strict grading, fresh and stale access, preserved draft, measured exposure, no auto-resubmit");
+  if (process.env.ADMIN_SECRET === "local-renewal-fixture") {
+    await context.addCookies([{ name: "admin_secret", value: "local-renewal-fixture", url: base }]);
+    await context.route("**/api/admin/**", async route => {
+      if (new URL(route.request().url()).pathname !== "/api/admin/growth") {
+        return route.fulfill({ status: 503, json: {} });
+      }
+      return route.fulfill({ json: {
+        available: true, complete: true, funnel: [], acquisition: [], failures: {}, validationReasons: {},
+        renewals: {
+          all: { shown: 5, opened: 3, restored: 3, restoredAfterOpen: 2, rate: 0.6 },
+          grading: { shown: 2, opened: 1, restored: 1, restoredAfterOpen: 1, rate: 0.5 },
+        },
+      } });
+    });
+    await page.goto(base + "/admin");
+    await page.getByRole("button", { name: "Review growth" }).click();
+    await page.getByRole("row", { name: /All notices.*60\.0%/ }).waitFor();
+    await page.getByRole("row", { name: /Grading blocked.*50\.0%/ }).waitFor();
+    await fits(page);
+    assert.deepEqual(errors, []);
+    console.log("PASS admin reports separate all-notice and grading recovery rates");
+  }
 } finally {
   await browser.close();
 }

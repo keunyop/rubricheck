@@ -16,7 +16,7 @@ const free = {
 const paid = { ...free, access_tier: "topup", top_improvements: ["Improve evidence", "Explain the argument", "Review the conclusion"], criteria: [{ ...free.criteria[0],
   detailed_breakdown: "Use a cited source in paragraph two.\nExplain how it supports the argument.",
   detailed_breakdown_locked: false }] };
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 const report = [];
 async function scenario(name, run) {
   if (process.env.TEST_SCENARIO && !name.includes(process.env.TEST_SCENARIO)) return;
@@ -30,7 +30,7 @@ async function scenario(name, run) {
     let json = {};
     let status = 200;
     if (pathname === "/api/account/summary") json = { signedIn: true, email: "test@example.com", plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
-    else if (pathname === "/api/billing/status") json = { status: "past_due", hasProSubscription: false };
+    else if (pathname === "/api/billing/status") json = { status: state.billingStatus ?? "none", hasProSubscription: false };
     else if (pathname === "/api/credits/refund" && route.request().method() === "GET") json = { supported: false };
     else if (pathname === "/api/billing/portal") { state.portals++; status = 503; }
     else if (pathname === "/api/workspace") json = { projects: [], assignments: [] };
@@ -93,6 +93,7 @@ function proCheckout(page) {
 try {
   await scenario("past-due account can review payment without a second checkout", async (page, _context, state) => {
     state.portals = 0;
+    state.billingStatus = "past_due";
     await page.setViewportSize({ width: 375, height: 820 });
     await page.goto(base + "/billing/manage");
     await page.getByText("Payment overdue", { exact: true }).waitFor();

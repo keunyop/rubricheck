@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type Stripe from "stripe";
+import { recordRestoredRenewal } from "./renewalMetrics";
 import { PRO_ANNUAL_LOOKUP_KEY, PRO_MONTHLY_LOOKUP_KEY } from "../config/proCheckout.ts";
 import { growthEnabled, growthHash } from "./growthServer";
 import { callSupabaseRpc } from "./supabaseRest";
@@ -59,6 +60,7 @@ export async function recordStripeGrowth(event: Stripe.Event, stripe: Stripe) {
     const subRef = invoice.parent?.subscription_details?.subscription;
     if (!subRef || invoice.status !== "paid" || invoice.amount_paid <= 0) return;
     const sub = await stripe.subscriptions.retrieve(typeof subRef === "string" ? subRef : subRef.id, stripeGrowthOptions);
+    if (event.livemode) await recordRestoredRenewal(invoice, sub).catch(() => undefined);
     await save(`invoice:${invoice.id}`, await account(sub.metadata, invoice.customer, invoice.customer_email), invoice.status_transitions.paid_at ?? event.created, subscriptionProduct(sub), invoicePaymentKind(invoice.billing_reason), invoice.amount_paid, invoice.currency);
   } else if (event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;

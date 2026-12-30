@@ -12,12 +12,13 @@ if (modulePath && !/\.m?js$/.test(modulePath)) modulePath = join(modulePath, "in
 const { chromium } = await import(modulePath ? pathToFileURL(modulePath).href : "playwright");
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 assert.ok(["localhost", "127.0.0.1"].includes(new URL(base).hostname), "Only use a local server");
-const directory = "doc/verification/ui";
+const directory = process.env.UI_REPORT_DIR ?? "doc/verification/ui";
 mkdirSync(directory, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 const context = await browser.newContext({ reducedMotion: "reduce" });
 const errors = [], checks = [], dimensions = [];
 let signedIn = false, codeRequests = 0, verifyRequests = 0, checkoutRequests = 0;
+let billingStatus = "none";
 await context.route("**/*", async route => {
   const request = route.request(), url = new URL(request.url());
   if (url.origin !== new URL(base).origin) return route.abort();
@@ -25,7 +26,7 @@ await context.route("**/*", async route => {
   const path = url.pathname;
   let json = {}, status = 200;
   if (path === "/api/account/summary") json = { signedIn, email: signedIn ? "student@example.com" : null, plan: "free", remainingEvaluations: 3, creditsBalance: 0 };
-  else if (path === "/api/billing/status" && request.method() === "GET") json = { status: "active" };
+  else if (path === "/api/billing/status" && request.method() === "GET") json = { status: billingStatus };
   else if (path === "/api/credits/refund" && request.method() === "GET") json = { supported: true, refundableCredits: 2, refundableAmount: 499, currency: "usd" };
   else if (path === "/api/account/preferences") json = { preferences: null };
   else if (path === "/api/entitlement") json = { plan: "free", status: "needs_restore" };
@@ -197,6 +198,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("group", { name: "Plan type" }).getByRole("button", { name: /^Pro / }).click();
   await page.screenshot({ path: join(directory, "pricing-desktop.png"), fullPage: true });
+  billingStatus = "active";
   await ready("/billing/manage");
   for (const name of ["Manage or cancel subscription", "Refund unused top-ups"]) {
     const opener = page.getByRole("button", { name, exact: true });

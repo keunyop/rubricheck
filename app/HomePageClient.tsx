@@ -25,7 +25,7 @@ import { translate } from "../src/i18n/translate";
 import type { Locale } from "../src/i18n/config";
 import { ResultLanguageSelect, useResultTranslation } from "./components/ResultLanguageSelect";
 import { useAccountSummary } from "./components/AccountSummaryProvider";
-import { WorkspaceRenewalNotice } from "./components/RenewalNotice";
+import { GradingRenewalGate, WorkspaceRenewalNotice } from "./components/RenewalNotice";
 import { AccountStatusPill } from "./components/AccountStatusPill";
 import { ProBadge } from "./components/ProBadge";
 import { AssignmentSidebar, WorkspaceIcon } from "./components/AssignmentSidebar";
@@ -948,7 +948,7 @@ export default function Home() {
   const [editableRubric, setEditableRubric] = useState<{ files: File[]; text: string } | null>(null);
   const [openAiTimeoutCount, setOpenAiTimeoutCount] = useState(0);
   const [showRedisWarning, setShowRedisWarning] = useState(false);
-  const [showDailyLimitAlert, setShowDailyLimitAlert] = useState(false);
+  const [showDailyLimitAlert, setShowDailyLimitAlert] = useState<boolean | "compare">(false);
   const [limitSaveFailed, setLimitSaveFailed] = useState(false);
   const [lastFreeResult, setLastFreeResult] = useState<string | null>(null);
   const [dailyLimitValue, setDailyLimitValue] = useState<number | null>(null);
@@ -2651,6 +2651,11 @@ export default function Home() {
         return;
       }
 
+      if (response.status === 403 && apiCode === "STRICT_MODE_LOCKED" && signedInEmail) {
+        openStrictModeUpgradeModal();
+        return;
+      }
+
       if (!response.ok) {
         if (apiCode === "TRIAL_INPUT_TOO_LONG" && canPreviewAsGuest &&
           rememberOversizedFiles(apiErrorResponse.details?.rubricLength, apiErrorResponse.details?.assignmentLength)) return;
@@ -3507,7 +3512,7 @@ export default function Home() {
               <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-2 text-sm text-slate-700">
                 <span>{t("You used {count} free evaluations for this account.", { count: dailyLimitValue ?? FREE_TRIAL_EVALUATIONS })}</span>
                 <button type="button" className="min-h-11 font-semibold text-indigo-700 underline underline-offset-2"
-                  onClick={() => { setLimitSaveFailed(false); setShowDailyLimitAlert(true); }}>
+                  onClick={() => { setLimitSaveFailed(false); setShowDailyLimitAlert("compare"); }}>
                   {t("Compare Pro and credits")}
                 </button>
               </div>
@@ -3546,6 +3551,7 @@ export default function Home() {
 
         {showDailyLimitAlert ? (
           <Modal titleId="daily-limit-title" closeLabel={t("Close daily limit warning")} onClose={() => setShowDailyLimitAlert(false)} alert>
+            <GradingRenewalGate key={signedInEmail} compareOnly={showDailyLimitAlert === "compare"} titleId="daily-limit-title" close={() => setShowDailyLimitAlert(false)}>
               <h2 id="daily-limit-title" className="text-lg font-semibold text-slate-900"> {t("Free trial limit reached")} </h2>
               <p className="mt-2 text-sm text-slate-600">
                 {SHOW_ACCOUNT_AND_PRICING
@@ -3565,11 +3571,13 @@ export default function Home() {
                 className="mt-3 min-h-11 w-full rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
                 {t("Close")}
               </button>
+            </GradingRenewalGate>
           </Modal>
         ) : null}
 
         {showStrictModeUpgradeModal ? (
           <Modal titleId="strict-mode-upgrade-title" closeLabel={t("Close Strict Mode upgrade prompt")} onClose={() => setShowStrictModeUpgradeModal(false)}>
+            <GradingRenewalGate key={signedInEmail} titleId="strict-mode-upgrade-title" close={() => setShowStrictModeUpgradeModal(false)}>
               <div className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700"> {t("Strict Mode")} </div>
               <h2 id="strict-mode-upgrade-title" className="mt-3 text-lg font-semibold text-slate-900"> {t("Strict Mode is locked")} </h2>
               <p className="mt-2 text-sm text-slate-600"> {t("Strict Mode is available with Pro or purchased top-ups.")} </p>
@@ -3586,6 +3594,7 @@ export default function Home() {
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
                 > {t("Go to Pricing")} </button>
               </div>
+            </GradingRenewalGate>
           </Modal>
         ) : null}
 

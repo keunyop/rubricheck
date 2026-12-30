@@ -1,6 +1,30 @@
 "use client";
 import { useState } from "react";
 import type { GrowthReport } from "../../src/lib/growthReport";
+import type { summarizeRenewals } from "../../src/lib/renewalMetrics";
+type Renewals = ReturnType<typeof summarizeRenewals>;
+
+function RenewalReport({ data }: { data?: Renewals | null }) {
+  return <section className="space-y-2 rounded-lg border border-slate-200 p-4" aria-labelledby="renewal-heading">
+    <h3 id="renewal-heading" className="font-semibold">Overdue Pro renewals</h3>
+    {!data ? <p>Recovery data is unavailable.</p> : <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead><tr>{["Notice", "Shown", "Invoice link issued", "Recovered", "Recovered after link", "Recovery rate"].map(label =>
+            <th key={label} className="p-2">{label}</th>)}</tr></thead>
+          <tbody>{([["All notices", data.all], ["Grading blocked", data.grading]] as const).map(([label, row]) =>
+            <tr className="border-t" key={label}><th className="p-2">{label}</th>
+              <td className="p-2">{row.shown}</td><td className="p-2">{row.opened}</td>
+              <td className="p-2">{row.restored}</td><td className="p-2">{row.restoredAfterOpen}</td>
+              <td className="p-2">{row.shown ? rateText(row.rate) : "—"}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p>Each row counts one invoice per first visible notice of that kind in the selected period. Rows can overlap.
+        Recovery rate is the share paid with Pro active by the end of the period. Automatic retries count too.
+        Recent invoices may still recover. Only measured visits are included.</p>
+    </>}
+  </section>;
+}
 
 function rateText(rate: number | null) {
   return rate === null ? "Unavailable" : (100 * rate).toFixed(1) + "%";
@@ -22,7 +46,7 @@ function FirstPaymentCohort({ cohort }: { cohort: GrowthReport["revenueCohort"] 
 }
 
 export function GrowthPanel() {
-  const [days,setDays]=useState("30"),[report,setReport]=useState<GrowthReport|null>(null),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+  const [days,setDays]=useState("30"),[report,setReport]=useState<(GrowthReport & {renewals?: Renewals | null})|null>(null),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   async function load() {
     setBusy(true); setMessage("");
     try { const res=await fetch(`/api/admin/growth?days=${days}`,{cache:"no-store"}); const data=await res.json(); if (!res.ok || !data.available) {setReport(null);setMessage(data.reason ?? "Admin access or data is unavailable.");} else setReport(data); }
@@ -38,6 +62,7 @@ export function GrowthPanel() {
       <p>{report.coverage} The result-to-checkout step uses the first observed view per person in this period with a matching successful evaluation or guest preview. First-purchase rates exclude known previous payers and accounts with unknown prior payment history.</p>
       {!report.complete && <p role="alert">Report exceeds 50,000 rows. Narrow the period; rates are withheld.</p>}
       {report.revenueCohort && <FirstPaymentCohort cohort={report.revenueCohort} />}
+      <RenewalReport data={report.renewals} />
       <p>Collection started: {report.collectionStartedAt ?? "No events collected"}. Failures: server {report.failures.server}, validation {report.failures.validation}, access {report.failures.access}, network {report.failures.network}.</p>
       <p>Validation reasons (new events only): input {report.validationReasons.validation_input}, file {report.validationReasons.validation_file}, rubric {report.validationReasons.validation_rubric}, pending retry {report.validationReasons.validation_pending}, other {report.validationReasons.validation_other}. Earlier validation events have no reason detail.</p>
       <div className="overflow-x-auto"><table className="w-full text-left"><caption className="sr-only">Conversion by journey, first source and country</caption><thead><tr>{["Step","Journey / source / country","Mature users","Converted","Pending","Rate"].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead><tbody>{report.funnel.map((r,i)=><tr key={i} className="border-t"><td className="p-2">{r.step}</td><td className="p-2">{r.journey} / {r.source} / {r.country}</td><td className="p-2">{r.eligible}</td><td className="p-2">{r.converted}</td><td className="p-2">{r.pending}</td><td className="p-2">{r.rate===null?"Unavailable":(100*r.rate).toFixed(1)+"%"}</td></tr>)}</tbody></table></div>

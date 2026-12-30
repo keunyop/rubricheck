@@ -89,7 +89,7 @@ export function PricingClient() {
     refreshAccountSummary,
     clearAccountSummary,
   } = useAccountSummary();
-  const { renewalDue, reportBlockedCheckout } = useRenewalDue();
+  const { renewalDue, receipt, reportBlockedCheckout } = useRenewalDue();
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showBillingMenu, setShowBillingMenu] = useState(false);
   const params = useSearchParams();
@@ -481,7 +481,7 @@ export function PricingClient() {
       <div className="mx-auto w-full max-w-4xl space-y-8">
         <section className="bg-white sm:px-8">
           <SubpageBackHomeLink evaluationId={returnEvaluationId} className="mb-3 inline-block text-sm font-medium text-indigo-700 transition hover:text-indigo-600" />
-          {renewalDue && <RenewalNotice />}
+          {renewalDue && <RenewalNotice receipt={receipt} />}
           <div className="border-b border-slate-100 pb-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">

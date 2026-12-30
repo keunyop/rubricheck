@@ -118,6 +118,28 @@ test("recheck rejects switched sessions, ended subscriptions, paid recoveries an
   assert.equal(invoiceReads, 0);
 });
 
+test("grading form opens the verified invoice with a GET redirect and preserves the billing fallback", async () => {
+  const submit = (owner = email, origin = "https://example.invalid") => POST(new Request(url, {
+    method: "POST", headers: { origin }, body: new URLSearchParams({ email: owner, invoice: "in_older" }),
+  }));
+  assert.equal((await submit(email, "https://other.invalid")).status, 403);
+  const fallback = "https://example.invalid/billing/manage";
+  assert.equal((await submit("other@example.invalid")).headers.get("location"), fallback);
+  assert.equal(invoiceReads, 0);
+  const response = await submit();
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), invoiceUrl);
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+  overrides = { status: "paid" };
+  assert.equal((await submit()).headers.get("location"), fallback);
+  overrides = {};
+  status = "canceled";
+  assert.equal((await submit()).headers.get("location"), fallback);
+  session = null;
+  assert.equal((await submit()).headers.get("location"), fallback);
+});
+
 test("an invoice must still be payable and belong to the verified customer and selected Pro renewal", async () => {
   assert.equal((await (await read()).json()).renewalAction, "review");
   for (overrides of [
