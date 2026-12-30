@@ -28,6 +28,7 @@ type CreditRefundSummaryResponse = {
 
 type BillingStatusResponse = {
   status?: "none" | "active" | "canceling" | "canceled" | "lifetime" | "past_due";
+  renewalAction?: "replace" | "funds" | "authenticate" | "review" | null;
   cancelAtPeriodEnd?: boolean;
   currentPeriodEnd?: number | null;
   code?: string;
@@ -96,6 +97,8 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
   const [billingStatus, setBillingStatus] = useState<NonNullable<BillingStatusResponse["status"]>>("none");
   const [billingStatusPeriodEnd, setBillingStatusPeriodEnd] = useState<number | null>(null);
   const [billingStatusError, setBillingStatusError] = useState("");
+  const [renewalAction, setRenewalAction] = useState<BillingStatusResponse["renewalAction"]>(null);
+  const [invoiceError, setInvoiceError] = useState(false);
   const hasProAccess = accountPlan === "pro";
   const pastDue = billingStatus === "past_due";
   const hasManageableSubscription = billingStatus === "active" || billingStatus === "canceling" || pastDue;
@@ -126,6 +129,7 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
         setBillingStatus(
           data.status === "active" || data.status === "canceling" || data.status === "canceled" || data.status === "lifetime" || data.status === "past_due" ? data.status : "none",
         );
+        setRenewalAction(data.renewalAction ?? null);
         setBillingStatusPeriodEnd(
           typeof data.currentPeriodEnd === "number" && Number.isFinite(data.currentPeriodEnd) ? data.currentPeriodEnd : null,
         );
@@ -202,6 +206,28 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
     }
 
     setShowBillingPortalConfirm(true);
+  }
+
+  async function openRenewalInvoice() {
+    if (!signedInEmail || !pastDue || !renewalAction || isOpeningBillingPortal) return;
+    setIsOpeningBillingPortal(true);
+    setInvoiceError(false);
+    try {
+      const response = await fetch("/api/billing/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: signedInEmail }),
+      });
+      const data: CheckoutResponse = await response.json();
+      if (!response.ok || !data.url?.startsWith("https://invoice.stripe.com/")) {
+        throw new Error("INVOICE_UNAVAILABLE");
+      }
+      window.location.assign(data.url);
+    } catch {
+      setInvoiceError(true);
+    } finally {
+      setIsOpeningBillingPortal(false);
+    }
   }
 
   async function handleOpenBillingPortal() {
@@ -330,7 +356,7 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
               {shouldShowSubscriptionSection ? (
                 <div className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Subscription status")}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Subscription status")}</p>
                     {billingStatus === "canceling" ? (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800"> {t("Cancellation scheduled")} </span>
                     ) : null}
@@ -366,7 +392,15 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
                 <>
                   <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                     {pastDue
-                      ? t("Your Pro payment is overdue. Check your invoice and payment method in Stripe before starting another subscription.")
+                      ? renewalAction === "funds"
+                        ? t("There were insufficient funds. Check your balance or use another payment method for this invoice.")
+                        : renewalAction === "replace"
+                        ? t("Use a different payment method for this invoice. The current one cannot be retried.")
+                        : renewalAction === "authenticate"
+                        ? t("Open the invoice and complete the verification requested by your bank.")
+                        : renewalAction === "review"
+                        ? t("Your renewal was declined. Try another payment method or contact your payment provider.")
+                        : t("Your Pro payment is overdue. Check your invoice and payment method in Stripe before starting another subscription.")
                       : !hasManageableSubscription
                       ? t("Subscription details are still syncing. Please refresh shortly if you recently changed billing.")
                       : billingStatus === "canceling"
@@ -375,6 +409,16 @@ function BillingManageView({ account }: { account: ReturnType<typeof useAccountS
                         : t("Renewal is canceled. Pro access remains active until the current billing period ends.")
                       : t("Canceling stops the next renewal. Pro access remains active until the current billing period ends.")}
                   </p>
+                  {pastDue && renewalAction && <>
+                    <button type="button" onClick={() => void openRenewalInvoice()} disabled={isOpeningBillingPortal}
+                      className="mt-4 min-h-11 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60">
+                      {t("Open invoice in Stripe")}
+                    </button>
+                    {invoiceError && <p role="alert" className="mt-2 text-sm text-red-700">
+                      {t("The invoice is unavailable. Refresh this page or review your payment in Stripe.")}
+                    </p>}
+                    <p className="mt-4 text-sm text-slate-600">{t("If you change payment methods, also check the default for future renewals.")}</p>
+                  </>}
                   {billingPortalError ? (
                     <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                       {billingPortalError}

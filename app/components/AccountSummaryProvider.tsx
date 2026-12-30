@@ -18,6 +18,7 @@ type AccountSummaryResponse = {
   signedIn?: boolean;
   email?: string | null;
   plan?: AccountPlan;
+  checkRenewal?: boolean;
   remainingEvaluations?: number | null;
   creditsBalance?: number | null;
 };
@@ -25,6 +26,7 @@ type AccountSummaryResponse = {
 type AccountSummaryState = {
   signedInEmail: string;
   accountPlan: AccountPlan;
+  checkRenewal: boolean;
   remainingEvaluations: number | null;
   creditBalance: number | null;
   hasLoadedAccountSummary: boolean;
@@ -42,6 +44,7 @@ function normalizeCount(value: unknown): number | null {
 export function AccountSummaryProvider({ children }: { children: ReactNode }) {
   const [signedInEmail, setSignedInEmail] = useState("");
   const [accountPlan, setAccountPlan] = useState<AccountPlan>("free");
+  const [checkRenewal, setCheckRenewal] = useState(false);
   const [remainingEvaluations, setRemainingEvaluations] = useState<number | null>(null);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [hasLoadedAccountSummary, setHasLoadedAccountSummary] = useState(false);
@@ -54,6 +57,7 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
   const applySignedOutSummary = useCallback(() => {
     setSignedInEmail("");
     setAccountPlan("free");
+    setCheckRenewal(false);
     setRemainingEvaluations(null);
     setCreditBalance(null);
     setHasLoadedAccountSummary(true);
@@ -82,6 +86,7 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
         if (response.ok && data?.signedIn === true && email) {
           setSignedInEmail(email);
           setAccountPlan(data.plan === "pro" || data.plan === "topup" ? data.plan : "free");
+          setCheckRenewal(data.checkRenewal === true && data.plan !== "pro");
           setRemainingEvaluations(normalizeCount(data.remainingEvaluations));
           setCreditBalance(normalizeCount(data.creditsBalance));
           setHasLoadedAccountSummary(true);
@@ -118,6 +123,7 @@ export function AccountSummaryProvider({ children }: { children: ReactNode }) {
       value={{
         signedInEmail,
         accountPlan,
+        checkRenewal,
         remainingEvaluations,
         creditBalance,
         hasLoadedAccountSummary,

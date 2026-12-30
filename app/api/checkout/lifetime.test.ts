@@ -6,6 +6,7 @@ import { includesProLookupKey, PRO_LIFETIME_STRIPE_PRICE_ID, SANDBOX_MONTHLY_LOO
 let email: string | null = null;
 let activePro = false;
 let customers: { id: string; email: string }[] = [];
+let subscriptions: Record<string, { status: string; key: string }[]> = {};
 let priceOverrides: Record<string, unknown> = {};
 const retrievedPrices: string[] = [];
 const priceLookups: string[] = [];
@@ -34,7 +35,11 @@ mock.module("stripe", { defaultExport: class {
     },
   };
   customers = { list: async () => ({ data: customers }), search: async () => ({ data: [] }) };
-  subscriptions = { list: async () => ({ data: [] }) };
+  subscriptions = { list: async ({ customer }: { customer: string }) => ({
+    data: (subscriptions[customer] ?? []).map(({ status, key }) => ({
+      id: "sub_test", status, items: { data: [{ price: { lookup_key: key }, current_period_end: 2000000000 }] },
+    })),
+  }) };
 } });
 mock.module("../../../src/lib/credits.ts", { namedExports: {
   getCreditBalanceForTarget: async ({ customerId }: { customerId: string }) =>
@@ -67,6 +72,7 @@ const { POST } = await import("./route.ts");
 beforeEach(() => {
   email = null; activePro = false; priceOverrides = {};
   customers = [];
+  subscriptions = {};
   retrievedPrices.length = 0; priceLookups.length = 0; checkoutParams.length = 0;
   process.env.NEXT_PUBLIC_APP_URL = "https://rubricheck.com";
   process.env.STRIPE_SECRET_KEY = "test-only-no-network";
@@ -95,6 +101,32 @@ test("subscription checkout reuses the signed-in credit owner and ignores unveri
   assert.equal(response.status, 200);
   assert.equal(checkoutParams[0].customer, "cus_credits");
   assert.equal(checkoutParams[0].customer_email, undefined);
+});
+
+test("an overdue Pro renewal blocks a second Pro purchase, including legacy and annual plans", async () => {
+  email = "student@example.com";
+  customers = [{ id: "cus_empty", email }, { id: "cus_overdue", email }];
+  for (const key of ["pro_monthly", "pro_annual", "pro_monthly_usd_v1", "pro_annual_usd_v1"]) {
+    subscriptions.cus_overdue = [{ status: "past_due", key }];
+    for (const plan of ["monthly", "annual", "lifetime"]) {
+      const response = await request({ plan });
+      assert.equal(response.status, 409);
+      assert.equal((await response.json()).code, "PRO_RENEWAL_DUE");
+    }
+  }
+  subscriptions.cus_empty = [{ status: "trialing", key: "pro_monthly" }];
+  assert.equal((await (await request({ plan: "monthly" })).json()).code, "ALREADY_PRO_ACTIVE");
+  assert.deepEqual(checkoutParams, []);
+  assert.deepEqual(priceLookups, []);
+  assert.deepEqual(retrievedPrices, []);
+});
+
+test("an ended subscription and unrelated failed payment still allow a new subscription", async () => {
+  email = "student@example.com";
+  customers = [{ id: "cus_old", email }];
+  subscriptions.cus_old = [{ status: "canceled", key: "pro_monthly" }, { status: "past_due", key: "unrelated" }];
+  assert.equal((await request({ plan: "annual" })).status, 200);
+  assert.equal(checkoutParams.length, 1);
 });
 
 test("lifetime checkout requires login before contacting Stripe", async () => {

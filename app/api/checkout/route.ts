@@ -1,8 +1,8 @@
 import { findEvaluationCheckout, createEvaluationCheckout, validateCheckoutEvaluation } from "../../../src/lib/evaluationCheckout";
 import Stripe from "stripe";
+import { findProBillingMatch, getBillingStatus } from "../../../src/lib/proBilling";
 import {
   getLookupKeyForProCheckoutPlan,
-  includesProLookupKey,
   isProCheckoutPlanAvailable,
   PRO_LIFETIME_STRIPE_PRICE_ID,
   SANDBOX_MONTHLY_LOOKUP_KEY,
@@ -55,28 +55,6 @@ function escapeStripeSearchValue(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-function getSubscriptionLookupKeys(subscription: Stripe.Subscription): string[] {
-  return subscription.items.data
-    .map((item) => {
-      const price = item.price;
-      if (!price || typeof price === "string") {
-        return null;
-      }
-
-      return typeof price.lookup_key === "string" ? price.lookup_key.trim() : null;
-    })
-    .filter((value): value is string => Boolean(value));
-}
-
-function isActiveProSubscription(subscription: Stripe.Subscription): boolean {
-  const isPro = includesProLookupKey(getSubscriptionLookupKeys(subscription));
-  if (!isPro) {
-    return false;
-  }
-
-  return subscription.status === "active" || subscription.status === "trialing";
-}
-
 async function findCustomerIdsByEmail(email: string): Promise<string[]> {
   const stripe = getStripeClient();
   // Listing by exact email also sees a customer created by a recent credit checkout.
@@ -87,24 +65,6 @@ async function findCustomerIdsByEmail(email: string): Promise<string[]> {
     .filter((customer) => normalizeEmail(customer.email) === email)
     .map((customer) => customer.id.trim())
     .filter(Boolean);
-}
-
-async function hasActiveProSubscription(customerIds: string[]): Promise<boolean> {
-  const stripe = getStripeClient();
-  for (const customerId of customerIds) {
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customerId,
-      status: "all",
-      limit: 20,
-      expand: ["data.items.data.price"],
-    });
-
-    if (subscriptions.data.some((subscription) => isActiveProSubscription(subscription))) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 export async function POST(request: Request) {
@@ -173,7 +133,11 @@ export async function POST(request: Request) {
     const alreadyActivePro = isActiveProAccountEntitlement(accountEntitlement) ||
       Boolean(await resolveActiveEntitlementByVerifiedEmail(requestEmail));
     const customerIds = alreadyActivePro ? [] : await findCustomerIdsByEmail(requestEmail);
-    if (alreadyActivePro || await hasActiveProSubscription(customerIds)) {
+    const billing = alreadyActivePro ? "active" : getBillingStatus(await findProBillingMatch(getStripeClient(), customerIds));
+    if (billing === "past_due") {
+      return respond(errorResponse(context, 409, "PRO_RENEWAL_DUE", "Review the existing Pro invoice before starting another subscription."), "error");
+    }
+    if (billing === "active" || billing === "canceling") {
       return respond(
         errorResponse(
           context,

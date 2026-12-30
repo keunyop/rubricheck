@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Modal } from "../components/Modal";
 import { useAccountSummary } from "../components/AccountSummaryProvider";
+import { RenewalNotice, useRenewalDue } from "../components/RenewalNotice";
 import { AccountStatusPill } from "../components/AccountStatusPill";
 import { PlanComparison } from "../components/PlanComparison";
 import { SubpageBackHomeLink } from "../components/SubpageBackHomeLink";
@@ -88,6 +89,7 @@ export function PricingClient() {
     refreshAccountSummary,
     clearAccountSummary,
   } = useAccountSummary();
+  const { renewalDue, reportBlockedCheckout } = useRenewalDue();
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showBillingMenu, setShowBillingMenu] = useState(false);
   const params = useSearchParams();
@@ -270,7 +272,11 @@ export function PricingClient() {
         openLoginModal(undefined, true);
         return;
       }
-      if (code === "ALREADY_PRO_ACTIVE") {
+      if (code === "PRO_RENEWAL_DUE") {
+        // Covers a stale or missing account summary. Keep the evaluation in
+        // this tab and let the customer review their existing invoice.
+        reportBlockedCheckout();
+      } else if (code === "ALREADY_PRO_ACTIVE") {
         setCheckoutError(t("This account already has an active Pro subscription."));
       } else {
         setCheckoutError(t("Unable to start checkout right now. Please try again."));
@@ -475,6 +481,7 @@ export function PricingClient() {
       <div className="mx-auto w-full max-w-4xl space-y-8">
         <section className="bg-white sm:px-8">
           <SubpageBackHomeLink evaluationId={returnEvaluationId} className="mb-3 inline-block text-sm font-medium text-indigo-700 transition hover:text-indigo-600" />
+          {renewalDue && <RenewalNotice />}
           <div className="border-b border-slate-100 pb-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
@@ -679,7 +686,11 @@ export function PricingClient() {
                 </p>
               ) : null}
               {signedInEmail ? (
-                accountPlan === "pro" ? (
+                renewalDue ? (
+                  <Link href={href("/billing/manage")} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">
+                    {t("Review invoice")} <span aria-hidden="true" className="mx-1">↗</span>
+                  </Link>
+                ) : accountPlan === "pro" ? (
                   <div className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700"> {t("Manage subscription changes from the billing and refunds page.")} </div>
                 ) : (
                   <button

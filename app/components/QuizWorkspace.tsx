@@ -4,6 +4,7 @@ import { useRef, type ComponentProps } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { QuizSidebar } from "./QuizSidebar";
+import { WorkspaceRenewalNotice } from "./RenewalNotice";
 import { useLanguage } from "./LanguageProvider";
 import type { QuizLibrary } from "../../src/lib/quizTypes";
 import styles from "../quizzes/quiz.module.css";
@@ -31,7 +32,7 @@ export function QuizWorkspace({ children, access, ...sidebar }: Omit<ComponentPr
             {[["/product", "Meet RubriCheck"], ["/help", "Help center"]].map(([url, label]) => <Link key={url} href={href(url)} target="_blank" rel="noopener">{t(label)} <span aria-hidden="true">↗</span><span className="sr-only"> ({t("opens in a new tab")})</span></Link>)}
           </nav>
         </header>
-        <div className={styles.workspaceBody}>{children}</div>
+        <div className={styles.workspaceBody}><WorkspaceRenewalNotice />{children}</div>
       </div>
     </main>
   </QuizSidebar>;

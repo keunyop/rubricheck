@@ -13,16 +13,25 @@ import {
 
 export const runtime = "nodejs";
 
-async function subscriptionFor(email: string | null, requestId: string): Promise<"free" | "pro"> {
-  if (!email || !hasAccountEntitlementStore()) return "free";
+async function subscriptionFor(email: string | null, requestId: string) {
+  const free = { subscriptionPlan: "free", checkRenewal: false } as const;
+  if (!email || !hasAccountEntitlementStore()) return free;
   try {
     const entitlement = await getAccountEntitlementByEmail(email);
-    return isActiveProAccountEntitlement(entitlement) ? "pro" : "free";
+    if (isActiveProAccountEntitlement(entitlement)) return { subscriptionPlan: "pro", checkRenewal: false } as const;
+    // The entitlement store intentionally treats past_due as canceled. During
+    // dunning the current period has advanced. A recently expired active row
+    // can also mean the subscription webhook hasn't arrived yet. Neither proves
+    // a payment is due. Confirm with Stripe separately, off the grading path.
+    const now = Math.floor(Date.now() / 1000);
+    const checkRenewal = Boolean(entitlement && (entitlement.currentPeriodEnd >= now ||
+      (entitlement.status === "active" && entitlement.currentPeriodEnd >= now - 31 * 86400)));
+    return { ...free, checkRenewal };
   } catch (lookupError) {
     if (!isAccountEntitlementStoreUnavailableError(lookupError)) {
       console.error("ACCOUNT_SUMMARY_ENTITLEMENT_LOOKUP_FAILED", { requestId, lookupError });
     }
-    return "free";
+    return free;
   }
 }
 
@@ -33,7 +42,7 @@ export async function GET(request: Request) {
     const email = getCreditEmailFromCookie(request) ?? null;
     // Preview recovery waits for this response. These independent reads can
     // overlap without adding a usage query for Pro accounts.
-    const [creditsBalance, subscriptionPlan] = await Promise.all([
+    const [creditsBalance, { subscriptionPlan, checkRenewal }] = await Promise.all([
       getCreditBalanceForRequest(request),
       subscriptionFor(email, context.requestId),
     ]);
@@ -77,9 +86,10 @@ export async function GET(request: Request) {
       signedIn: true,
       email,
       plan,
+      checkRenewal,
       remainingEvaluations,
       creditsBalance: normalizedCreditsBalance,
-    });
+    }, { "Cache-Control": "private, no-store" });
   } catch (error) {
     console.error("ACCOUNT_SUMMARY_FETCH_FAILED", { requestId: context.requestId, error });
     return errorResponse(context, 500, "ACCOUNT_SUMMARY_FETCH_FAILED", "Unable to load account summary right now.");

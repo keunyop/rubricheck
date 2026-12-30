@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 
-import { includesProLookupKey } from "../config/proCheckout";
+import { findProBillingMatch } from "./proBilling";
 
 let stripeClient: Stripe | null = null;
 
@@ -31,6 +31,7 @@ export async function findCustomerIdsByEmail(email: string): Promise<string[]> {
     });
 
     return searchResult.data
+      .filter(customer => customer.email?.trim().toLowerCase() === email.trim().toLowerCase())
       .map((customer) => customer.id.trim())
       .filter((customerId) => customerId.length > 0);
   } catch {
@@ -40,48 +41,16 @@ export async function findCustomerIdsByEmail(email: string): Promise<string[]> {
     });
 
     return listResult.data
+      .filter(customer => customer.email?.trim().toLowerCase() === email.trim().toLowerCase())
       .map((customer) => customer.id.trim())
       .filter((customerId) => customerId.length > 0);
   }
-}
-
-function getSubscriptionLookupKeys(subscription: Stripe.Subscription): string[] {
-  return subscription.items.data
-    .map((item) => {
-      const price = item.price;
-      if (!price || typeof price === "string") {
-        return null;
-      }
-
-      return typeof price.lookup_key === "string" ? price.lookup_key.trim() : null;
-    })
-    .filter((value): value is string => Boolean(value));
-}
-
-function isManageableProSubscription(subscription: Stripe.Subscription): boolean {
-  if (!includesProLookupKey(getSubscriptionLookupKeys(subscription))) {
-    return false;
-  }
-
-  return !["canceled", "incomplete_expired"].includes(subscription.status);
 }
 
 export async function findManageableProCustomerIdByEmail(email: string): Promise<string | null> {
   const stripe = getStripeClient();
   const customerIds = await findCustomerIdsByEmail(email);
 
-  for (const customerId of customerIds) {
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customerId,
-      status: "all",
-      limit: 20,
-      expand: ["data.items.data.price"],
-    });
-
-    if (subscriptions.data.some((subscription) => isManageableProSubscription(subscription))) {
-      return customerId;
-    }
-  }
-
-  return customerIds[0] ?? null;
+  const match = await findProBillingMatch(stripe, customerIds);
+  return match?.customerId ?? customerIds[0] ?? null;
 }

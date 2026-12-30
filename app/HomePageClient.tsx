@@ -25,6 +25,7 @@ import { translate } from "../src/i18n/translate";
 import type { Locale } from "../src/i18n/config";
 import { ResultLanguageSelect, useResultTranslation } from "./components/ResultLanguageSelect";
 import { useAccountSummary } from "./components/AccountSummaryProvider";
+import { WorkspaceRenewalNotice } from "./components/RenewalNotice";
 import { AccountStatusPill } from "./components/AccountStatusPill";
 import { ProBadge } from "./components/ProBadge";
 import { AssignmentSidebar, WorkspaceIcon } from "./components/AssignmentSidebar";
@@ -3055,6 +3056,7 @@ export default function Home() {
       }} /> : null}
     <main id="main-content" tabIndex={-1} className={styles.page}>
       <div className="mx-auto w-full max-w-6xl space-y-6">
+        <WorkspaceRenewalNotice />
         {workspaceNotice && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{t(workspaceNotice)}</p>}
         {trialClaimError && signedInEmail && !trialPreview && (
           <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
