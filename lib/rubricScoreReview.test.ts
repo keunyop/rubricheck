@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listedTable, reviewScoreMismatch } from "./rubricScoreReview";
+import { canReuseScoringBasis, listedTable, reviewScoreMismatch } from "./rubricScoreReview";
 
 const sheet = [
   "Criteria", "Possible Points", "Grade", "Points Earned",
@@ -21,6 +21,19 @@ test("only complete additive tables with identifiable rows qualify for listed sc
   ]) assert.equal(listedTable(source), undefined, source);
 });
 
+test("a trailing weighted row cannot turn a complete table into a partial estimate or a false correction", () => {
+  const header = "Course share (15%)\nCriteria\n" + levels + "\n";
+  const rows = "1. Methods (30%)\n2. Evidence (30%)\n3. Conclusions (30%)\n";
+  for (const last of ["References (10%)", "4.References (10%)", "References\n(10%)", "References 10%", "(10%)"]) {
+    for (const table of [header + rows + last + "\nTotal 100",
+      "Criteria\nTotal Marks 100\n" + rows + last + "\n" + levels + "\nTotal\nDescriptors\n100"]) {
+      assert.equal(listedTable(table), undefined, last);
+      assert.equal(reviewScoreMismatch(table, true), undefined, last);
+    }
+  }
+  assert.deepEqual(listedTable(header + rows + "Total 100")?.weights, [30, 30, 30]);
+});
+
 test("possible and earned columns distinguish numeric rows from prose and trailing instructions", () => {
   const expected = { reason: "points", weights: [12.5, 7.5, 10], total: 25 };
   assert.deepEqual(reviewScoreMismatch(sheet + "\nNotes\n1. Use 12 point type.", false), expected);
@@ -30,6 +43,17 @@ test("possible and earned columns distinguish numeric rows from prose and traili
     sheet.replace("12.5", "12.5\n11"), sheet + "\nBonus 5 points", sheet + "\nChoose any two",
     sheet + "\nTotal is capped at 25", sheet + "\nScaled to 25", sheet.replace("10", "0"),
   ]) assert.equal(reviewScoreMismatch(changed, false), undefined);
+});
+
+test("reuse only estimates that still match every source row and both totals", () => {
+  const source = "Criteria\n" + levels + "\n1.Design (30%)\n2.Testing (30%)\n3.Reflection (30%)\nTotal 100";
+  const saved = { total_score: 90, listed_basis: { unit: "percent" as const, listed_total: 90, stated_total: 100 },
+    criteria: ["Design", "Testing", "Reflection"].map(name => ({ name, max_score: 30, description: name })) };
+  assert.equal(canReuseScoringBasis(source, saved), true);
+  assert.equal(canReuseScoringBasis(source.replace("Total", "References (10%)\nTotal"), saved), false);
+  assert.equal(canReuseScoringBasis(source.replace("Testing", "Evidence"), saved), false);
+  assert.equal(canReuseScoringBasis(source, { ...saved, listed_basis: { ...saved.listed_basis, stated_total: 120 } }), false);
+  assert.equal(canReuseScoringBasis(source, { ...saved, listed_basis: undefined }), false);
 });
 
 test("row and column order, wrapped headings and a detached OCR footer yield the same percentage check", () => {

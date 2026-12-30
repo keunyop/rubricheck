@@ -20,7 +20,7 @@ import { buildFinalEvaluation, type FeedbackAccessTier } from "../../../lib/grad
 import { detectHiddenAiAlert } from "../../../lib/hiddenAiAlert";
 import { FileParseValidationError, parseFile } from "../../../lib/parse";
 import { hashNormalizedEmail, structureRubric } from "../../../lib/rubricStructuring";
-import { listedTable, reviewScoreMismatch } from "../../../lib/rubricScoreReview";
+import { canReuseScoringBasis, reviewScoreMismatch } from "../../../lib/rubricScoreReview";
 import { verifiedRubricText } from "../../../lib/imageRubricTotal";
 import { RUBRIC_CACHE_VERSION } from "../../../lib/rubricVersion";
 import { GradingModeSchema, type GradingMode } from "../../../lib/schema";
@@ -544,9 +544,9 @@ async function runGrade(request: Request) {
     stage = "rubric_structuring";
     let structuredRubric;
     try {
-      // Recheck older saved structures only for tables newly eligible for a listed estimate.
+      // Previously saved estimates may have missed an unnumbered scoring row.
       const reusable = savedRubric && savedRubric.structureVersion === RUBRIC_CACHE_VERSION &&
-        (savedRubric.rubric.listed_basis || !listedTable(rubricText)) ? savedRubric.rubric : undefined;
+        canReuseScoringBasis(rubricText, savedRubric.rubric) ? savedRubric.rubric : undefined;
       structuredRubric = rubricSource === "general" ? generalRubric(assignmentInstructions) : reusable ?? await structureRubric(rubricText, {
         verifiedTotal: verified?.total,
         cacheIdentity,

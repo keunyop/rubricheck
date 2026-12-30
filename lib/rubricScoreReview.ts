@@ -52,21 +52,28 @@ function percentageRows(lines: string[], footer: number, total: number) {
   const labels: string[] = [];
   let incomplete = false;
   for (let i = 0; i < table.length; i++) {
-    const title = /^(\d{1,2})[.)]\s+\p{L}/u.exec(table[i]);
-    if (!title) continue;
+    const title = /^(\d{1,2})[.)]\s*\p{L}/u.exec(table[i]);
+    if (!title) {
+      // Unnumbered or detached weights can be real scoring rows. Do not
+      // present the sum of a subset as either an estimate or a correction.
+      if (/\(\s*\d+(?:\.\d+)?\s*%\s*\)|(?:^|\s)\d+(?:\.\d+)?\s*%$/.test(table[i])) return;
+      continue;
+    }
     let end = i;
     while (end < i + 4 && end < table.length && !/%/.test(table[end])) {
-      if (/^level\s+\d/i.test(table[end]) || /^\d+[.)]\s/.test(table[end + 1] ?? "")) break;
+      if (/^level\s+\d/i.test(table[end]) || /^\d+[.)]\s*\p{L}/u.test(table[end + 1] ?? "")) break;
       end++;
     }
     const weight = /\((\d{1,3}(?:\.\d{1,3})?)\s*%\)$/.exec(table[end] ?? "");
     if (!weight) { incomplete = true; continue; }
     if (Number(title[1]) !== weights.length + 1) return;
     weights.push(Number(weight[1]));
-    labels.push(table.slice(i, end + 1).join(" ").replace(/^\d+[.)]\s+/, "").replace(weight[0], "").trim());
+    const label = table.slice(i, end + 1).join(" ").replace(/^\d+[.)]\s*/, "").slice(0, -weight[0].length).trim();
+    if (label.includes("%")) return;
+    labels.push(label);
     i = end;
   }
-  return discrepancy("percent", weights, total, incomplete ? [] : labels);
+  if (!incomplete) return discrepancy("percent", weights, total, labels);
 }
 
 function inspectScoreMismatch(source: string, images: boolean): Table | { reason: "image_total"; total: number } | undefined {
@@ -104,7 +111,7 @@ export function reviewScoreMismatch(source: string, images: boolean): ScoreRevie
 }
 
 function labelKey(text: string) {
-  return text.normalize("NFKC").toLowerCase().replace(/^\s*\d+[.)]\s+/, "")
+  return text.normalize("NFKC").toLowerCase().replace(/^\s*\d+[.)]\s*(?=\p{L})/u, "")
     .replace(/\(\s*\d+(?:\.\d+)?\s*%\s*\)$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
@@ -142,4 +149,14 @@ export function matchListedRows(table: Table, rubric: Rubric): ListedBasis | und
   }
   const sum = Number(table.weights.reduce((n, value) => n + value, 0).toFixed(3));
   return { unit: table.reason, listed_total: sum, stated_total: table.total };
+}
+
+export function canReuseScoringBasis(source: string, rubric: Rubric): boolean {
+  const table = listedTable(source);
+  const saved = rubric.listed_basis;
+  if (!table) return !saved;
+  if (!saved) return false;
+  const checked = matchListedRows(table, rubric);
+  return !!checked && saved.unit === checked.unit && saved.stated_total === checked.stated_total &&
+    saved.listed_total === checked.listed_total && rubric.total_score === checked.listed_total;
 }

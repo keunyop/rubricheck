@@ -2106,6 +2106,9 @@ export default function Home() {
     const validationError = validateFiles(nextFiles);
     if (validationError) {
       setError(validationError);
+      // A failed replacement must not discard the original draft or remove
+      // the guest limit warning while the old file is still selected.
+      if (oversizedUploads.some(item => item.files === existingFiles)) return;
       clearFile(field);
       return;
     }
@@ -2387,6 +2390,32 @@ export default function Home() {
   const rubricLength = rubricMode === "text" ? rubricText.trim().length : uploadLength(activeRubricFiles);
   const assignmentLength = assignmentMode === "text" ? assignmentText.trim().length : uploadLength(activeAssignmentFiles);
   const previewTextTooLong = canPreviewAsGuest && (rubricLength > TRIAL_TEXT_LIMIT || assignmentLength > TRIAL_TEXT_LIMIT);
+
+  function previewLimitAction(field: InputField, length: number) {
+    if (length <= TRIAL_TEXT_LIMIT) return null;
+    const upload = field === "rubric" ? activeRubricFiles : activeAssignmentFiles;
+    const label = field === "rubric" ? t("Rubric") : t("Assignment");
+    const action = upload ? t("Choose a shorter file") : t("Edit text");
+    return <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <p className="font-semibold">{label} · {t("{count} characters over the limit", { count: length - TRIAL_TEXT_LIMIT })}</p>
+      <button type="button" disabled={isLoading} aria-label={label + " · " + action}
+        className="min-h-11 rounded-lg px-2 text-start font-semibold text-indigo-800 underline underline-offset-4"
+        onClick={() => {
+          if (upload) {
+            const chooser = field === "rubric" ? rubricInputRef.current : assignmentInputRef.current;
+            chooser?.click();
+            return;
+          }
+          const editor = document.getElementById(field + "-entry-control");
+          if (!(editor instanceof HTMLTextAreaElement)) return;
+          // Place the caret at the limit. Never select or remove draft text.
+          const offset = editor.value.length - editor.value.trimStart().length + TRIAL_TEXT_LIMIT;
+          editor.setSelectionRange(offset, offset);
+          editor.focus();
+          editor.scrollIntoView({ block: "center" });
+        }}>{action}</button>
+    </div>;
+  }
 
   async function submitGrade(selectedMode: GradingMode) {
     if (preferencesLoading || previewTextTooLong || needsNewUpload) return;
@@ -3368,6 +3397,7 @@ export default function Home() {
                 ) : (
                   <textarea
                     rows={7}
+                    id="assignment-entry-control"
                     aria-labelledby="assignment-input-title"
                     value={assignmentText}
                     onChange={(event) => setAssignmentText(event.target.value)}
@@ -3460,12 +3490,12 @@ export default function Home() {
             {canPreviewAsGuest && (previewTextTooLong || (error && errorCode === "TRIAL_INPUT_TOO_LONG")) && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 <div role="status">
-                  {rubricLength > TRIAL_TEXT_LIMIT && <p className="font-semibold">{t("Rubric")} · {t("{count} characters over the limit", { count: rubricLength - TRIAL_TEXT_LIMIT })}</p>}
-                  {assignmentLength > TRIAL_TEXT_LIMIT && <p className="font-semibold">{t("Assignment")} · {t("{count} characters over the limit", { count: assignmentLength - TRIAL_TEXT_LIMIT })}</p>}
+                  {previewLimitAction("rubric", rubricLength)}
+                  {previewLimitAction("assignment", assignmentLength)}
                   <p>{t("For a free preview, use up to {limit} characters each for the rubric and the assignment. Shorten the longer input or sign up to keep working with the full draft.", { limit: TRIAL_TEXT_LIMIT.toLocaleString(siteLanguage) })}</p>
                 </div>
                 <button type="button" onClick={() => openLoginModal(undefined, true)} disabled={isLoading}
-                  className="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold">
+                  className="mt-2 min-h-11 rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold">
                   {t("Sign up for 3 free checks")}
                 </button>
               </div>

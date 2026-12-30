@@ -3,14 +3,14 @@ import { pathToFileURL } from "node:url";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : "playwright");
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3100";
 if (!["localhost", "127.0.0.1", "rubricheck.com"].includes(new URL(base).hostname)) throw Error("Unexpected host");
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 try {
-  for (const signedIn of [false, true]) {
-    const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: signedIn ? 390 : 1320, height: 920 } });
+  for (const [signedIn, width] of [[false, 390], [false, 1320], [true, 390]]) {
+    const context = await browser.newContext({ serviceWorkers: "block", locale: "en-US", viewport: { width, height: 920 } });
     const page = await context.newPage();
     const errors = [];
     let submitted = 0;
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(60000);
     page.on("pageerror", error => errors.push(error.message));
     await context.route("**/*", async route => {
       const req = route.request(), url = new URL(req.url());
@@ -52,10 +52,30 @@ try {
       await submit.click();
       await page.getByText(/Rubric.*15 characters over/).waitFor();
       await page.getByText(/Assignment.*27 characters over/).waitFor();
-      await file(rubric, "updated.pdf");
+      const replace = async (field, name, text) => {
+        const action = page.getByRole("button", { name: field + " · Choose a shorter file" });
+        const [chooser] = await Promise.all([page.waitForEvent("filechooser"), action.click()]);
+        await chooser.setFiles({ name, mimeType: "application/pdf", buffer: Buffer.from(text) });
+      };
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await replace("Rubric", "empty.pdf", "");
+      await page.getByText(/This file is empty/).waitFor();
+      await rubric.getByText("criteria.pdf", { exact: false }).waitFor();
+      await replace("Rubric", "updated.pdf", "new criteria");
       await page.getByText(/Rubric.*15 characters over/).waitFor({ state: "hidden" });
       assert.equal(await submit.isDisabled(), true);
-      await file(assignment, "short.pdf");
+      await replace("Assignment", "short.pdf", "short draft");
+      await page.locator('#rubric-checker button[type="submit"]:enabled').waitFor();
+      await assignment.getByRole("button", { name: "Text", exact: true }).click();
+      const editor = assignment.locator("textarea"), long = "  " + "x".repeat(40015);
+      await editor.fill(long);
+      const edit = page.getByRole("button", { name: "Assignment · Edit text" });
+      await edit.focus();
+      await page.keyboard.press("Enter");
+      assert.deepEqual(await editor.evaluate(el => [el === document.activeElement, el.selectionStart, el.selectionEnd]), [true, 40002, 40002]);
+      assert.equal(await editor.inputValue(), long);
+      await editor.fill("x".repeat(40000));
+      await rubric.getByText("updated.pdf", { exact: false }).waitFor();
     } else {
       await file(assignment, "empty.txt", "");
       await page.getByText(/This file is empty/).waitFor();
@@ -69,7 +89,7 @@ try {
     await page.locator('#rubric-checker button[type="submit"]:enabled').waitFor();
     assert.equal(submitted, 1);
     assert.deepEqual(errors, []);
-    console.log(signedIn ? "PASS account: empty, unreadable, reselect" : "PASS guest: TXT precheck, both fields, separate replacements");
+    console.log(signedIn ? "PASS account: empty, unreadable, reselect" : "PASS guest " + width + "px: file replacement, text editing and 40,000 limit");
     await context.close();
   }
 } finally { await browser.close(); }

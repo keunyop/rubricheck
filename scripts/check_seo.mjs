@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 143, "Sitemap includes 16 public pages in seven languages plus 31 English blog routes");
+  assert.equal(urls.length, 144, "Sitemap includes 16 public pages in seven languages plus 32 English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/how-to-write-a-research-question"));
   assert.ok(urls.some(url => url.pathname === "/blog/meets-vs-exceeds-expectations-rubric"), "Rubric levels guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/revision-memo-example"), "Revision memo is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/what-does-a-zero-on-a-rubric-mean"), "Rubric zero guide is in the sitemap");
@@ -259,6 +260,10 @@ try {
         assert.match(html, /<figure\b[\s\S]*?52 buyers[\s\S]*?53 buyers[\s\S]*?<figcaption\b/);
         assert.match(html, /id="levels-check"/);
         assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?from=blog-rubric-levels#rubric-checker"));
+      } else if (barePath === "/blog/how-to-write-a-research-question") {
+        assert.match(html, /id="research-question-example"[\s\S]*?<figure\b[\s\S]*?Three Monday evening classes at Oak College[\s\S]*?<figcaption>/);
+        assert.match(html, /id="research-question-check"/);
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?from=blog-research-question#rubric-checker"));
       } else if (barePath === "/blog/revision-memo-example") {
         const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
         assert.equal(posting?.url, url.href);
@@ -316,6 +321,7 @@ try {
 
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/meets-vs-exceeds-expectations-rubric"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/revision-memo-example"));
+  assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/how-to-write-a-research-question"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/annotated-bibliography-example"), "Blog index links to the annotated bibliography guide");
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/literature-review-matrix-example"), "Blog index links to the literature review matrix guide");
   const home = pages.get("/");

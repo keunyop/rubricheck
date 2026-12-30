@@ -10,6 +10,8 @@ import { entry } from "./entry";
 import { onboarding } from "./onboarding";
 export const messages: Record<string, readonly [string, string]> = { ...core, ...errors, ...extras, ...billing, ...legal, ...growth, ...saas, ...onboarding, ...entry,
   "Compare versions": ["버전 비교", "Bandingkan versi"],
+  "Choose a shorter file": ["더 짧은 파일 선택", "Pilih fail yang lebih pendek"],
+  "Edit text": ["텍스트 수정", "Edit teks"],
   "Estimate based on listed criteria only. The weights add up to {sum}% and the rubric shows {total} marks. We used the original weights and converted the result to a score out of 100.": [
     "기재된 항목 기준 추정치입니다. 항목별 가중치 합계는 {sum}%이고 표기 총점은 {total}점입니다. 원래 가중치를 유지해 기재된 항목만 100점 만점으로 환산했습니다.",
     "Anggaran ini berdasarkan kriteria yang disenaraikan sahaja. Jumlah wajaran ialah {sum}% dan jumlah pada rubrik ialah {total} markah. Wajaran asal dikekalkan dan keputusan ditukar kepada skala 100 markah."],

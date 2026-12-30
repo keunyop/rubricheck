@@ -46,6 +46,20 @@ function createRedisStub(): RedisStub {
   };
 }
 
+test("a mixed numbering style keeps the final weighted criterion in the full rubric", async () => {
+  const source = "Criteria\nLevel 3\nLevel 2\nLevel 1\nMarks\n1. Methods (30%)\n2. Evidence (30%)\n3. Conclusions (30%)\nReferences (10%)\nTotal 100";
+  const criteria = ["Methods", "Evidence", "Conclusions", "References"].map((name, i) => ({
+    name, description: "Details", max_score: i === 3 ? 10 : 30,
+  }));
+  const complete = { total_score: 100, criteria };
+  const incomplete = { total_score: 100, criteria: criteria.slice(0, 3) };
+  let calls = 0;
+  const result = await structureRubric(source, { cacheRedisOverride: null, modelCaller: async () => ++calls === 1 ? incomplete : complete });
+  assert.equal(calls, 2);
+  assert.deepEqual(result, complete);
+  await assert.rejects(structureRubric(source, { cacheRedisOverride: null, modelCaller: async () => incomplete }), /RUBRIC_TOTAL_MISMATCH/);
+});
+
 test("listed estimates retain original decimal row weights on cache reuse and ignore model-supplied metadata", async () => {
   const redis = createRedisStub();
   const source = "Possible Points\nPoints Earned\nPlanning and design\n12.5\nMethods\n7.5\nProof\n10\nTotal 25";

@@ -1,5 +1,7 @@
 // Localized product UI messages, in Hindi, Urdu, Vietnamese, and Simplified Chinese.
 export const newLanguages: Record<string, readonly [string, string, string, string]> = {
+  "Choose a shorter file": ["छोटी फ़ाइल चुनें", "مختصر فائل منتخب کریں", "Chọn tệp có nội dung ngắn hơn", "选择内容更短的文件"],
+  "Edit text": ["टेक्स्ट संपादित करें", "متن میں ترمیم کریں", "Chỉnh sửa văn bản", "编辑文本"],
   "Estimate based on listed criteria only. The weights add up to {sum}% and the rubric shows {total} marks. We used the original weights and converted the result to a score out of 100.": [
     "यह अनुमान केवल दिए गए मानदंडों पर आधारित है। भारों का योग {sum}% है और रूब्रिक में कुल {total} अंक हैं। मूल भार बनाए रखते हुए परिणाम को 100 अंकों के पैमाने पर दिखाया गया है।",
     "یہ تخمینہ صرف درج معیار پر مبنی ہے۔ درج شرحوں کا مجموعہ {sum}% ہے اور روبریک میں کل {total} نمبر ہیں۔ اصل شرحیں برقرار رکھتے ہوئے نتیجہ 100 میں سے دکھایا گیا ہے۔",

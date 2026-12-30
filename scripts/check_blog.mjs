@@ -274,6 +274,21 @@ try {
   await page.getByRole("link", { name: "Check my essay draft →", exact: true }).click();
   await page.locator("#rubric-checker").waitFor({ state: "visible" });
   assert.equal(new URL(page.url()).pathname, "/workspace");
+  const research = "/blog/how-to-write-a-research-question";
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + research, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "How to Write a Research Question You Can Answer", exact: true }).waitFor();
+    assert.ok(await page.locator("figure").filter({ hasText: "Oak College" }).isVisible());
+    assert.ok(await page.getByText("Music", { exact: true }).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    assert.deepEqual(audit.violations, [], "Research question guide accessibility");
+    await page.locator('a[href="/workspace?from=blog-research-question#rubric-checker"]').click();
+    await page.locator("#rubric-checker").waitFor({ state: "visible" });
+  }
+  await staticPage.goto(base + research);
+  await staticPage.locator("#research-question-check").waitFor();
   await noJs.close();
   assert.equal((await fetch(base + "/ko/blog")).status, 404);
   assert.deepEqual(errors, []);
