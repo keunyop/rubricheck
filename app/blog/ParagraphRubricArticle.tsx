@@ -20,7 +20,7 @@ export function ParagraphRubricArticle() {
       <h2 id="paragraph-cta">Try it on your paragraph</h2>
       <p>Open an empty workspace with the practice rubric above and paste your paragraph under <strong>Assignment</strong>. Before you run the check, underline the sentence you think earns the second reasoning point.</p>
       <p className={styles.note}>If RubriCheck restores a draft or result, you’ll see your existing work instead. You can copy the five rubric lines above for later. Opening the workspace won’t submit anything.</p>
-      <Link href="/workspace?start=practice-paragraph&amp;from=blog-paragraph-rubric#rubric-checker" className={styles.button}>Use this practice rubric →</Link>
+      <Link data-practice="paragraph" href="/workspace?start=practice-paragraph&amp;from=blog-paragraph-rubric#rubric-checker" className={styles.button}>Use this practice rubric →</Link>
     </aside>
 
     <section aria-labelledby="paragraph-example">

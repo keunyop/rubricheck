@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -7,12 +7,27 @@ import { analyticsAllowed, trackGrowth } from "../../src/lib/growthClient";
 import { publicGrowthPath } from "../../src/lib/growth";
 import { createGoogleTagQueue } from "../../src/lib/googleTag";
 
+// No server analytics. Read the current browser preference after hydration.
+const subscribe = () => () => {};
 export function GrowthAnalytics() {
   const pathname = usePathname();
-  const [allowed, setAllowed] = useState(false);
+  const allowed = useSyncExternalStore(subscribe, analyticsAllowed, () => false);
   useEffect(() => {
-    // Start automatically after hydration, respecting saved opt-outs and DNT/GPC.
-    setAllowed(analyticsAllowed());
+    // Observe actual practice-link activations only. Never send the href or query.
+    function practiceClick(event: MouseEvent) {
+      if (!(event.target instanceof Element)) return;
+      if (event.type === "auxclick" ? event.button !== 1 : event.button !== 0) return;
+      const link = event.target.closest("a[data-practice]");
+      const kind = link?.getAttribute("data-practice");
+      if (kind === "lab") trackGrowth("practice_lab_clicked");
+      if (kind === "paragraph") trackGrowth("practice_paragraph_clicked");
+    }
+    document.addEventListener("click", practiceClick, true);
+    document.addEventListener("auxclick", practiceClick, true);
+    return () => {
+      document.removeEventListener("click", practiceClick, true);
+      document.removeEventListener("auxclick", practiceClick, true);
+    };
   }, []);
   useEffect(() => {
     if (!allowed || publicGrowthPath(pathname) === "unknown") return;

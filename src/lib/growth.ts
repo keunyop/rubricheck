@@ -2,7 +2,7 @@ import { stripLocale } from "../i18n/config";
 import { BLOG_INDEX, BLOG_POSTS } from "../config/blog";
 
 // Shared, closed vocabulary. Never send user input, email, full URLs or Stripe IDs.
-export const GROWTH_CLIENT_EVENTS = ["page_view", "pricing_viewed", "evaluation_result_viewed", "evaluation_network_failed"] as const;
+export const GROWTH_CLIENT_EVENTS = ["page_view", "pricing_viewed", "evaluation_result_viewed", "evaluation_network_failed", "practice_paragraph_clicked", "practice_lab_clicked"] as const;
 export type GrowthClientEvent = (typeof GROWTH_CLIENT_EVENTS)[number];
 export type GrowthProduct = "unknown" | "guest" | "free" | "credits" | "pro" | "pro_monthly" | "pro_annual" | "pro_lifetime";
 export type GrowthTouch = { source: string; medium: string; campaign: string; landing: string; referrer: string };
@@ -40,7 +40,10 @@ const INPUT_FAILURE_CODES = ["INVALID_JSON", "INVALID_INPUT", "INVALID_MODE", "I
 export function growthInputFailureCode(status: number, code: unknown): string | null {
   return status >= 400 && status < 500 && ![401, 403, 429].includes(status) && typeof code === "string" && INPUT_FAILURE_CODES.includes(code) ? code : null;
 }
-export function growthFailureCategory(status: number, code?: unknown): string {
+export function growthFailureCategory(status: number, code?: unknown, details?: unknown): string {
+  const reason = details && typeof details === "object" && "reason" in details ? details.reason : undefined;
+  if (status === 503 && code === "RUBRIC_STRUCTURE_FAILED" && reason === "model_total_mismatch") return "server_rubric_total";
+  if (status === 400 && code === "RUBRIC_INCOMPLETE" && reason === "first_row_only") return "validation_first_row_only";
   if (status >= 500) return "server";
   if (status === 401 || status === 403 || status === 429) return "access";
   const safeCode = typeof code === "string" ? code : "";

@@ -39,6 +39,25 @@ test("a guest preview is measured automatically and an explicit refusal produces
   calls.length=0;await instrumentGrade(denied,async()=>Response.json({ok:true}));assert.equal(calls.length,0);
 });
 
+test("only recognized status/code/reason triples change terminal classification", async () => {
+  for (const [status, code, reason, expected] of [
+    [503, "RUBRIC_STRUCTURE_FAILED", "model_total_mismatch", "server_rubric_total"],
+    [400, "RUBRIC_INCOMPLETE", "first_row_only", "validation_first_row_only"],
+    [503, "RUBRIC_STRUCTURE_FAILED", "private", "server"],
+    [400, "RUBRIC_INCOMPLETE", "private", "validation_rubric"],
+    [500, "RUBRIC_INCOMPLETE", "first_row_only", "server"],
+  ] as const) {
+    calls.length = 0;
+    const payload = { code, details: { reason, extractedRubric: "PRIVATE", total: 99 } };
+    const res = await instrumentGrade(request(), async () => Response.json(payload, { status }));
+    assert.deepEqual(await res.json(), payload);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].p_failure, expected);
+    assert.equal(calls[1].p_attempt, calls[0].p_attempt);
+    assert.ok(!JSON.stringify(calls).includes("PRIVATE"));
+  }
+});
+
 const inputCodes = ["INVALID_JSON", "INVALID_INPUT", "INVALID_MODE", "INVALID_FORM_DATA", "MISSING_INPUT", "TRIAL_INPUT_TOO_LONG"];
 test("input subreasons log only fixed code and guest/account before the unchanged terminal RPC", async (t) => {
   const diagnostics: unknown[][] = [];

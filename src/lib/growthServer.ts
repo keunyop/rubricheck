@@ -91,7 +91,7 @@ export async function instrumentGrade(request: Request, run: (request: Request) 
       // Log before the terminal RPC so a store outage does not hide the reason.
       try { console.info("GROWTH_VALIDATION_INPUT", { code: inputCode, product: account ? "account" : "guest" }); } catch {}
     }
-    await recordGrowthEvent(request, { name: response.ok ? product === "guest" ? "guest_preview_completed" : "evaluation_completed" : "evaluation_failed", key: `outcome:${attempt}`, attempt, product, evaluation: typeof data.evaluation_id === "string" ? data.evaluation_id : null, failure: response.ok ? null : growthFailureCategory(response.status, data.code) });
+    await recordGrowthEvent(request, { name: response.ok ? product === "guest" ? "guest_preview_completed" : "evaluation_completed" : "evaluation_failed", key: `outcome:${attempt}`, attempt, product, evaluation: typeof data.evaluation_id === "string" ? data.evaluation_id : null, failure: response.ok ? null : growthFailureCategory(response.status, data.code, data.details) });
   });
   return response;
 }

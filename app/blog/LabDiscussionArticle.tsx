@@ -49,7 +49,7 @@ export function LabDiscussionArticle() {
         <p id="lab-rubric-text" style={{ whiteSpace: "pre-line" }}>{labDiscussionRubric}</p>
       </details>
       <p className={styles.note}>The rubric loads only in an empty workspace. If RubriCheck restores a draft or result, you’ll see your existing work instead. Opening the workspace won’t submit anything.</p>
-      <Link href="/workspace?start=practice-lab&amp;from=blog-lab-discussion#rubric-checker" className={styles.button}>Use the lab practice rubric →</Link>
+      <Link data-practice="lab" href="/workspace?start=practice-lab&amp;from=blog-lab-discussion#rubric-checker" className={styles.button}>Use the lab practice rubric →</Link>
     </aside>
     <section aria-labelledby="lab-limits"><h2 id="lab-limits">Make each limitation explain something</h2>
       <div className={styles.tableWrap}><table>
