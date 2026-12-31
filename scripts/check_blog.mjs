@@ -289,6 +289,66 @@ try {
   }
   await staticPage.goto(base + research);
   await staticPage.locator("#research-question-check").waitFor();
+  const paragraph = "/blog/paragraph-rubric-example";
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + paragraph, { waitUntil: "networkidle" });
+    assert.ok(await page.locator("figure").filter({ hasText: "Total · 2/4" }).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    assert.deepEqual(audit.violations, [], "Paragraph rubric accessibility");
+    assert.ok(await page.getByRole("link", { name: "Use this practice rubric →" }).isVisible());
+  }
+  await staticPage.goto(base + paragraph);
+  const rubricLines = (await staticPage.locator("#paragraph-rubric-text").innerText()).split("\n");
+  assert.deepEqual(rubricLines.map(line => line.split("|")[1]?.trim()), ["Max points", "2", "1", "1", "4"]);
+  for (const [articlePath, preset, sourceId, otherArticle] of [
+    [paragraph, "practice-paragraph", "paragraph-rubric-text", labArticle],
+    [labArticle, "practice-lab", "lab-rubric-text", paragraph],
+  ]) {
+    // Separate tabs keep these checks independent of other articles' stored drafts.
+    const editor = await context.newPage();
+    editor.on("pageerror", error => errors.push(error.message));
+    await editor.setViewportSize({ width: 390, height: 900 });
+    await editor.goto(base + articlePath);
+    if (articlePath === labArticle) await editor.getByText("Read or copy the practice rubric", { exact: true }).click();
+    const expected = await editor.locator("#" + sourceId).innerText();
+    assert.deepEqual(expected.split("\n").map(line => line.split("|")[1]?.trim()), ["Max points", "2", "1", "1", "4"]);
+    await editor.locator('a[href*="start=' + preset + '"]').click();
+    await editor.waitForURL(url => url.pathname === "/workspace" && !url.searchParams.has("start"));
+    const rubricInput = editor.getByPlaceholder("Paste rubric text here", { exact: true });
+    const assignmentInput = editor.getByPlaceholder("Paste assignment text here", { exact: true });
+    assert.equal(await rubricInput.inputValue(), expected);
+    assert.equal(await assignmentInput.inputValue(), "");
+    await rubricInput.fill("My existing rubric");
+    await assignmentInput.fill("My existing paragraph");
+    await editor.waitForFunction(() => JSON.parse(sessionStorage.getItem("rubricheck_evaluation_draft_v1") || "{}").assignmentText === "My existing paragraph");
+    await editor.goto(base + otherArticle);
+    await editor.locator('a[href*="start=practice-"]').click();
+    await editor.waitForURL(url => url.pathname === "/workspace" && !url.searchParams.has("start"));
+    assert.equal(await rubricInput.inputValue(), "My existing rubric");
+    assert.equal(await assignmentInput.inputValue(), "My existing paragraph");
+    assert.ok(!decodeURIComponent(editor.url()).includes("My existing"));
+    await editor.close();
+  }
+  const restored = await context.newPage();
+  restored.on("pageerror", error => errors.push(error.message));
+  await restored.route("**/api/trial", async route => {
+    // Delay the previous preview until after the blank draft has been saved.
+    await restored.waitForFunction(() => sessionStorage.getItem("rubricheck_evaluation_draft_v1") !== null);
+    await route.fulfill({ json: { used: true, pending: false, result: {
+      guest_preview: true, title: "Existing preview", summary: "Earlier paragraph feedback.",
+      overall_range: [72, 77], language: "en",
+    } } });
+  });
+  await restored.goto(base + "/workspace?start=practice-lab&from=blog-lab-discussion#rubric-checker");
+  await restored.waitForURL(url => !url.searchParams.has("start"));
+  await restored.waitForFunction(() => sessionStorage.getItem("rubricheck_pending_trial") === "1");
+  const unchanged = await restored.evaluate(() => JSON.parse(sessionStorage.getItem("rubricheck_evaluation_draft_v1")));
+  assert.equal(unchanged.rubricText, "");
+  assert.equal(unchanged.rubricMode, "file");
+  assert.equal(unchanged.assignmentMode, "file");
+  await restored.close();
   await noJs.close();
   assert.equal((await fetch(base + "/ko/blog")).status, 404);
   assert.deepEqual(errors, []);

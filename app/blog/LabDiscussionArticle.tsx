@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BLOG_POST, CRITICAL_ANALYSIS_POST } from "../../src/config/blog";
+import { labDiscussionRubric } from "../../src/config/practiceRubrics";
 import styles from "./blog.module.css";
 
 export function LabDiscussionArticle() {
@@ -40,6 +41,16 @@ export function LabDiscussionArticle() {
       <blockquote className={styles.example}><p>The dispenser check produced a mean recorded volume of 48.2 mL, 1.8 mL below the 50.0 mL target (Table 1). All three readings were below the target, so the recorded results consistently indicate a shortfall under these test conditions. However, using the same measuring cylinder for every trial leaves a possible measurement bias unresolved. The close readings show a small spread in this set; they do not establish accuracy. Without a calibration check and an uncertainty estimate, the discrepancy cannot be assigned confidently to the dispenser itself. Repeating the check with an independently verified measuring method would help distinguish a delivery problem from a measurement problem.</p></blockquote>
       <p>This paragraph does not invent a defective instrument or claim statistical significance. In a real report, add the uncertainty analysis your course requires and cite the actual source of an expected value or theoretical relationship. Never invent a reference to make the comparison look stronger.</p>
     </section>
+    <aside className={styles.cta} aria-labelledby="lab-practice">
+      <h2 id="lab-practice">Try one discussion paragraph</h2>
+      <p>Paste your paragraph under <strong>Assignment</strong> to check how you interpret a result, explain a limitation and propose a follow-up. This four-point practice rubric covers just that paragraph. Keep your course rubric for the full report.</p>
+      <details>
+        <summary>Read or copy the practice rubric</summary>
+        <p id="lab-rubric-text" style={{ whiteSpace: "pre-line" }}>{labDiscussionRubric}</p>
+      </details>
+      <p className={styles.note}>The rubric loads only in an empty workspace. If RubriCheck restores a draft or result, you’ll see your existing work instead. Opening the workspace won’t submit anything.</p>
+      <Link href="/workspace?start=practice-lab&amp;from=blog-lab-discussion#rubric-checker" className={styles.button}>Use the lab practice rubric →</Link>
+    </aside>
     <section aria-labelledby="lab-limits"><h2 id="lab-limits">Make each limitation explain something</h2>
       <div className={styles.tableWrap}><table>
         <caption>Replace vague explanations with testable ones</caption>

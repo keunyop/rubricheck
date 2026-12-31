@@ -33,6 +33,61 @@ async function readInputs(request) {
 }
 
 try {
+  for (const width of [320, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 860 } });
+    const page = await context.newPage();
+    const attempts = [];
+    const isMobile = width === 320;
+    const firstImage = { name: "first.png", mimeType: "image/png", buffer: Buffer.from("first page") };
+    const nextImage = { name: "second.jpg", mimeType: "image/jpeg", buffer: Buffer.from("next page") };
+    await context.route("**/*", async route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (!url.pathname.startsWith("/api/")) return route.continue();
+      if (url.pathname === "/api/account/summary") return route.fulfill({ json: { signedIn: false, plan: "free" } });
+      if (url.pathname === "/api/trial") return route.fulfill({ json: { used: false, pending: false, result: null } });
+      if (url.pathname === "/api/evaluate") {
+        attempts.push(await readInputs(request));
+        if (attempts.length === 1) return route.fulfill({ status: 400, json: {
+          code: "RUBRIC_INCOMPLETE", details: { field: "rubric", reason: "first_row_only", weights: [12], total: 80 },
+        } });
+        return route.fulfill({ json: { guest_preview: true, title: result.title, summary: result.summary, overall_range: [70, 85] } });
+      }
+      return route.fulfill({ json: {} });
+    });
+    try {
+      await page.goto(base + (isMobile ? "/ko/workspace" : "/workspace"));
+      const field = name => page.locator('section[aria-labelledby="' + name + '-input-title"]');
+      await field("rubric").locator('input[type="file"][multiple]').setInputFiles(firstImage);
+      await field("assignment").locator('[role="group"] button').nth(1).click();
+      await field("assignment").locator("textarea").fill(draft);
+      const submit = page.locator('#rubric-checker button[type="submit"]');
+      await submit.click();
+      const add = page.getByRole("button", { name: isMobile ? "루브릭 이미지 추가" : "Add rubric images" });
+      await add.waitFor();
+      const alert = page.getByRole("alert").filter({ has: add });
+      assert.match(await alert.innerText(), /12.*80/);
+      assert.ok(await alert.evaluate(el => el.scrollWidth <= el.clientWidth));
+      for (const file of [{ name: "wrong.txt", mimeType: "text/plain", buffer: Buffer.from("wrong") }, nextImage]) {
+        const picker = page.waitForEvent("filechooser");
+        await add.focus();
+        await page.keyboard.press("Enter");
+        await (await picker).setFiles(file);
+        assert.equal(attempts.length, 1);
+      }
+      await add.waitFor({ state: "hidden" });
+      await submit.click();
+      await page.getByText(result.summary, { exact: true }).first().waitFor();
+      assert.equal(attempts.length, 2);
+      // Multipart encoding normalizes textarea newlines to CRLF.
+      assert.equal(attempts[0].assignmentText.replaceAll("\r\n", "\n"), draft);
+      assert.equal(attempts[1].assignmentText, attempts[0].assignmentText);
+      assert.deepEqual(attempts[1].rubric, [firstImage, nextImage].map(file => ({
+        name: file.name, type: file.mimeType, content: file.buffer.toString("base64"),
+      })));
+      console.log("PASS " + width + "px guest: add missing pages, preserve draft after invalid selection, preview on manual retry");
+    } finally { await context.close(); }
+  }
   for (const locale of ["en", "ko", "ms"]) for (const [rubricMode, assignmentMode] of [["text", "file"], ["file", "text"], ["text", "text"], ["file", "file"]]) {
     const context = await browser.newContext({ viewport: { width: locale === "ko" ? 390 : 1440, height: 1000 } });
     const page = await context.newPage();

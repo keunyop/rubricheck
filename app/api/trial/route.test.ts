@@ -99,6 +99,42 @@ test("guest previews enforce access, one use, retries and account ownership with
   globalThis.fetch = async () => { throw Error("Unexpected external network or billing call"); };
   const reset = () => { values.clear(); ttls.clear(); modelCalls = 0; archived = 0; failure = ""; gate = null; dropReserve = false; dropComplete = false; storageDown = false; };
   try {
+    await t.test("a guest can add the remaining rubric images and finish the same preview once", async () => {
+      reset();
+      const original = globalThis.fetch;
+      const key = process.env.GOOGLE_CLOUD_VISION_API_KEY;
+      const first = "Design report | Total marks: 100\nAssessment criteria\n1. Evidence\nDescription\nExplain the results.\nMarks\n20";
+      const pages = [first, first, "2. Analysis\nDescription\nDiscuss limitations.\nMarks\n80"];
+      globalThis.fetch = async input => {
+        assert.ok(String(input).startsWith("https://vision.googleapis.com/"));
+        return Response.json({ responses: [{ fullTextAnnotation: { text: pages.shift() } }] });
+      };
+      const submit = (count: number) => {
+        const draft = new FormData();
+        draft.set("assignmentText", "A supported argument about the results.");
+        for (let i = 0; i < count; i++) draft.append("rubric", new File(["fixture"], i + ".png", { type: "image/png" }));
+        const req = request();
+        req.headers.delete("content-type");
+        return evaluate(new Request(req.url, { method: "POST", headers: req.headers, body: draft }));
+      };
+      try {
+        process.env.GOOGLE_CLOUD_VISION_API_KEY = "test-only";
+        const partial = await submit(1);
+        assert.equal(partial.status, 400);
+        assert.equal((await partial.json()).code, "RUBRIC_INCOMPLETE");
+        assert.equal(modelCalls, 0);
+        assert.equal(values.size, 0);
+        const complete = await submit(2);
+        assert.equal(complete.status, 200);
+        assert.equal((await complete.json()).guest_preview, true);
+        assert.equal(modelCalls, 1);
+        assert.equal(pages.length, 0);
+      } finally {
+        if (key === undefined) delete process.env.GOOGLE_CLOUD_VISION_API_KEY;
+        else process.env.GOOGLE_CLOUD_VISION_API_KEY = key;
+        globalThis.fetch = original;
+      }
+    });
     await t.test("incomplete and conflicting rubric guidance preserves the guest preview for a corrected retry", async () => {
       for (const code of ["RUBRIC_INCOMPLETE", "RUBRIC_POINTS_CONFLICT"]) {
         reset(); failure = code;

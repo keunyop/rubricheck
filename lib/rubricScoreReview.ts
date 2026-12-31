@@ -7,6 +7,24 @@ export type ScoreReview =
 
 const numberCell = /^\d{1,4}(?:\.\d{1,3})?$/;
 
+// A screenshot of just the first card can look like a complete one-row
+// rubric to the model. Use this layout only to request the rest of the image.
+// It is never evidence for grading the visible row on its own.
+export function reviewFirstRowImage(source: string) {
+  const lines = source.split(/\r?\n/).map(line => line.trim().replace(/\s+/g, " ")).filter(Boolean);
+  const total = Number(/(?:^|\|\s*)total marks\s*:\s*(\d{1,4}(?:\.\d{1,3})?)$/i.exec(lines[0] ?? "")?.[1]);
+  const last = lines.at(-1) ?? "";
+  if (!total || !numberCell.test(last) || Number(last) <= 0 || Number(last) >= total ||
+      !/^assessment criteria$/i.test(lines[1]) || !/^1[.)]\s*\p{L}/u.test(lines[2]) ||
+      !/^marks$/i.test(lines.at(-2)!)) return;
+  const description = lines.findIndex(line => /^description$/i.test(line));
+  if (description < 3 || description >= lines.length - 3) return;
+  // More scoring evidence or an adjusted scale needs the usual full parser.
+  const body = lines.slice(2, -2).join(" ").replace(/^1[.)]/, "");
+  if (/[\d%]|\b(?:total|subtotal|marks?|points?|weight\w*|bonus|extra credit|deduct\w*|penalt\w*|optional|convert\w*|scale[ds]?|multipl\w*|out of|per criterion)\b/i.test(body)) return;
+  return { reason: "first_row_only", weights: [Number(last)], total };
+}
+
 type Table = { reason: "points" | "percent"; weights: number[]; total: number; labels: string[] };
 
 function discrepancy(reason: "points" | "percent", weights: number[], total: number, labels: string[]): Table | undefined {

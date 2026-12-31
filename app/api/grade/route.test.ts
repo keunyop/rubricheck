@@ -422,6 +422,40 @@ test("grade reservations cover failure, retry, paid credits, strict access and s
         imageRows = undefined; visionPages.length = 0; reserveStatus = "reserved"; credits = 0;
       }
     });
+    await t.test("a single image showing only the first marks row prompts for more pages without grading or charging", async () => {
+      const old = process.env.GOOGLE_CLOUD_VISION_API_KEY;
+      const source = "Project (2-4 pages) | Total Marks: 80\nAssessment Criteria\n1. Evidence\nselection\nDescription\nUse a source.\nExplain its relevance.\nMarks\n12";
+      try {
+        process.env.GOOGLE_CLOUD_VISION_API_KEY = "synthetic";
+        visionResponse = { responses: [{ fullTextAnnotation: { text: source } }] };
+        failure = "rubricMismatchAlways";
+        for (const paid of [false, true]) {
+          calls.length = 0; capturedFailures.length = 0;
+          reserveStatus = paid ? "exhausted" : "reserved"; credits = paid ? 5 : 0;
+          const beforeStructures = structureCalls, beforeEvaluations = evaluationCalls;
+          const form = new FormData();
+          form.set("rubric", new File(["synthetic"], "first.png", { type: "image/png" }));
+          form.set("assignmentText", "Private assignment text.");
+          const req = request();
+          const res = await POST(new Request(req.url, { method: "POST", body: form, headers: {
+            cookie: req.headers.get("cookie")!, "idempotency-key": "first-page-" + paid, "x-rubric-review": "text",
+          } }));
+          assert.equal(res.status, 400);
+          const payload = await res.json();
+          assert.equal(payload.code, "RUBRIC_INCOMPLETE");
+          assert.deepEqual(payload.details, { field: "rubric", reason: "first_row_only", weights: [12], total: 80 });
+          assert.equal(structureCalls, beforeStructures);
+          assert.equal(evaluationCalls, beforeEvaluations);
+          assert.equal(capturedFailures.length, 0);
+          assert.equal(calls.filter(c => c.name === "rubricheck_refund_credit_reservation").length, paid ? 1 : 0);
+          if (!paid) assert.deepEqual(settlements().map(c => c.body.p_succeeded), [false]);
+        }
+      } finally {
+        if (old === undefined) delete process.env.GOOGLE_CLOUD_VISION_API_KEY;
+        else process.env.GOOGLE_CLOUD_VISION_API_KEY = old;
+        failure = null; visionResponse = { responses: [] }; reserveStatus = "reserved"; credits = 0;
+      }
+    });
     await t.test("only this request's uploaded rubric text is editable on explicit opt-in", async () => {
       const source = "Criteria\nPoor (1)\nFair (2)\nGood (3)\nMarks\nReasoning\nPresentation\nTotal\n136\n/20%";
       const old = process.env.GOOGLE_CLOUD_VISION_API_KEY;

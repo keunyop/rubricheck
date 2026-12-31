@@ -20,7 +20,7 @@ import { buildFinalEvaluation, type FeedbackAccessTier } from "../../../lib/grad
 import { detectHiddenAiAlert } from "../../../lib/hiddenAiAlert";
 import { FileParseValidationError, parseFile } from "../../../lib/parse";
 import { hashNormalizedEmail, structureRubric } from "../../../lib/rubricStructuring";
-import { canReuseScoringBasis, reviewScoreMismatch } from "../../../lib/rubricScoreReview";
+import { canReuseScoringBasis, reviewFirstRowImage, reviewScoreMismatch } from "../../../lib/rubricScoreReview";
 import { verifiedRubricText } from "../../../lib/imageRubricTotal";
 import { RUBRIC_CACHE_VERSION } from "../../../lib/rubricVersion";
 import { GradingModeSchema, type GradingMode } from "../../../lib/schema";
@@ -542,6 +542,15 @@ async function runGrade(request: Request) {
     }
     const cacheIdentity = await cacheIdentityPromise;
     stage = "rubric_structuring";
+    if (!verified && rubricSource === "provided" && !rubricTextInput && rubricFiles.length === 1 && isImageFile(rubricFiles[0])) {
+      const partial = reviewFirstRowImage(rubricText);
+      if (partial) {
+        await releaseReservation();
+        return errorResponse(context, 400, "RUBRIC_INCOMPLETE",
+          "Only the first criterion was readable. Add the remaining rubric images or paste the complete table.",
+          { field: "rubric", ...partial }, { ...usageHeaders, "Cache-Control": "private, no-store" });
+      }
+    }
     let structuredRubric;
     try {
       // Previously saved estimates may have missed an unnumbered scoring row.

@@ -1,5 +1,18 @@
 // Localized product UI messages, in Hindi, Urdu, Vietnamese, and Simplified Chinese.
 export const newLanguages: Record<string, readonly [string, string, string, string]> = {
+  "Practice rubric loaded. Paste your paragraph under Assignment and review it before submitting.": [
+    "अभ्यास की रूब्रिक लोड हो गई है। असाइनमेंट में अपना अनुच्छेद पेस्ट करें और जमा करने से पहले उसे जाँचें।",
+    "مشق کی روبریک لوڈ ہو گئی ہے۔ اسائنمنٹ میں اپنا پیراگراف پیسٹ کریں اور جمع کرانے سے پہلے اسے دیکھ لیں۔",
+    "Đã tải bảng tiêu chí luyện tập. Dán đoạn văn vào mục Bài làm và kiểm tra trước khi gửi.",
+    "已载入练习评分表。请将段落粘贴到作业栏，检查后再提交。"
+  ],
+  "We could read only the first criterion ({points} points) and a total of {total}. Add the remaining rubric images in order, or paste the complete table as text.": [
+    "हमें केवल पहला मानदंड ({points} अंक) और कुल {total} अंक दिखे। बाकी रूब्रिक चित्र क्रम से जोड़ें या पूरी तालिका टेक्स्ट के रूप में पेस्ट करें।",
+    "ہم صرف پہلا معیار ({points} نمبر) اور کل {total} نمبر پڑھ سکے۔ روبریک کی باقی تصاویر ترتیب سے شامل کریں یا پوری جدول بطور متن پیسٹ کریں۔",
+    "Chúng tôi chỉ đọc được tiêu chí đầu tiên ({points} điểm) và tổng số điểm là {total}. Hãy thêm các ảnh còn lại của bảng tiêu chí theo thứ tự hoặc dán toàn bộ bảng dưới dạng văn bản.",
+    "只能读到第一项评分标准（{points} 分）和总分（{total} 分）。请按顺序添加其余评分表图片，或将完整表格粘贴为文本。"
+  ],
+  "Add rubric images": ["रूब्रिक के चित्र जोड़ें", "روبریک کی تصاویر شامل کریں", "Thêm ảnh bảng tiêu chí", "添加评分表图片"],
   "Choose a shorter file": ["छोटी फ़ाइल चुनें", "مختصر فائل منتخب کریں", "Chọn tệp có nội dung ngắn hơn", "选择内容更短的文件"],
   "Edit text": ["टेक्स्ट संपादित करें", "متن میں ترمیم کریں", "Chỉnh sửa văn bản", "编辑文本"],
   "Estimate based on listed criteria only. The weights add up to {sum}% and the rubric shows {total} marks. We used the original weights and converted the result to a score out of 100.": [

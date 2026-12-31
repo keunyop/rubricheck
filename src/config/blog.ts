@@ -40,7 +40,7 @@ export const LAB_DISCUSSION_POST = {
   path: "/blog/lab-report-discussion-example",
   title: "Lab Report Discussion Example: Explain Results and Limitations",
   description: "Write a lab report discussion that explains your results instead of repeating them. Use a worked example, a specific limitation and a rubric-based revision checklist.",
-  date: "2026-11-08", modified: "2026-11-08", category: "Scientific writing",
+  date: "2026-11-08", modified: "2026-12-31", category: "Scientific writing",
 } as const;
 export const COMPARE_DRAFTS_POST = {
   slug: "compare-essay-drafts-with-rubric",
@@ -243,5 +243,13 @@ export const RESEARCH_QUESTION_POST = {
   date: "2026-12-29", modified: "2026-12-29", category: "Academic research", readingMinutes: 4,
 } as const;
 
-export const BLOG_POSTS = [RESEARCH_QUESTION_POST, RUBRIC_LEVELS_POST, REVISION_MEMO_POST, RUBRIC_ZERO_POST, SINGLE_POINT_RUBRIC_POST, ANALYTIC_HOLISTIC_POST, COPY_RUBRIC_TABLE_POST, LITERATURE_REVIEW_MATRIX_POST, ANNOTATED_BIBLIOGRAPHY_POST, RUBRIC_SELF_ASSESSMENT_POST, QUOTATION_INTEGRATION_POST, PARAPHRASING_POST, THESIS_STATEMENT_POST, PARAGRAPH_TRANSITION_POST, ESSAY_CONCLUSION_POST, TOPIC_SENTENCE_POST, SOURCE_EVALUATION_POST, SYNTHESIS_PARAGRAPH_POST, REVERSE_OUTLINE_POST, RUBRIC_POINTS_POST, RUBRIC_FEEDBACK_REVISION_POST, NO_RUBRIC_ESSAY_POST, EXPLAIN_EVIDENCE_POST, COUNTERARGUMENT_POST, DISCUSSION_RESPONSE_POST, COMPARE_DRAFTS_POST, LAB_DISCUSSION_POST, REFLECTIVE_WRITING_POST, QUIZ_GENERATOR_POST, CRITICAL_ANALYSIS_POST, BLOG_POST];
+export const PARAGRAPH_RUBRIC_POST = {
+  slug: "paragraph-rubric-example",
+  path: "/blog/paragraph-rubric-example",
+  title: "Paragraph Rubric Example for Checking One Body Paragraph",
+  description: "Copy a four-point paragraph rubric, score a short draft and see how two sentences can change the feedback. Learn what you can check in one excerpt of a long essay.",
+  date: "2026-12-31", modified: "2026-12-31", category: "Paragraph writing", readingMinutes: 4,
+} as const;
+
+export const BLOG_POSTS = [PARAGRAPH_RUBRIC_POST, RESEARCH_QUESTION_POST, RUBRIC_LEVELS_POST, REVISION_MEMO_POST, RUBRIC_ZERO_POST, SINGLE_POINT_RUBRIC_POST, ANALYTIC_HOLISTIC_POST, COPY_RUBRIC_TABLE_POST, LITERATURE_REVIEW_MATRIX_POST, ANNOTATED_BIBLIOGRAPHY_POST, RUBRIC_SELF_ASSESSMENT_POST, QUOTATION_INTEGRATION_POST, PARAPHRASING_POST, THESIS_STATEMENT_POST, PARAGRAPH_TRANSITION_POST, ESSAY_CONCLUSION_POST, TOPIC_SENTENCE_POST, SOURCE_EVALUATION_POST, SYNTHESIS_PARAGRAPH_POST, REVERSE_OUTLINE_POST, RUBRIC_POINTS_POST, RUBRIC_FEEDBACK_REVISION_POST, NO_RUBRIC_ESSAY_POST, EXPLAIN_EVIDENCE_POST, COUNTERARGUMENT_POST, DISCUSSION_RESPONSE_POST, COMPARE_DRAFTS_POST, LAB_DISCUSSION_POST, REFLECTIVE_WRITING_POST, QUIZ_GENERATOR_POST, CRITICAL_ANALYSIS_POST, BLOG_POST];
 export type BlogPost = (typeof BLOG_POSTS)[number];

@@ -2,6 +2,7 @@
 import { flushGrowth, trackGrowth } from "../src/lib/growthClient";
 import { AssignmentQuizCard } from "./components/AssignmentQuizCard";
 import { safeQuizReturn } from "../src/lib/quizTypes";
+import { practiceRubricFor } from "../src/config/practiceRubrics";
 import { PlanChoices, PlanFitNote } from "./components/PlanFitNote";
 import { RevisionReportDownload } from "./components/RevisionReportDownload";
 import { VersionComparison } from "./components/VersionComparison";
@@ -946,6 +947,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
   const [editableRubric, setEditableRubric] = useState<{ files: File[]; text: string } | null>(null);
+  const extraRubricImages = useRef<HTMLInputElement>(null);
   const [openAiTimeoutCount, setOpenAiTimeoutCount] = useState(0);
   const [showRedisWarning, setShowRedisWarning] = useState(false);
   const [showDailyLimitAlert, setShowDailyLimitAlert] = useState<boolean | "compare">(false);
@@ -1311,6 +1313,24 @@ export default function Home() {
     const start = url.searchParams.get("start");
     const entry = start + ":" + (signedInEmail || "guest");
     if (!start || starterRef.current === entry || url.searchParams.has("evaluation_id") || url.searchParams.has("checkout_session_id")) return;
+    const practice = practiceRubricFor(start);
+    if (practice) {
+      // A guest preview or saved result can finish restoring after the draft.
+      if (!resultReady || draftOwnerEmail !== signedInEmail || resultOwnerEmail !== signedInEmail) return;
+      const occupied = rubricText || assignmentText || assignmentInstructions || savedRubric ||
+        rubricFiles.length || assignmentFiles.length || rubricMode === "library" || rubricMode === "general" ||
+        draftProjectId || activeProjectId || draftSaveFailed ||
+        (draftRestoreNotice && draftRestoreNotice !== "Your inputs were restored. You can continue where you left off.");
+      const otherFlow = workspaceView !== "compose" || gradeResult || trialPreview || trialClaimError ||
+        sampleSelected || showLoginModal || showRubricLibrary || isResumingCheckout || isLoading ||
+        url.searchParams.get("from") === "pricing" || Array.from(url.searchParams.keys()).some(key => key !== "start" && key !== "from");
+      if (!occupied && !otherFlow) {
+        setRubricMode("text");
+        setRubricText(practice);
+        setAssignmentMode("text");
+        setDraftRestoreNotice("Practice rubric loaded. Paste your paragraph under Assignment and review it before submitting.");
+      }
+    }
     starterRef.current = entry;
     if (start === "login" && !signedInEmail) setShowLoginModal(true);
     if (start === "general") { setRubricMode("general"); setSavedRubric(null); setSampleSelected(false); }
@@ -1321,7 +1341,10 @@ export default function Home() {
     url.searchParams.delete("start");
     window.history.replaceState({}, "", url.pathname + url.search + url.hash);
     requestAnimationFrame(() => document.getElementById("rubric-checker")?.scrollIntoView({ block: "start" }));
-  }, [draftReady, signedInEmail]);
+  }, [draftReady, signedInEmail, resultReady, draftOwnerEmail, resultOwnerEmail, rubricText, assignmentText,
+    assignmentInstructions, savedRubric, rubricFiles, assignmentFiles, rubricMode, draftProjectId, activeProjectId,
+    draftSaveFailed, draftRestoreNotice, workspaceView, gradeResult, trialPreview, trialClaimError,
+    sampleSelected, showLoginModal, showRubricLibrary, isResumingCheckout, isLoading]);
 
   useEffect(() => {
     if (!draftReady || draftOwnerEmail !== signedInEmail) return;
@@ -2107,9 +2130,8 @@ export default function Home() {
     const validationError = validateFiles(nextFiles);
     if (validationError) {
       setError(validationError);
-      // A failed replacement must not discard the original draft or remove
-      // the guest limit warning while the old file is still selected.
-      if (oversizedUploads.some(item => item.files === existingFiles)) return;
+      // Keep the original pages if adding or replacing a file fails.
+      if (existingFiles.length) return;
       clearFile(field);
       return;
     }
@@ -2188,6 +2210,11 @@ export default function Home() {
     }
 
     if (message === "RUBRIC_INCOMPLETE") {
+      const { reason, weights, total } = data.details ?? {};
+      if (reason === "first_row_only" && typeof total === "number" && Number.isFinite(total) &&
+          Array.isArray(weights) && weights.length === 1 && Number.isFinite(weights[0])) {
+        return t("We could read only the first criterion ({points} points) and a total of {total}. Add the remaining rubric images in order, or paste the complete table as text.", { points: weights[0], total });
+      }
       return t("Part of the scoring table is missing. Upload all rubric pages or paste the complete table, including every criterion and its points.");
     }
 
@@ -3445,6 +3472,20 @@ export default function Home() {
             {error && !(canPreviewAsGuest && errorCode === "TRIAL_INPUT_TOO_LONG") && errorCode !== "OPENAI_TIMEOUT" && errorCode !== "FILE_PARSE_FAILED" ? (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <p>{t(error)}</p>
+                {errorCode === "RUBRIC_INCOMPLETE" && activeRubricFiles?.length &&
+                  activeRubricFiles.every(file => MULTI_UPLOAD_IMAGE_EXTENSIONS.has(getFileExtension(file.name))) ? (
+                  <>
+                    <input ref={extraRubricImages} type="file" multiple accept=".png,.jpg,.jpeg" className="hidden"
+                      onChange={event => {
+                        handleFileInputChange("rubric", event, "append");
+                        event.currentTarget.value = "";
+                      }} />
+                    <button type="button" disabled={isLoading} onClick={() => extraRubricImages.current?.click()}
+                      className="mt-2 me-2 min-h-11 rounded-lg bg-red-800 px-3 text-sm font-semibold text-white">
+                      {t("Add rubric images")}
+                    </button>
+                  </>
+                ) : null}
                 {errorCode === "RUBRIC_POINTS_CONFLICT" && editableRubric && editableRubric.files === activeRubricFiles ? (
                   <button type="button" disabled={isLoading} className="mt-2 mr-2 min-h-11 rounded-lg bg-red-800 px-3 text-sm font-semibold text-white"
                     onClick={() => {

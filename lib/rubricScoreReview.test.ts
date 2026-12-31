@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canReuseScoringBasis, listedTable, reviewScoreMismatch } from "./rubricScoreReview";
+import { canReuseScoringBasis, listedTable, reviewFirstRowImage, reviewScoreMismatch } from "./rubricScoreReview";
+
+test("the first marks row alone can explain an incomplete image, never a scoring basis", () => {
+  const page = "Report (2-3 pages) | TOTAL MARKS: 60\nASSESSMENT CRITERIA\n1. Approach\nDESCRIPTION\nExplain why.\nMARKS\n12.5";
+  assert.deepEqual(reviewFirstRowImage(page), { reason: "first_row_only", weights: [12.5], total: 60 });
+  assert.equal(listedTable(page), undefined);
+  for (const other of [
+    page + "\n2. Findings\nDescription\nDiscuss.\nMarks\n47.5",
+    page.replace("12.5", "60"), page.replace("12.5", "62"), page.replace("12.5", "0"),
+    page.replace("12.5", "12.5%"), page.replace("MARKS\n12.5", "Points earned\n12.5"),
+    page.replace("1. Approach", "2. Approach"), page.replace("DESCRIPTION", "2. Analysis\nDESCRIPTION"),
+    page.replace("Explain why.", "Scaled to 60"), page.replace("Explain why.", "Bonus available"),
+    page.replace("Explain why.", "12 marks for each section"), page.replace("Explain why.", "2. Findings"),
+    page.replace("TOTAL MARKS:", "Course weight:"), page.replace("60", "60%"),
+    page.replace("Explain why.", "Total marks: 12.5"), page + "\nTotal 60",
+  ]) assert.equal(reviewFirstRowImage(other), undefined, other);
+});
 
 const sheet = [
   "Criteria", "Possible Points", "Grade", "Points Earned",

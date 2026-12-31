@@ -51,7 +51,8 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 144, "Sitemap includes 16 public pages in seven languages plus 32 English blog routes");
+  assert.equal(urls.length, 145, "Sitemap includes 16 public pages in seven languages plus 33 English blog routes");
+  assert.ok(urls.some(url => url.pathname === "/blog/paragraph-rubric-example"));
   assert.ok(urls.some(url => url.pathname === "/blog/how-to-write-a-research-question"));
   assert.ok(urls.some(url => url.pathname === "/blog/meets-vs-exceeds-expectations-rubric"), "Rubric levels guide is in the sitemap");
   assert.ok(urls.some(url => url.pathname === "/blog/revision-memo-example"), "Revision memo is in the sitemap");
@@ -260,6 +261,20 @@ try {
         assert.match(html, /<figure\b[\s\S]*?52 buyers[\s\S]*?53 buyers[\s\S]*?<figcaption\b/);
         assert.match(html, /id="levels-check"/);
         assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?from=blog-rubric-levels#rubric-checker"));
+      } else if (barePath === "/blog/lab-report-discussion-example") {
+        const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
+        assert.equal(posting?.datePublished, "2026-11-08");
+        assert.equal(posting?.dateModified, "2026-12-31");
+        assert.match(html, /id="lab-rubric-text"[\s\S]*?Interpretation \| 2[\s\S]*?Total \| 4/);
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?start=practice-lab&from=blog-lab-discussion#rubric-checker"));
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?start=general&from=blog-lab-discussion#rubric-checker"));
+      } else if (barePath === "/blog/paragraph-rubric-example") {
+        const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
+        assert.equal(posting?.url, url.href);
+        assert.equal(posting?.datePublished, "2026-12-31");
+        assert.match(html, /id="paragraph-rubric-text"[\s\S]*?Criterion \| Max points \| Description[\s\S]*?Total \| 4/);
+        assert.match(html, /id="paragraph-example"[\s\S]*?<figure\b[\s\S]*?Total · 2\/4[\s\S]*?<figcaption>/);
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?start=practice-paragraph&from=blog-paragraph-rubric#rubric-checker"));
       } else if (barePath === "/blog/how-to-write-a-research-question") {
         assert.match(html, /id="research-question-example"[\s\S]*?<figure\b[\s\S]*?Three Monday evening classes at Oak College[\s\S]*?<figcaption>/);
         assert.match(html, /id="research-question-check"/);
@@ -321,6 +336,7 @@ try {
 
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/meets-vs-exceeds-expectations-rubric"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/revision-memo-example"));
+  assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/paragraph-rubric-example"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/how-to-write-a-research-question"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/annotated-bibliography-example"), "Blog index links to the annotated bibliography guide");
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/literature-review-matrix-example"), "Blog index links to the literature review matrix guide");
