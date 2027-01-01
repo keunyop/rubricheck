@@ -902,7 +902,7 @@ export default function Home() {
   // Only the live guest submission can identify these inputs. A restored
   // browser draft or another assignment in Recents may contain different work.
   const draftInputs = [rubricMode, rubricText, rubricFiles, assignmentInstructions, assignmentMode, assignmentText, assignmentFiles] as const;
-  const liveTrial = useRef<{ preview: TrialPreview; inputs: typeof draftInputs } | null>(null);
+  const liveTrial = useRef<{ preview: TrialPreview; inputs: typeof draftInputs; growthAttempt?: string } | null>(null);
   const [editableClaim, setEditableClaim] = useState<{ id: string; inputs: typeof draftInputs } | null>(null);
   const claimedFeedbackId = useRef<string | null>(null);
   const improvementsHeading = useRef<HTMLHeadingElement>(null);
@@ -925,14 +925,19 @@ export default function Home() {
     });
     return () => cancelAnimationFrame(frame);
   }, [growthResultId, resultOwnerEmail, signedInEmail, workspaceView]);
-  const growthPreviewVisible = Boolean(trialPreview && !sampleSelected && !signedInEmail);
+  const visibleGuestPreview = !sampleSelected && !signedInEmail ? trialPreview : null;
   // Opening the editor keeps the same report visible underneath it.
   const growthResultHidden = sampleSelected || workspaceView === "project";
   useEffect(() => {
     if (growthResultHidden) return;
     if (growthResultId && resultOwnerEmail === signedInEmail) trackGrowth("evaluation_result_viewed", { evaluation: growthResultId });
-    else if (growthPreviewVisible) trackGrowth("evaluation_result_viewed");
-  }, [growthResultId, growthPreviewVisible, resultOwnerEmail, signedInEmail, growthResultHidden]);
+    else if (visibleGuestPreview) {
+      // A restored preview has no live attempt. Let the server match it to
+      // this visitor's recent completion instead of reusing another attempt.
+      const live = liveTrial.current;
+      trackGrowth("evaluation_result_viewed", live?.preview === visibleGuestPreview ? { attempt: live.growthAttempt } : {});
+    }
+  }, [growthResultId, visibleGuestPreview, resultOwnerEmail, signedInEmail, growthResultHidden]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [draftProjectId, setDraftProjectId] = useState<string | null>(null);
   const [openingAssignment, setOpeningAssignment] = useState(false);
@@ -2710,7 +2715,7 @@ export default function Home() {
 
       if (isTrialPreview(data)) {
         const growthAttempt = response.headers.get("x-growth-attempt") ?? undefined;
-        liveTrial.current = { preview: data, inputs: draftInputs };
+        liveTrial.current = { preview: data, inputs: draftInputs, growthAttempt };
         setTrialPreview(data); trialPreviewRef.current = data; setTrialUsed(true);
         setSampleSelected(false);
         try { window.sessionStorage.setItem("rubricheck_pending_trial", "1"); } catch {}
@@ -2719,7 +2724,6 @@ export default function Home() {
         requestAnimationFrame(() => {
           const heading = document.getElementById("guest-evaluation-summary");
           heading?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" }); heading?.focus({ preventScroll: true });
-          if (heading) trackGrowth("evaluation_result_viewed", { attempt: growthAttempt });
         });
         return;
       }

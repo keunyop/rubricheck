@@ -10,6 +10,8 @@ page.setDefaultTimeout(20000);
 page.setDefaultNavigationTimeout(120000);
 await context.route("**/*", route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
 const errors = [];
+const previewAttempt = "6df2a26b-cadd-435b-844e-5239c43388b7";
+const previewViews = [];
 page.on("pageerror", error => errors.push(error.message));
 let signedIn = false, used = false, evaluations = 0, claims = 0, failNext = true, failClaim = true;
 let codes = 0, verifications = 0, accountReads = 0, releaseSummary;
@@ -26,6 +28,11 @@ const result = { ...preview, guest_preview: undefined, evaluation_id: "33f33715-
 await context.route("**/api/**", async route => {
   const req = route.request(), path = new URL(req.url()).pathname;
   let json = {}, status = 200;
+  if (path === "/api/analytics") {
+    const event = req.postDataJSON();
+    if (event.name === "evaluation_result_viewed" && !event.evaluation) previewViews.push(event.attempt);
+    return route.fulfill({ status: 204 });
+  }
   if (path === "/api/account/summary") {
     if (signedIn && ++accountReads <= 2) {
       await summaryGate;
@@ -46,7 +53,11 @@ await context.route("**/api/**", async route => {
     evaluations++;
     if (failNext) await evaluationGate;
     if (failNext) { failNext = false; status = 504; json = { code: "OPENAI_TIMEOUT", message: "Please retry." }; }
-    else { assert.equal(used, false); used = true; json = preview; }
+    else {
+      assert.equal(used, false);
+      used = true;
+      return route.fulfill({ json: preview, headers: { "x-growth-attempt": previewAttempt } });
+    }
   }
   else if (path === "/api/entitlement/restore/start") { codes++; json = { ok: true }; }
   else if (path === "/api/entitlement/restore/verify") { verifications++; signedIn = true; json = { ok: true, status: "signed_in", plan: "free" }; }
@@ -57,6 +68,9 @@ await context.route("**/api/**", async route => {
 });
 const pass = message => console.log("PASS " + message);
 try {
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+    document.documentElement.dataset.growthEnabled = "true";
+  }));
   await page.goto(base + "/workspace");
   await page.getByRole("button", { name: "Get my free summary", exact: true }).waitFor();
   assert.equal(await page.getByText("3 free checks · No card required", { exact: true }).count(), 0);
@@ -197,6 +211,7 @@ try {
   assert.match(await backdrop.evaluate(element => getComputedStyle(element).filter), /blur/);
   await summary.getByText("Estimated Score Range", { exact: true }).waitFor();
   await summary.screenshot({ path: ".next/guest-summary-desktop.png", animations: "disabled" });
+  assert.deepEqual(previewViews, [previewAttempt], "one live view, tied to the successful attempt");
   pass("real summary layout and blurred criteria backdrop keep protected feedback out of the DOM");
   await page.reload();
   await summary.waitFor();
@@ -214,6 +229,7 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await lockedCriteria.screenshot({ path: ".next/guest-summary-mobile.png", animations: "disabled" });
+  assert.deepEqual(previewViews, [previewAttempt, undefined], "one restored view without a stale attempt");
   pass("signup overlay stays inside blurred criteria on tablet and narrow mobile screens");
   await summary.getByRole("button", { name: "Sign up to see criterion feedback", exact: true }).click();
   const dialog = page.getByRole("dialog");

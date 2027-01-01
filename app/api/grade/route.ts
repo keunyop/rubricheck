@@ -67,13 +67,14 @@ function getUploadedFiles(formData: FormData, fieldName: FieldName): File[] {
   return formData.getAll(fieldName).filter((value): value is File => value instanceof File && value.size > 0);
 }
 
+function normalizeFormText(value: string): string {
+  // Multipart serialization expands textarea line breaks to CRLF.
+  return value.replace(/\r\n/g, "\n");
+}
+
 function getTextInput(formData: FormData, fieldName: "rubricText" | "assignmentText"): string | null {
   const value = formData.get(fieldName);
-  if (typeof value !== "string") {
-    return null;
-  }
-  // Multipart serialization expands textarea line breaks to CRLF.
-  return value.trim().length > 0 ? value.replace(/\r\n/g, "\n") : null;
+  return typeof value === "string" && value.trim() ? normalizeFormText(value) : null;
 }
 
 function getFileExtension(fileName: string): string {
@@ -321,12 +322,13 @@ async function runGrade(request: Request) {
         return errorResponse(context, 400, "INVALID_FORM_DATA", "The upload could not be read. Please retry the upload or paste the text.");
       }
       const modeInput = formData.get("mode");
+      const instructions = formData.get("assignmentInstructions");
       const parsedRequest = GradeRequestSchema.safeParse({
         mode: typeof modeInput === "string" ? modeInput : undefined,
         resultLanguage: formData.get("resultLanguage") ?? undefined,
         rubricSource: formData.get("rubricSource") ?? undefined,
         rubricId: formData.get("rubricId") ?? undefined,
-        assignmentInstructions: formData.get("assignmentInstructions") ?? undefined,
+        assignmentInstructions: typeof instructions === "string" ? normalizeFormText(instructions) : instructions ?? undefined,
       });
 
       if (!parsedRequest.success) {
@@ -344,7 +346,7 @@ async function runGrade(request: Request) {
       assignmentFiles = getUploadedFiles(formData, "assignment");
       rubricTextInput = getTextInput(formData, "rubricText");
       assignmentTextInput = getTextInput(formData, "assignmentText");
-      const originalRubric = formData.get("rubricText"), originalAssignment = formData.get("assignmentText"), instructions = formData.get("assignmentInstructions");
+      const originalRubric = formData.get("rubricText"), originalAssignment = formData.get("assignmentText");
       originalRubricText = typeof originalRubric === "string" ? originalRubric : null;
       originalAssignmentText = typeof originalAssignment === "string" ? originalAssignment : null;
       originalInstructions = typeof instructions === "string" ? instructions : "";

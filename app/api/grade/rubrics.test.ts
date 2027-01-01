@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import type { Rubric } from "../../../lib/schema.ts";
 import { RUBRIC_CACHE_VERSION } from "../../../lib/rubricVersion.ts";
-import { generalRubric } from "../../../lib/generalRubric.ts";
+import { ASSIGNMENT_INSTRUCTIONS_LIMIT, generalRubric } from "../../../lib/generalRubric.ts";
 
 let account: string | null = "student@example.com";
 let structures = 0, saves = 0, touches = 0, reserves = 0, trials = 0, released = 0;
@@ -186,5 +186,41 @@ test("rubric sources use existing evaluation, access, and billing paths", async 
     assert.equal((await submit()).status, 200);
     account = "student@example.com";
     assert.equal((await POST(request({ rubricSource: "general", assignmentText: "x".repeat(40_001) }))).status, 200);
+  });
+  await t.test("multiline instructions have the same limit with a file as with pasted work", async () => {
+    const instructions = "First line.\nSecond line.\n".padEnd(ASSIGNMENT_INSTRUCTIONS_LIMIT, "x");
+    const upload = (value: string | File) => {
+      const body = new FormData();
+      body.set("rubricSource", "general");
+      body.set("assignmentInstructions", value);
+      body.set("assignment", new File(["An essay with a clear purpose and supporting details."], "essay.txt"));
+      return POST(new Request("https://example.com/api/grade", { method: "POST", body }));
+    };
+    const before = reserves;
+    assert.equal((await POST(request({ rubricSource: "general", assignmentInstructions: instructions }))).status, 200);
+    const fromText = selected;
+    assert.deepEqual(fromText, generalRubric(instructions));
+    assert.equal((await upload(instructions)).status, 200);
+    assert.deepEqual(selected, fromText);
+    assert.equal(reserves, before + 2);
+
+    account = null;
+    try {
+      const beforeTrials = trials;
+      for (const invalid of [instructions + "x", new File(["instructions"], "instructions.txt")]) {
+        const response = await upload(invalid);
+        assert.equal(response.status, 400);
+        assert.equal((await response.json()).code, "INVALID_INPUT");
+      }
+      assert.equal(trials, beforeTrials);
+      const preview = await upload(instructions);
+      assert.equal(preview.status, 200);
+      assert.equal((await preview.json()).guest_preview, true);
+      assert.deepEqual(selected, fromText);
+      assert.equal(trials, beforeTrials + 1);
+      assert.equal(reserves, before + 2);
+    } finally {
+      account = "student@example.com";
+    }
   });
 });
