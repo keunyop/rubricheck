@@ -352,9 +352,12 @@ try {
     const text = form.getByPlaceholder("Paste assignment text here");
     const instructions = form.getByPlaceholder("Paste the assignment question or instructions");
     if (file) {
+      // setInputFiles bypasses disabled fieldsets. Wait for the same editor a visitor can use.
+      await form.locator("fieldset:enabled").first().waitFor();
       await form.locator('input[type="file"][multiple]').first().setInputFiles({
         name: "grading.txt", mimeType: "text/plain", buffer: Buffer.from("Evidence: 70 points. Style: 30 points."),
       });
+      await form.getByText("grading.txt", { exact: true }).waitFor();
     } else {
       await form.getByRole("button", { name: "No rubric", exact: true }).click();
     }
@@ -427,9 +430,11 @@ try {
     const text = tab.getByPlaceholder("Paste assignment text here");
     const rubric = tab.getByPlaceholder("Paste rubric text here");
     if (isFile) {
+      await form.locator("fieldset:enabled").first().waitFor();
       const inputs = form.locator('input[type="file"][multiple]');
       for (const [i, name] of ["rubric.txt", "draft.txt"].entries()) {
         await inputs.nth(i).setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from("Evidence: 100 points.") });
+        await form.getByText(name, { exact: true }).waitFor();
       }
     } else {
       await form.getByRole("button", { name: "Text", exact: true }).first().click();
@@ -481,6 +486,14 @@ try {
         assert.equal(await text.inputValue(), "My first draft");
         assert.equal(await rubric.inputValue(), "Evidence: 100 points.");
         await tab.waitForFunction(() => document.activeElement?.getAttribute("aria-labelledby") === "assignment-input-title");
+        if (mode === "text") {
+          await text.fill("   ");
+          await form.getByRole("button", { name: "Grade my assignment", exact: true }).click();
+          await form.locator("#assignment-required").waitFor();
+          await tab.waitForFunction(() => document.activeElement?.id === "assignment-entry-control");
+          assert.ok(await feedback.isVisible(), "local validation keeps the last result in the editor");
+          assert.equal(evaluations, before + 1);
+        }
         await text.fill("My revised draft");
       } else {
         for (const file of ["rubric.txt", "draft.txt"]) await form.getByText(file, { exact: true }).waitFor();
@@ -499,6 +512,62 @@ try {
     assert.equal(evaluations, before + 1, "editing never evaluates again");
     await tab.close();
     pass("same-tab preview revision: " + mode);
+  }
+  {
+    signedIn = used = false;
+    const tab = await context.newPage();
+    tab.on("pageerror", error => errors.push(error.message));
+    const requests = [];
+    await tab.route("**/api/evaluate", route => {
+      requests.push(route.request().postData());
+      return route.fulfill({ json: preview });
+    });
+    await tab.setViewportSize({ width: 320, height: 680 });
+    await tab.goto(base + "/workspace");
+    const form = tab.locator("#rubric-checker");
+    const assignment = form.locator('[aria-labelledby="assignment-input-title"]').first();
+    const submit = form.getByRole("button", { name: "Get my free summary", exact: true });
+    await submit.click();
+    await form.locator("#rubric-required").waitFor();
+    await tab.waitForFunction(() => document.activeElement?.id === "rubric-entry-control");
+    await form.getByRole("button", { name: "No rubric", exact: true }).click();
+    await submit.click();
+    await form.locator("#assignment-required").waitFor();
+    await tab.waitForFunction(() => document.activeElement?.id === "assignment-entry-control");
+    const upload = (name, value) => assignment.locator('input[type="file"][multiple]').setInputFiles({
+      name, mimeType: "text/plain", buffer: Buffer.from(value),
+    });
+    await upload("blank.TXT", " \n\t ");
+    await submit.click();
+    await form.getByText(/This file is empty/).waitFor();
+    await upload("long.txt", "x".repeat(40001));
+    await submit.click();
+    const shorter = form.getByRole("button", { name: "Paste a shorter section", exact: true });
+    await shorter.waitFor();
+    assert.equal(await submit.isDisabled(), true);
+    assert.ok((await shorter.boundingBox()).height >= 44);
+    assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await shorter.click();
+    const editor = assignment.getByPlaceholder("Paste assignment text here");
+    await tab.waitForFunction(() => document.activeElement?.id === "assignment-entry-control");
+    await assignment.getByText(/Only the pasted text/).waitFor();
+    const excerpt = "A short section I chose to check.";
+    await editor.fill(excerpt);
+    await assignment.getByRole("button", { name: "File", exact: true }).click();
+    await assignment.getByText("long.txt", { exact: true }).waitFor();
+    assert.equal(await submit.isDisabled(), true);
+    await shorter.click();
+    assert.equal(await editor.inputValue(), excerpt);
+    assert.equal(requests.length, 0, "no automatic checks or uploads while fixing a draft");
+    await submit.click();
+    await tab.getByText(preview.summary, { exact: true }).first().waitFor();
+    assert.equal(requests.length, 1);
+    const body = JSON.parse(requests[0]);
+    assert.equal(body.assignmentText, excerpt);
+    assert.equal(body.rubricSource, "general");
+    assert.equal(body.assignment, undefined);
+    await tab.close();
+    pass("missing fields, blank text file and reversible excerpt with one manual preview");
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

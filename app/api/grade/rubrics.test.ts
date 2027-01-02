@@ -187,6 +187,26 @@ test("rubric sources use existing evaluation, access, and billing paths", async 
     account = "student@example.com";
     assert.equal((await POST(request({ rubricSource: "general", assignmentText: "x".repeat(40_001) }))).status, 200);
   });
+  await t.test("blank uploads identify the field, release guest previews and never reserve usage", async () => {
+    const before = [reserves, structures, saves];
+    const priorReleased = released;
+    for (const user of [null, "student@example.com"]) {
+      account = user;
+      for (const field of ["rubric", "assignment"]) {
+        const body = new FormData();
+        if (field === "assignment") body.set("rubricSource", "general");
+        else body.set("assignmentText", "A complete draft to evaluate against my criteria.");
+        body.set(field, new File([" \r\n\t "], "empty.txt", { type: "text/plain" }));
+        const response = await POST(new Request("https://example.com/api/grade", { method: "POST", body }));
+        assert.equal(response.status, 400);
+        const error = await response.json();
+        assert.equal(error.code, "MISSING_INPUT");
+        assert.deepEqual(error.details, { field });
+      }
+    }
+    assert.equal(released, priorReleased + 2);
+    assert.deepEqual([reserves, structures, saves], before);
+  });
   await t.test("multiline instructions have the same limit with a file as with pasted work", async () => {
     const instructions = "First line.\nSecond line.\n".padEnd(ASSIGNMENT_INSTRUCTIONS_LIMIT, "x");
     const upload = (value: string | File) => {

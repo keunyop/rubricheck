@@ -352,6 +352,9 @@ try {
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/annotated-bibliography-example"), "Blog index links to the annotated bibliography guide");
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/literature-review-matrix-example"), "Blog index links to the literature review matrix guide");
   const home = pages.get("/");
+  assert.match(home, /<title>AI Rubric Checker for Essays and Assignments \| RubriCheck<\/title>/);
+  assert.match(home, /<h1[^>]*>Check your draft against your rubric<\/h1>/);
+  assert.match(meta(home, "description"), /one free feedback summary without signing up/);
   assert.match(home, /id="sample-feedback"/);
   assert.doesNotMatch(home, /id="rubric-checker"/);
   const workspaces = new Map();

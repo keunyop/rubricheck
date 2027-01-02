@@ -12,6 +12,9 @@ export const messages: Record<string, readonly [string, string]> = { ...core, ..
   "Compare versions": ["버전 비교", "Bandingkan versi"],
   "Choose a shorter file": ["더 짧은 파일 선택", "Pilih fail yang lebih pendek"],
   "Edit text": ["텍스트 수정", "Edit teks"],
+  "Paste a shorter section": ["짧은 부분만 붙여넣기", "Tampal bahagian yang lebih pendek"],
+  "Only the pasted text will be checked. Choose File to return to your upload.": ["붙여넣은 내용만 채점해요. 원래 파일로 돌아가려면 파일을 선택하세요.", "Hanya teks yang ditampal akan disemak. Pilih Fail untuk kembali ke fail yang dimuat naik."],
+  "Add your rubric or choose No rubric to use general criteria.": ["채점 기준표를 입력해 주세요. 기준표가 없다면 ‘기준표 없음’을 선택해 일반 기준으로 채점할 수 있어요.", "Masukkan rubrik anda atau pilih Tiada rubrik untuk menggunakan kriteria umum."],
   "Estimate based on listed criteria only. The weights add up to {sum}% and the rubric shows {total} marks. We used the original weights and converted the result to a score out of 100.": [
     "기재된 항목 기준 추정치입니다. 항목별 가중치 합계는 {sum}%이고 표기 총점은 {total}점입니다. 원래 가중치를 유지해 기재된 항목만 100점 만점으로 환산했습니다.",
     "Anggaran ini berdasarkan kriteria yang disenaraikan sahaja. Jumlah wajaran ialah {sum}% dan jumlah pada rubrik ialah {total} markah. Wajaran asal dikekalkan dan keputusan ditukar kepada skala 100 markah."],

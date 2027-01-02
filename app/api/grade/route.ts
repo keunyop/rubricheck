@@ -469,6 +469,12 @@ async function runGrade(request: Request) {
         savedRubric ? Promise.resolve(savedRubric.text) : resolveFieldText("rubric", rubricTextInput, rubricFiles, total => verifiedTotals.push(total)),
       resolveFieldText("assignment", assignmentTextInput, assignmentFiles),
     ]);
+    // An upload may contain bytes but no usable text. Reject it before reserving account usage.
+    if (!rawRubricText.trim() || !assignmentText.trim()) {
+      return errorResponse(context, 400, "MISSING_INPUT", "This file is empty. Choose a different file or paste the text.", {
+        field: !rawRubricText.trim() ? "rubric" : "assignment",
+      });
+    }
     const verified = verifiedRubricText(rawRubricText, verifiedTotals);
     const rubricText = verified?.text ?? rawRubricText;
     diagnosticInput.inputs.extractedRubricText = rawRubricText;

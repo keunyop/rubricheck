@@ -2106,6 +2106,8 @@ export default function Home() {
   function switchAssignmentMode(nextMode: InputMode) {
     setAssignmentMode(nextMode);
     setError("");
+    // Keep both versions while the user tries an excerpt of a long upload.
+    if (uploadLength(assignmentFiles) > TRIAL_TEXT_LIMIT) return;
 
     if (nextMode === "text") {
       clearFile("assignment");
@@ -2245,6 +2247,9 @@ export default function Home() {
     }
 
     if (message === "MISSING_INPUT") {
+      if (data.details?.field === "rubric" || data.details?.field === "assignment") {
+        return emptyFileMessage(data.details.field);
+      }
       return t("Please provide both a rubric and an assignment.");
     }
 
@@ -2426,6 +2431,22 @@ export default function Home() {
   const rubricLength = rubricMode === "text" ? rubricText.trim().length : uploadLength(activeRubricFiles);
   const assignmentLength = assignmentMode === "text" ? assignmentText.trim().length : uploadLength(activeAssignmentFiles);
   const previewTextTooLong = canPreviewAsGuest && (rubricLength > TRIAL_TEXT_LIMIT || assignmentLength > TRIAL_TEXT_LIMIT);
+  const rubricProvided = rubricMode === "general" || (rubricMode === "library" ? Boolean(savedRubric) : rubricMode === "file" ? rubricFiles.length > 0 : rubricText.trim().length > 0);
+  const assignmentProvided = assignmentMode === "file" ? assignmentFiles.length > 0 : assignmentText.trim().length > 0;
+  const missingRubric = errorCode === "MISSING_RUBRIC" && !rubricProvided;
+  const missingAssignment = errorCode === "MISSING_ASSIGNMENT" && !assignmentProvided;
+
+  function focusEntry(field: InputField) {
+    requestAnimationFrame(() => {
+      const control = document.getElementById(field + "-entry-control");
+      control?.focus({ preventScroll: true });
+      control?.scrollIntoView({ block: "center" });
+    });
+  }
+
+  function emptyFileMessage(field: InputField) {
+    return t(field === "rubric" ? "Rubric" : "Assignment") + " · " + t("This file is empty. Choose a different file or paste the text.");
+  }
 
   function previewLimitAction(field: InputField, length: number) {
     if (length <= TRIAL_TEXT_LIMIT) return null;
@@ -2450,30 +2471,20 @@ export default function Home() {
           editor.focus();
           editor.scrollIntoView({ block: "center" });
         }}>{action}</button>
+      {upload && field === "assignment" && (
+        <button type="button" disabled={isLoading}
+          className="min-h-11 rounded-lg px-2 text-start font-semibold text-indigo-800 underline underline-offset-4"
+          onClick={() => { switchAssignmentMode("text"); focusEntry("assignment"); }}>
+          {t("Paste a shorter section")}
+        </button>
+      )}
     </div>;
   }
 
-  async function submitGrade(selectedMode: GradingMode) {
-    if (preferencesLoading || previewTextTooLong || needsNewUpload) return;
-    if (evaluationInFlightRef.current) return;
-    if (isLoading || !draftReady || isResumingCheckout) {
-      return;
-    }
-
-    if (selectedMode === "strict" && !canUseCurrentStrictMode) {
-      openStrictModeUpgradeModal();
-      return;
-    }
-
-    if (!ensureEvaluationAccess(selectedMode)) {
-      return;
-    }
-
+  function beginEvaluation(selectedMode: GradingMode) {
     setGradingMode(selectedMode);
     setEditableClaim(null);
     setEditableRubric(null);
-    setError("");
-    setErrorCode("");
     setShowRedisWarning(false);
     setShowDailyLimitAlert(false);
     setLimitSaveFailed(false);
@@ -2492,15 +2503,31 @@ export default function Home() {
     setAdminRealScoreImageFile(null);
     setAdminCombineError("");
     setIsAdminCombining(false);
+  }
+
+  async function submitGrade(selectedMode: GradingMode) {
+    if (preferencesLoading || previewTextTooLong || needsNewUpload) return;
+    if (evaluationInFlightRef.current) return;
+    if (isLoading || !draftReady || isResumingCheckout) {
+      return;
+    }
+
+    if (selectedMode === "strict" && !canUseCurrentStrictMode) {
+      openStrictModeUpgradeModal();
+      return;
+    }
+
+    if (!ensureEvaluationAccess(selectedMode)) {
+      return;
+    }
 
     const stepTimers: Array<ReturnType<typeof setTimeout>> = [];
-
-    const rubricProvided = rubricMode === "general" || (rubricMode === "library" ? Boolean(savedRubric) : rubricMode === "file" ? rubricFiles.length > 0 : rubricText.trim().length > 0);
-    const assignmentProvided =
-      assignmentMode === "file" ? assignmentFiles.length > 0 : assignmentText.trim().length > 0;
+    setError("");
+    setErrorCode("");
 
     if (!rubricProvided || !assignmentProvided) {
-      setError(rubricMode === "general" ? t("Please provide an assignment.") : t("Please provide both a rubric and an assignment."));
+      setErrorCode(!rubricProvided ? "MISSING_RUBRIC" : "MISSING_ASSIGNMENT");
+      focusEntry(!rubricProvided ? "rubric" : "assignment");
       return;
     }
 
@@ -2527,7 +2554,7 @@ export default function Home() {
     try {
       setLoadingStep("uploading");
       setUnreadableUpload(null);
-      if (canPreviewAsGuest) {
+      if (activeRubricFiles || activeAssignmentFiles) {
         const [rubricCount, assignmentCount] = await Promise.all([
           uploadedTextLength(activeRubricFiles ?? []), uploadedTextLength(activeAssignmentFiles ?? []),
         ]).catch(() => [null, null]);
@@ -2535,11 +2562,19 @@ export default function Home() {
           markUploadUnreadable();
           return;
         }
-        if (rubricCount > TRIAL_TEXT_LIMIT || assignmentCount > TRIAL_TEXT_LIMIT) {
+        if (rubricCount === 0 || assignmentCount === 0) {
+          const field = rubricCount === 0 ? "rubric" : "assignment";
+          setError(emptyFileMessage(field));
+          focusEntry(field);
+          return;
+        }
+        if (canPreviewAsGuest && ((rubricCount ?? 0) > TRIAL_TEXT_LIMIT || (assignmentCount ?? 0) > TRIAL_TEXT_LIMIT)) {
           rememberOversizedFiles(rubricCount, assignmentCount);
           return;
         }
       }
+      // A failed local check must leave the current result and its editor intact.
+      beginEvaluation(selectedMode);
       // Preserve the key after failures; changed inputs or a completed result start a new attempt.
       const inputs = [draftProjectId, selectedMode, resultLanguage, rubricMode, savedRubric?.id, assignmentInstructions.trim(), assignmentMode, rubricText.trim(), assignmentText.trim(), ...rubricFiles, ...assignmentFiles];
       const previous = evaluationAttemptRef.current;
@@ -3257,6 +3292,7 @@ export default function Home() {
                   <TabButton active={rubricMode === "text"} onClick={() => switchRubricMode("text")}>{t("Text")}</TabButton>
                   <TabButton active={rubricMode === "general"} onClick={() => switchRubricMode("general")}>{t("No rubric")}</TabButton>
                 </div>
+                {missingRubric && <p id="rubric-required" role="alert" className="text-sm font-medium text-red-800">{t("Add your rubric or choose No rubric to use general criteria.")}</p>}
 
                 {rubricMode === "general" ? (
                   <div className="space-y-4">
@@ -3326,7 +3362,7 @@ export default function Home() {
                       <p>{t("Drag and drop a file here")}</p>
                       <p className={styles.formats}>{t("PDF, DOCX, TXT or images · Up to 10 MB each")}</p>
                       <div className={styles.fileActions}>
-                        <button id="rubric-entry-control" type="button" onClick={() => rubricInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
+                        <button id="rubric-entry-control" aria-describedby={missingRubric ? "rubric-required" : undefined} type="button" onClick={() => rubricInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
                         <button type="button" onClick={() => rubricCameraInputRef.current?.click()} className={styles.cameraButton}> {t("Take Photo")} </button>
                       </div>
                     </div>
@@ -3353,6 +3389,7 @@ export default function Home() {
                     rows={7}
                     id="rubric-entry-control"
                     aria-labelledby="rubric-input-title"
+                    aria-describedby={missingRubric ? "rubric-required" : undefined}
                     value={rubricText}
                     onChange={(event) => setRubricText(event.target.value)}
                     placeholder={t("Paste rubric text here")}
@@ -3370,6 +3407,10 @@ export default function Home() {
                   <TabButton active={assignmentMode === "file"} onClick={() => switchAssignmentMode("file")}>{t("File")}</TabButton>
                   <TabButton active={assignmentMode === "text"} onClick={() => switchAssignmentMode("text")}>{t("Text")}</TabButton>
                 </div>
+                {missingAssignment && <p id="assignment-required" role="alert" className="text-sm font-medium text-red-800">{t("Please provide an assignment.")}</p>}
+                {assignmentMode === "text" && assignmentFiles.length > 0 && (
+                  <p className="text-sm text-slate-600">{t("Only the pasted text will be checked. Choose File to return to your upload.")}</p>
+                )}
 
                 {assignmentMode === "file" ? (
                   <div className="space-y-3">
@@ -3417,7 +3458,7 @@ export default function Home() {
                       <p>{t("Drag and drop a file here")}</p>
                       <p className={styles.formats}>{t("PDF, DOCX, TXT or images · Up to 10 MB each")}</p>
                       <div className={styles.fileActions}>
-                        <button ref={assignmentChooserRef} type="button" onClick={() => assignmentInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
+                        <button id="assignment-entry-control" aria-describedby={missingAssignment ? "assignment-required" : undefined} ref={assignmentChooserRef} type="button" onClick={() => assignmentInputRef.current?.click()} className={styles.fileButton}> {t("Choose File")} </button>
                         <button type="button" onClick={() => assignmentCameraInputRef.current?.click()} className={styles.cameraButton}> {t("Take Photo")} </button>
                       </div>
                     </div>
@@ -3444,6 +3485,7 @@ export default function Home() {
                     rows={7}
                     id="assignment-entry-control"
                     aria-labelledby="assignment-input-title"
+                    aria-describedby={missingAssignment ? "assignment-required" : undefined}
                     value={assignmentText}
                     onChange={(event) => setAssignmentText(event.target.value)}
                     placeholder={t("Paste assignment text here")}

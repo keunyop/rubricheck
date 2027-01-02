@@ -1,5 +1,6 @@
 export const entry: Record<string, readonly [string, string]> = {
-  "What’s missing from your draft?": ["내 과제에 빠진 부분은 없을까요?", "Apa yang kurang dalam draf anda?"],
+  "Check your draft against your rubric": ["채점 기준표에 맞춰 초안을 점검하세요", "Semak draf anda mengikut rubrik"],
+  "Paste or upload your essay or assignment to see an estimated score range. No rubric? Use general criteria.": ["에세이나 과제를 붙여넣거나 파일로 올리면 예상 점수 범위를 볼 수 있어요. 채점 기준표가 없다면 일반 기준으로 시작하세요.", "Tampal atau muat naik esei atau tugasan anda untuk melihat anggaran julat markah. Tiada rubrik? Gunakan kriteria umum."],
   "Paste or upload your draft. Use your rubric or start with general criteria.": ["초안을 붙여넣거나 파일로 올리세요. 채점 기준표가 없으면 일반 기준으로 점검할 수 있어요.", "Tampal atau muat naik draf anda. Gunakan rubrik sendiri atau mulakan dengan kriteria umum."],
   "Workspace": ["워크스페이스", "Ruang kerja"],
   "Continue your work": ["이어서 작업하기", "Teruskan kerja anda"],

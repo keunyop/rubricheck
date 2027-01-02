@@ -60,10 +60,14 @@ export function ProductOverview({ home = false }: { home?: boolean }) {
         <div className={styles.heroCopy}>
           <h1 id="product-title">
             {mode === "quiz" ? t("Turn your study materials into quizzes") : home
-              ? t("What’s missing from your draft?")
+              ? t("Check your draft against your rubric")
               : <>{t("Know what to improve.")} {t("Before you submit.")}</>}
           </h1>
-          <p className={styles.intro}>{t(mode === "assignment" ? "Paste or upload your draft. Use your rubric or start with general criteria." : "Create multiple-choice and true/false questions from assignments, PDFs, slides and notes.")}</p>
+          <p className={styles.intro}>{mode === "quiz"
+            ? t("Create multiple-choice and true/false questions from assignments, PDFs, slides and notes.")
+            : home
+              ? t("Paste or upload your essay or assignment to see an estimated score range. No rubric? Use general criteria.")
+              : t("Paste or upload your draft. Use your rubric or start with general criteria.")}</p>
           <div className={styles.actions}>
             <Link href={href(mode === "assignment" ? "/workspace" : "/quizzes?view=create")} className={styles.primary} onClick={() => { if (mode === "quiz") trackQuiz("quiz_create_clicked", "hero"); }}>{t(mode === "assignment" ? "Check my draft for free" : "Create a quiz")} <Arrow /></Link>
           </div>
