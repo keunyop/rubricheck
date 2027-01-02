@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BLOG_POST, CRITICAL_ANALYSIS_POST } from "../../src/config/blog";
+import { BLOG_POST, CRITICAL_ANALYSIS_POST, LAB_CONCLUSION_POST } from "../../src/config/blog";
 import { labDiscussionRubric } from "../../src/config/practiceRubrics";
 import styles from "./blog.module.css";
 
@@ -76,6 +76,7 @@ export function LabDiscussionArticle() {
         <li><strong>Limitation:</strong> name a specific uncertainty and state which conclusion it restricts.</li>
         <li><strong>Improvement:</strong> propose a check that addresses that limitation, not just more repetitions of the same procedure.</li>
       </ol>
+      <p>If your course asks for a separate conclusion, see how to <Link href={LAB_CONCLUSION_POST.path}>turn a discussion into a three-sentence lab report conclusion</Link> when a result falls short of a prediction.</p>
       <p>For the file, word limit and other submission details, use the <Link href={BLOG_POST.path}>assignment requirements checklist</Link>. For an essay rather than a laboratory report, see <Link href={CRITICAL_ANALYSIS_POST.path}>how to move from description to critical analysis</Link>.</p>
     </section>
     <aside className={styles.cta} aria-labelledby="lab-check"><p className={styles.eyebrow}>REVIEW YOUR OWN DRAFT</p><h2 id="lab-check">Find missing explanations before submission</h2>

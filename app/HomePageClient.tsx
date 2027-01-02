@@ -1009,6 +1009,7 @@ export default function Home() {
   const accountSettingsReturnFocus = useRef<HTMLButtonElement | null>(null);
   const billingMenuRef = useRef<HTMLDivElement | null>(null);
   const [draftReady, setDraftReady] = useState(false);
+  const verifiedGuestDraftEmail = useRef<string | null>(null);
   const [resultReady, setResultReady] = useState(false);
   const [isResumingCheckout, setIsResumingCheckout] = useState(false);
   const draftFileKey = useRef("");
@@ -1256,15 +1257,24 @@ export default function Home() {
     if (!hasLoadedAccountSummary) return;
     setDraftReady(false);
     setShowRubricLibrary(false);
-    // The same tab is signing in with its guest form still mounted. Do not
-    // replace it with an older browser snapshot or cloned/missing File objects.
-    if (signedInEmail && liveTrial.current && liveTrial.current.preview === trialPreviewRef.current) {
+    // The length warning can lead to signup before a preview exists. Only
+    // carry the mounted guest form into the account verified in this tab.
+    const verifiedGuest = verifiedGuestDraftEmail.current === signedInEmail.toLowerCase();
+    verifiedGuestDraftEmail.current = null;
+    if (signedInEmail && (verifiedGuest || (liveTrial.current && liveTrial.current.preview === trialPreviewRef.current))) {
       setDraftOwnerEmail(signedInEmail);
       setDraftReady(true);
       return;
     }
+    // An unavailable or expired snapshot must not leave the previous
+    // account's inputs in the editor after logout or an account switch.
+    setRubricText(""); setAssignmentText(""); setRubricFiles([]); setAssignmentFiles([]);
+    setRubricMode("file"); setAssignmentMode("file"); setGradingMode("standard");
+    setDraftProjectId(null); setDraftRestoreNotice("");
+    setEditableRubric(null); setOversizedUploads([]); setUnreadableUpload(null);
     setSavedRubric(null);
     setAssignmentInstructions("");
+    draftFileKey.current = "";
     let active = true;
     async function restoreDraft() {
       try {
@@ -1275,14 +1285,7 @@ export default function Home() {
         }
         draftFileKey.current = key;
         const draft = parseDraft(window.sessionStorage.getItem(DRAFT_KEY) ?? window.localStorage.getItem(DRAFT_KEY));
-        if (!draft) return;
-        if (!active) return;
-        if (draft.ownerEmail && draft.ownerEmail !== signedInEmail) {
-          setRubricText(""); setAssignmentText(""); setRubricFiles([]); setAssignmentFiles([]);
-          setRubricMode("file");
-          setDraftProjectId(null); setDraftRestoreNotice("");
-          return;
-        }
+        if (!active || !draft || (draft.ownerEmail && draft.ownerEmail !== signedInEmail)) return;
         setDraftProjectId(draft.projectId ?? null);
         if (!new URLSearchParams(window.location.search).has("evaluation_id")) setActiveProjectId(draft.projectId ?? null);
         setRubricText(draft.rubricText);
@@ -2795,6 +2798,7 @@ export default function Home() {
   }
 
   async function handleLogout() {
+    verifiedGuestDraftEmail.current = null;
     liveTrial.current = null;
     setEditableClaim(null);
     invalidateAccountSummary();
@@ -2955,6 +2959,9 @@ export default function Home() {
       setRestoreCode("");
       setRestoreStep("email");
       setShowLoginModal(false);
+      verifiedGuestDraftEmail.current = !signedInEmail && draftReady && draftOwnerEmail === "" &&
+        !draftProjectId && !savedRubric && (rubricText || assignmentText || assignmentInstructions || rubricFiles.length || assignmentFiles.length)
+        ? normalizedEmail : null;
       void refreshAfterVerification();
     } catch (error) {
       const code = error instanceof Error ? error.message : "ENTITLEMENT_RESTORE_VERIFY_FAILED";

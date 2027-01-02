@@ -289,6 +289,24 @@ try {
   }
   await staticPage.goto(base + research);
   await staticPage.locator("#research-question-check").waitFor();
+  const conclusion = "/blog/lab-report-conclusion-example";
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + conclusion, { waitUntil: "networkidle" });
+    assert.ok(await page.locator("figure").filter({ hasText: "50 − 42 = 8 cm" }).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Lab conclusion fits viewport");
+    const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    assert.deepEqual(audit.violations, [], "Lab conclusion accessibility");
+  }
+  await staticPage.goto(base + labArticle);
+  await staticPage.locator('article a[href="' + conclusion + '"]').click();
+  await staticPage.getByText("Compare your answer", { exact: true }).click();
+  assert.ok(await staticPage.getByText("a decrease of 34 cm.", { exact: false }).isVisible());
+  const criteria = (await staticPage.locator("#lab-conclusion-rubric").innerText()).split("\n");
+  assert.deepEqual(criteria.map(line => line.split("|")[1]?.trim()), ["Max points", "1", "1", "1", "3"]);
+  await page.getByRole("link", { name: "Check my conclusion →", exact: true }).click();
+  await page.locator("#rubric-checker").waitFor({ state: "visible" });
+  assert.equal(new URL(page.url()).searchParams.get("from"), "blog-lab-conclusion");
   const paragraph = "/blog/paragraph-rubric-example";
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });

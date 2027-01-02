@@ -328,6 +328,78 @@ try {
   pass("a failed pending preview on reload is recoverable even without a guest card");
   const editName = /^(Edit draft|Change file)$/;
   assert.equal(await page.getByRole("button", { name: editName }).count(), 0, "no binding to a restored preview");
+  // The length warning offers signup before there is a preview to claim.
+  for (const mode of ["blocked-file-store", "stale-text"]) {
+    signedIn = used = false;
+    const before = claims;
+    const tab = await context.newPage();
+    tab.on("pageerror", error => errors.push(error.message));
+    const uploads = [];
+    await tab.route("**/api/evaluate", route => {
+      uploads.push(route.request().postDataBuffer().toString());
+      return route.fulfill({ status: 400, json: { code: "INVALID_INPUT", message: "Test submission" } });
+    });
+    await tab.route("**/api/account/logout", route => {
+      signedIn = false;
+      return route.fulfill({ json: { ok: true } });
+    });
+    const file = mode === "blocked-file-store";
+    if (file) await tab.addInitScript(() => {
+      IDBFactory.prototype.open = () => { throw new Error("File storage unavailable"); };
+    });
+    await tab.goto(base + "/workspace");
+    const form = tab.locator("#rubric-checker");
+    const text = form.getByPlaceholder("Paste assignment text here");
+    const instructions = form.getByPlaceholder("Paste the assignment question or instructions");
+    if (file) {
+      await form.locator('input[type="file"][multiple]').first().setInputFiles({
+        name: "grading.txt", mimeType: "text/plain", buffer: Buffer.from("Evidence: 70 points. Style: 30 points."),
+      });
+    } else {
+      await form.getByRole("button", { name: "No rubric", exact: true }).click();
+    }
+    await form.getByRole("button", { name: "Text", exact: true }).last().click();
+    if (!file) {
+      await text.fill("Earlier version");
+      await tab.waitForFunction(() => JSON.parse(sessionStorage.getItem("rubricheck_evaluation_draft_v1") || "{}").assignmentText === "Earlier version");
+      await tab.evaluate(() => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (key === "rubricheck_evaluation_draft_v1") throw new Error("Quota exceeded");
+          write.call(this, key, value);
+        };
+      });
+      await instructions.fill("Compare two readings.");
+    }
+    const fullText = "x".repeat(40_000) + "!";
+    await text.fill(fullText);
+    await form.getByRole("button", { name: "Sign up for 3 free checks", exact: true }).click();
+    const login = tab.getByRole("dialog");
+    await login.getByLabel("Email", { exact: true }).fill("student@example.com");
+    await login.getByRole("button", { name: /Send/ }).click();
+    await login.getByPlaceholder("123456").fill("123456");
+    await login.getByRole("button", { name: /Verify/ }).click();
+    const grade = form.getByRole("button", { name: "Grade my assignment", exact: true });
+    await grade.waitFor();
+    await tab.getByText("Your graded assignments appear here.", { exact: true }).first().waitFor();
+    assert.equal(await text.inputValue() === fullText, true, "preserve the latest text across signup");
+    if (file) assert.equal(await form.getByText("grading.txt", { exact: true }).count(), 1, "retain the live rubric file");
+    else assert.equal(await instructions.inputValue(), "Compare two readings.");
+    assert.equal(uploads.length, 0);
+    assert.equal(claims, before);
+    await Promise.all([tab.waitForResponse("**/api/evaluate"), grade.click()]);
+    assert.equal(uploads.length, 1);
+    assert.ok(uploads[0].includes(fullText));
+    assert.ok(uploads[0].includes(file ? "Evidence: 70 points. Style: 30 points." : "Compare two readings."));
+    await text.fill("Signed-in changes");
+    await tab.getByRole("button", { name: "Open account menu" }).click();
+    await tab.getByRole("button", { name: "Log out", exact: true }).click();
+    await form.getByRole("button", { name: "Get my free summary", exact: true }).waitFor();
+    assert.equal(await form.getByText("grading.txt", { exact: true }).count(), 0);
+    assert.ok(!await text.count() || (await text.inputValue()) !== "Signed-in changes");
+    await tab.close();
+    pass("pre-preview signup preserves live inputs and logout isolates edits: " + mode);
+  }
   for (const mode of ["text", "file", "changed", "blocked-text", "blocked-file"]) {
     const blocked = mode.startsWith("blocked-");
     const isFile = mode.endsWith("file");
