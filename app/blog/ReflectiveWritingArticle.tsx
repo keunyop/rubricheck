@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { BLOG_POST, CRITICAL_ANALYSIS_POST } from "../../src/config/blog";
+import { DraftEntry } from "./_components/DraftEntry";
 import styles from "./blog.module.css";
 
 export function ReflectiveWritingArticle() {
   return <>
-    <p className={styles.lead}>In reflective writing, keep <strong>What?</strong> to the event you need to analyse, use <strong>So what?</strong> to explain why it matters with evidence or course ideas, and make <strong>Now what?</strong> a specific action you can observe. The three questions are a planning frame, not a universal marking scheme: your assignment brief and rubric decide what earns marks.</p>
+    <DraftEntry label="Paste my reflection">A reflection connects what happened to why it matters and what you’ll do differently.</DraftEntry>
+    <p>Keep <strong>What?</strong> to the event you need to analyse. Use <strong>So what?</strong> to explain why it matters with evidence or course ideas. Make <strong>Now what?</strong> a specific action you can observe. Your assignment brief and rubric decide what earns marks.</p>
     <p>This guide is for university students writing about a placement, practical task, group project or other first-hand experience. It uses a fictional group-presentation example so you can see the difference between recounting an event and learning from it without copying a personal story.</p>
 
     <section aria-labelledby="reflection-three-moves">
       <h2 id="reflection-three-moves">Give each question a different job</h2>
-      <div className={styles.tableWrap}><table>
+      <div className={`${styles.tableWrap} ${styles.scrollTable}`} role="region" aria-label="Reflection questions, scroll horizontally for all columns" tabIndex={0}><table>
         <caption>A practical test for each part of a reflection</caption>
         <thead><tr><th scope="col">Question</th><th scope="col">Do this</th><th scope="col">Check it</th></tr></thead>
         <tbody>
@@ -36,7 +38,7 @@ export function ReflectiveWritingArticle() {
     <section aria-labelledby="reflection-rubric">
       <h2 id="reflection-rubric">Translate your rubric into revision questions</h2>
       <p>The rows below are illustrative, not a university rubric. Replace them with the exact criteria and performance descriptors supplied for your assignment.</p>
-      <div className={styles.tableWrap}><table>
+      <div className={`${styles.tableWrap} ${styles.scrollTable}`} role="region" aria-label="Reflection rubric, scroll horizontally for all columns" tabIndex={0}><table>
         <caption>From a broad reflection criterion to visible evidence in the draft</caption>
         <thead><tr><th scope="col">Possible criterion</th><th scope="col">Evidence to locate</th><th scope="col">Revision question</th></tr></thead>
         <tbody>

@@ -30,6 +30,39 @@ test("client analytics starts without a choice cookie and respects opt-outs and 
   }
 });
 
+test("blog paste actions respect opt-out and send only the event name and random id", async () => {
+  const descriptors = ["window", "document", "navigator"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  const document = { cookie: "", documentElement: { dataset: { growthEnabled: "true" } } };
+  const sent: Record<string, unknown>[] = [];
+  const fetch = mock.method(globalThis, "fetch", async (_url: string | URL | Request, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return new Response(null, { status: 204 });
+  });
+  try {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+    Object.defineProperty(globalThis, "document", { configurable: true, value: document });
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { doNotTrack: "0" } });
+    for (const cookie of ["", "rubricheck_analytics=denied"]) {
+      document.cookie = cookie;
+      trackGrowth("blog_paste_clicked");
+      trackGrowth("blog_paste_ready");
+      await flushGrowth();
+    }
+    assert.deepEqual(sent.map(event => event.name), ["blog_paste_clicked", "blog_paste_ready"]);
+    for (const event of sent) {
+      assert.deepEqual(Object.keys(event).sort(), ["id", "name"]);
+      assert.match(String(event.id), /^[a-f0-9-]{36}$/);
+    }
+    assert.notEqual(sent[0].id, sent[1].id);
+  } finally {
+    fetch.mock.restore();
+    for (const [key, descriptor] of descriptors) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});
+
 test("unresponsive analytics cannot block an evaluation indefinitely", async () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");

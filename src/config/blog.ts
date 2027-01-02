@@ -19,7 +19,7 @@ export const CRITICAL_ANALYSIS_POST = {
   path: "/blog/descriptive-vs-critical-analysis",
   title: "Essay Too Descriptive? How to Add Critical Analysis",
   description: "Turn descriptive writing into critical analysis with a worked paragraph, a rubric example and a five-minute revision checklist for your university essay.",
-  date: "2026-11-02", modified: "2026-11-02", category: "Critical writing",
+  date: "2026-11-02", modified: "2027-01-02", category: "Critical writing",
 } as const;
 export const QUIZ_GENERATOR_POST = {
   slug: "quiz-generator-from-notes",
@@ -33,7 +33,7 @@ export const REFLECTIVE_WRITING_POST = {
   path: "/blog/reflective-writing-what-so-what-now-what",
   title: "Reflective Writing Example: Move from What? to So What?",
   description: "Use a worked reflective writing example to move from description to analysis and a specific action plan, then check the draft against your marking rubric.",
-  date: "2026-11-05", modified: "2026-11-05", category: "Reflective writing",
+  date: "2026-11-05", modified: "2027-01-02", category: "Reflective writing",
 } as const;
 export const LAB_DISCUSSION_POST = {
   slug: "lab-report-discussion-example",
@@ -54,7 +54,7 @@ export const DISCUSSION_RESPONSE_POST = {
   path: "/blog/discussion-board-response-example",
   title: "Discussion Board Response Example: Add Evidence and Move the Conversation Forward",
   description: "See a discussion board response example that answers a classmate with course evidence and a useful question. Revise a weak reply and check it against your rubric.",
-  date: "2026-11-12", modified: "2026-11-12", category: "Online discussion", readingMinutes: 6,
+  date: "2026-11-12", modified: "2027-01-02", category: "Online discussion", readingMinutes: 6,
 } as const;
 export const COUNTERARGUMENT_POST = {
   slug: "counterargument-paragraph-example",
@@ -68,7 +68,7 @@ export const EXPLAIN_EVIDENCE_POST = {
   path: "/blog/explain-evidence-in-an-essay",
   title: "How to Explain Evidence in an Essay Paragraph (With an Example)",
   description: "Learn how to explain evidence in an essay paragraph with a worked before-and-after example, a source-use checklist and a rubric-based revision step.",
-  date: "2026-11-14", modified: "2026-11-21", category: "Academic writing", readingMinutes: 7,
+  date: "2026-11-14", modified: "2027-01-02", category: "Academic writing", readingMinutes: 7,
 } as const;
 export const NO_RUBRIC_ESSAY_POST = {
   slug: "check-essay-without-rubric",
@@ -103,7 +103,7 @@ export const SYNTHESIS_PARAGRAPH_POST = {
   path: "/blog/synthesis-paragraph-example",
   title: "Synthesis Paragraph Example: Connect Two Sources in One Argument",
   description: "Write a synthesis paragraph that connects two sources around one claim. Compare a worked before-and-after example, explain the relationship, and check your draft.",
-  date: "2026-11-19", modified: "2026-11-19", category: "Academic writing", readingMinutes: 7,
+  date: "2026-11-19", modified: "2027-01-02", category: "Academic writing", readingMinutes: 7,
 } as const;
 export const SOURCE_EVALUATION_POST = {
   slug: "source-evaluation-example",
@@ -131,7 +131,7 @@ export const PARAGRAPH_TRANSITION_POST = {
   path: "/blog/paragraph-transition-examples",
   title: "Paragraph Transition Examples: Connect Ideas with a Clear Relationship",
   description: "Revise paragraph transitions with a worked example. Connect familiar and new ideas, choose linking words that fit the reasoning, and avoid unsupported causal claims.",
-  date: "2026-11-23", modified: "2026-11-23", category: "Essay organization", readingMinutes: 8,
+  date: "2026-11-23", modified: "2027-01-02", category: "Essay organization", readingMinutes: 8,
 } as const;
 export const THESIS_STATEMENT_POST = {
   slug: "thesis-statement-example",

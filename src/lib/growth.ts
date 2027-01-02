@@ -2,7 +2,7 @@ import { stripLocale } from "../i18n/config";
 import { BLOG_INDEX, BLOG_POSTS } from "../config/blog";
 
 // Shared, closed vocabulary. Never send user input, email, full URLs or Stripe IDs.
-export const GROWTH_CLIENT_EVENTS = ["page_view", "pricing_viewed", "evaluation_result_viewed", "evaluation_network_failed", "practice_paragraph_clicked", "practice_lab_clicked"] as const;
+export const GROWTH_CLIENT_EVENTS = ["page_view", "pricing_viewed", "evaluation_result_viewed", "evaluation_network_failed", "practice_paragraph_clicked", "practice_lab_clicked", "blog_paste_clicked", "blog_paste_ready"] as const;
 export type GrowthClientEvent = (typeof GROWTH_CLIENT_EVENTS)[number];
 export type GrowthProduct = "unknown" | "guest" | "free" | "credits" | "pro" | "pro_monthly" | "pro_annual" | "pro_lifetime";
 export type GrowthTouch = { source: string; medium: string; campaign: string; landing: string; referrer: string };

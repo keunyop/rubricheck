@@ -874,6 +874,7 @@ export default function Home() {
   const [showRubricLibrary, setShowRubricLibrary] = useState(false);
   const [assignmentInstructions, setAssignmentInstructions] = useState("");
   const starterRef = useRef("");
+  const pasteFocusPending = useRef(false);
   const [assignmentMode, setAssignmentMode] = useState<InputMode>("file");
 
   const [rubricFiles, setRubricFiles] = useState<File[]>([]);
@@ -1322,17 +1323,22 @@ export default function Home() {
     const entry = start + ":" + (signedInEmail || "guest");
     if (!start || starterRef.current === entry || url.searchParams.has("evaluation_id") || url.searchParams.has("checkout_session_id")) return;
     const practice = practiceRubricFor(start);
-    if (practice) {
+    const paste = start === "paste-general" && url.searchParams.get("from") === "blog-paste";
+    if (practice || paste) {
       // A guest preview or saved result can finish restoring after the draft.
       if (!resultReady || draftOwnerEmail !== signedInEmail || resultOwnerEmail !== signedInEmail) return;
       const occupied = rubricText || assignmentText || assignmentInstructions || savedRubric ||
-        rubricFiles.length || assignmentFiles.length || rubricMode === "library" || rubricMode === "general" ||
+        rubricFiles.length || assignmentFiles.length || rubricMode === "library" || (!paste && rubricMode === "general") ||
         draftProjectId || activeProjectId || draftSaveFailed ||
         (draftRestoreNotice && draftRestoreNotice !== "Your inputs were restored. You can continue where you left off.");
       const otherFlow = workspaceView !== "compose" || gradeResult || trialPreview || trialClaimError ||
         sampleSelected || showLoginModal || showRubricLibrary || isResumingCheckout || isLoading ||
         url.searchParams.get("from") === "pricing" || Array.from(url.searchParams.keys()).some(key => key !== "start" && key !== "from");
-      if (!occupied && !otherFlow) {
+      if (!occupied && !otherFlow && paste && !trialUsed) {
+        setRubricMode("general");
+        setAssignmentMode("text");
+        pasteFocusPending.current = true;
+      } else if (!occupied && !otherFlow && practice) {
         setRubricMode("text");
         setRubricText(practice);
         setAssignmentMode("text");
@@ -1348,11 +1354,24 @@ export default function Home() {
     }
     url.searchParams.delete("start");
     window.history.replaceState({}, "", url.pathname + url.search + url.hash);
-    requestAnimationFrame(() => document.getElementById("rubric-checker")?.scrollIntoView({ block: "start" }));
+    if (!pasteFocusPending.current) {
+      requestAnimationFrame(() => document.getElementById("rubric-checker")?.scrollIntoView({ block: "start" }));
+    }
   }, [draftReady, signedInEmail, resultReady, draftOwnerEmail, resultOwnerEmail, rubricText, assignmentText,
     assignmentInstructions, savedRubric, rubricFiles, assignmentFiles, rubricMode, draftProjectId, activeProjectId,
-    draftSaveFailed, draftRestoreNotice, workspaceView, gradeResult, trialPreview, trialClaimError,
+    draftSaveFailed, draftRestoreNotice, workspaceView, gradeResult, trialPreview, trialClaimError, trialUsed,
     sampleSelected, showLoginModal, showRubricLibrary, isResumingCheckout, isLoading]);
+
+  // Wait for React to replace the file chooser with the textarea before focusing it.
+  useEffect(() => {
+    if (!pasteFocusPending.current || rubricMode !== "general" || assignmentMode !== "text") return;
+    pasteFocusPending.current = false;
+    const editor = document.getElementById("assignment-entry-control");
+    if (!(editor instanceof HTMLTextAreaElement) || editor.matches(":disabled") || !editor.getClientRects().length) return;
+    editor.focus({ preventScroll: true });
+    editor.scrollIntoView({ block: "center" });
+    if (document.activeElement === editor) trackGrowth("blog_paste_ready");
+  }, [rubricMode, assignmentMode, draftReady, resultReady, signedInEmail, draftOwnerEmail, resultOwnerEmail]);
 
   useEffect(() => {
     if (!draftReady || draftOwnerEmail !== signedInEmail) return;

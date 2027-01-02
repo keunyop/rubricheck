@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { COUNTERARGUMENT_POST, EXPLAIN_EVIDENCE_POST, REVERSE_OUTLINE_POST } from "../../src/config/blog";
+import { DraftEntry } from "./_components/DraftEntry";
 import styles from "./blog.module.css";
 
 export function SynthesisParagraphArticle() {
   return <>
-    <p className={styles.lead}>A synthesis paragraph brings sources together to answer one question. Explain how their ideas relate and what that relationship lets you conclude. A useful starting question is: what can I say after reading these sources together that a summary of either one would leave out?</p>
+    <DraftEntry label="Paste my paragraph">A synthesis paragraph shows how two or more sources together answer one question.</DraftEntry>
+    <p>Explain how their ideas relate and what that relationship lets you conclude. What can you say after reading these sources together that a summary of either one would leave out?</p>
     <p>You still need accurate summaries. The extra work is to compare sources on a shared issue, make the connection explicit, and keep your conclusion within the evidence. Adding a second citation or the word &quot;similarly&quot; does not establish that connection by itself.</p>
 
     <section aria-labelledby="synthesis-method">

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { REVERSE_OUTLINE_POST, TOPIC_SENTENCE_POST } from "../../src/config/blog";
 import { ParagraphTransitionFigure } from "./_components/ParagraphTransitionFigure";
+import { DraftEntry } from "./_components/DraftEntry";
 import styles from "./blog.module.css";
 
 export function ParagraphTransitionArticle() {
   return <>
-    <p className={styles.lead}>To connect two essay paragraphs, first explain the relationship between their main points. Then write a bridge that carries a specific idea from the first paragraph into the next. Words such as &quot;however&quot; or &quot;therefore&quot; help only when they accurately describe that relationship.</p>
+    <DraftEntry label="Paste two paragraphs">Connect two paragraphs by showing how the second idea builds on the first.</DraftEntry>
+    <p>Carry a specific idea from the first paragraph into the next. Words such as &quot;however&quot; or &quot;therefore&quot; help only when they accurately describe that relationship.</p>
     <p>These paragraph transition examples use a fictional comparison of two workshop guides. You will revise a vague bridge, choose between several logical relationships, and check when the problem needs a change to the argument rather than another linking word.</p>
 
     <section aria-labelledby="transition-purpose">

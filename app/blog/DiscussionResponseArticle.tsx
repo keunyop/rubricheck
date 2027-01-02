@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { BLOG_POST, COMPARE_DRAFTS_POST } from "../../src/config/blog";
+import { DraftEntry } from "./_components/DraftEntry";
 import styles from "./blog.module.css";
 
 export function DiscussionResponseArticle() {
   return <>
-    <p className={styles.lead}>A useful discussion board response does more than say “I agree.” Name the classmate&apos;s idea you are answering, add a reason or a piece of course evidence, and ask a question that helps the conversation continue. The example below shows how to do that in a short reply.</p>
+    <DraftEntry label="Paste my reply">A useful discussion reply names a classmate’s idea, adds evidence and asks a follow-up question.</DraftEntry>
+    <p>Instead of stopping at “I agree,” give a reason or a piece of course evidence. The example below shows how to do that in a short reply.</p>
     <p>This guide is for students writing replies in a US college online course. Your instructor&apos;s prompt, discussion rubric, citation rules, word count, and AI policy come first. Some courses assess an opening post and peer replies separately.</p>
 
     <section aria-labelledby="discussion-read"><h2 id="discussion-read">Check the task before drafting a reply</h2>

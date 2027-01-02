@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { BLOG_POST, REFLECTIVE_WRITING_POST, LAB_DISCUSSION_POST } from "../../src/config/blog";
+import { DraftEntry } from "./_components/DraftEntry";
 import styles from "./blog.module.css";
 
 export function CriticalAnalysisArticle() {
   return <>
-    <p className={styles.lead}>To make an essay less descriptive, explain what the evidence lets you conclude, what limits that conclusion, and how it answers your assignment question. Keep enough description for the reader to follow your reasoning, then make a judgement you can support. Adding “however” or a longer quotation does not do that work by itself.</p>
+    <DraftEntry label="Paste my analysis">Move from description to analysis by explaining what your evidence supports and where it falls short.</DraftEntry>
+    <p>Show how that conclusion answers your assignment question. Keep enough description for the reader to follow your reasoning, then make a judgement you can support. Adding “however” or a longer quotation does not do that work by itself.</p>
     <p>This guide is for students revising university essays, including those new to academic writing in Australia or the UK. Start with one paragraph your tutor called “too descriptive”. Use the exercise below to identify the missing reasoning before rewriting the whole essay.</p>
     <section aria-labelledby="analysis-difference"><h2 id="analysis-difference">Description gives information; analysis explains its significance</h2>
       <p>You need both. A reader cannot assess your argument without knowing what your source says. The problem is a paragraph that stops at reporting sources and leaves the reader to work out the conclusion.</p>

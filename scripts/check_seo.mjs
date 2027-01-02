@@ -140,6 +140,16 @@ try {
       breadcrumb.itemListElement.forEach((item, index) => assert.equal(item.position, index + 1));
       assert.equal(breadcrumb.itemListElement[0].item, publicOrigin + homePath);
       assert.equal(breadcrumb.itemListElement.at(-1).item, url.href);
+      if ([
+        "/blog/paragraph-transition-examples",
+        "/blog/descriptive-vs-critical-analysis",
+        "/blog/synthesis-paragraph-example",
+        "/blog/discussion-board-response-example",
+        "/blog/explain-evidence-in-an-essay",
+        "/blog/reflective-writing-what-so-what-now-what",
+      ].includes(barePath)) {
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?start=paste-general&from=blog-paste#rubric-checker"), barePath);
+      }
       if (barePath === "/blog/literature-review-matrix-example") {
         const posting = schemas.find(item => item["@type"] === "BlogPosting");
         assert.equal(posting?.datePublished, "2026-12-06");
@@ -183,7 +193,7 @@ try {
       } else if (barePath === "/blog/paragraph-transition-examples") {
         const posting = schemas.find((schema) => schema["@type"] === "BlogPosting");
         assert.equal(posting?.datePublished, "2026-11-23");
-        assert.equal(posting?.dateModified, "2026-11-23");
+        assert.equal(posting?.dateModified, "2027-01-02");
         assert.equal(posting?.url, url.href);
         assert.match(html, /id="transition-worked-example"/);
         assert.match(html, /<figure\b/);

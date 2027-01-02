@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { BLOG_POST, CRITICAL_ANALYSIS_POST } from "../../src/config/blog";
+import { DraftEntry } from "./_components/DraftEntry";
 import styles from "./blog.module.css";
 
 export function ExplainEvidenceArticle() {
   return <>
-    <p className={styles.lead}>To explain evidence in an essay paragraph, tell the reader what a specific source shows, how it supports your point, and what it cannot establish. A quotation or number does not do that work by itself. The example below turns a dropped-in observation into a reasoned, limited claim.</p>
+    <DraftEntry label="Paste my paragraph">Explain what your evidence shows, how it supports your point and what it cannot establish.</DraftEntry>
+    <p>A quotation or number does not do that work by itself. The example below turns a dropped-in observation into a reasoned, limited claim.</p>
     <p>Use your assignment question, course sources, citation rules, and marking rubric as the guide. Some disciplines use different paragraph structures. This is a practice method for checking your reasoning, not a fixed formula your instructor must accept.</p>
 
     <figure className={styles.evidenceFlow}>

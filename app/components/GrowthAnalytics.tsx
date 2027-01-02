@@ -13,20 +13,21 @@ export function GrowthAnalytics() {
   const pathname = usePathname();
   const allowed = useSyncExternalStore(subscribe, analyticsAllowed, () => false);
   useEffect(() => {
-    // Observe actual practice-link activations only. Never send the href or query.
-    function practiceClick(event: MouseEvent) {
+    // Observe only marked article links. Never send the href, query or draft.
+    function articleClick(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       if (event.type === "auxclick" ? event.button !== 1 : event.button !== 0) return;
-      const link = event.target.closest("a[data-practice]");
+      const link = event.target.closest("a[data-practice], a[data-blog-paste]");
+      if (link?.hasAttribute("data-blog-paste")) trackGrowth("blog_paste_clicked");
       const kind = link?.getAttribute("data-practice");
       if (kind === "lab") trackGrowth("practice_lab_clicked");
       if (kind === "paragraph") trackGrowth("practice_paragraph_clicked");
     }
-    document.addEventListener("click", practiceClick, true);
-    document.addEventListener("auxclick", practiceClick, true);
+    document.addEventListener("click", articleClick, true);
+    document.addEventListener("auxclick", articleClick, true);
     return () => {
-      document.removeEventListener("click", practiceClick, true);
-      document.removeEventListener("auxclick", practiceClick, true);
+      document.removeEventListener("click", articleClick, true);
+      document.removeEventListener("auxclick", articleClick, true);
     };
   }, []);
   useEffect(() => {
