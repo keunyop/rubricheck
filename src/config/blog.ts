@@ -89,7 +89,7 @@ export const RUBRIC_POINTS_POST = {
   path: "/blog/check-rubric-points-and-weights",
   title: "How to Check Rubric Points and Weights Before Reviewing a Draft",
   description: "Check whether rubric row points add to the stated total, distinguish points from weights, and spot missing scoring details with a worked example.",
-  date: "2026-11-17", modified: "2026-11-17", category: "Using a rubric", readingMinutes: 6,
+  date: "2026-11-17", modified: "2027-01-02", category: "Using a rubric", readingMinutes: 6,
 } as const;
 export const REVERSE_OUTLINE_POST = {
   slug: "reverse-outline-example",
@@ -168,7 +168,7 @@ export const RUBRIC_SELF_ASSESSMENT_POST = {
   path: "/blog/rubric-self-assessment-example",
   title: "Rubric Self-Assessment Example: Support Your Judgment with Evidence",
   description: "Write a rubric self-assessment that points to your draft. Use a worked example to compare evidence with a criterion, name a gap, and explain your next step.",
-  date: "2026-12-02", modified: "2026-12-02", category: "Using a rubric", readingMinutes: 7,
+  date: "2026-12-02", modified: "2027-01-02", category: "Using a rubric", readingMinutes: 7,
 } as const;
 
 export const ANNOTATED_BIBLIOGRAPHY_POST = {
@@ -259,5 +259,13 @@ export const LAB_CONCLUSION_POST = {
   date: "2027-01-01", modified: "2027-01-01", category: "Scientific writing", readingMinutes: 3,
 } as const;
 
-export const BLOG_POSTS = [LAB_CONCLUSION_POST, PARAGRAPH_RUBRIC_POST, RESEARCH_QUESTION_POST, RUBRIC_LEVELS_POST, REVISION_MEMO_POST, RUBRIC_ZERO_POST, SINGLE_POINT_RUBRIC_POST, ANALYTIC_HOLISTIC_POST, COPY_RUBRIC_TABLE_POST, LITERATURE_REVIEW_MATRIX_POST, ANNOTATED_BIBLIOGRAPHY_POST, RUBRIC_SELF_ASSESSMENT_POST, QUOTATION_INTEGRATION_POST, PARAPHRASING_POST, THESIS_STATEMENT_POST, PARAGRAPH_TRANSITION_POST, ESSAY_CONCLUSION_POST, TOPIC_SENTENCE_POST, SOURCE_EVALUATION_POST, SYNTHESIS_PARAGRAPH_POST, REVERSE_OUTLINE_POST, RUBRIC_POINTS_POST, RUBRIC_FEEDBACK_REVISION_POST, NO_RUBRIC_ESSAY_POST, EXPLAIN_EVIDENCE_POST, COUNTERARGUMENT_POST, DISCUSSION_RESPONSE_POST, COMPARE_DRAFTS_POST, LAB_DISCUSSION_POST, REFLECTIVE_WRITING_POST, QUIZ_GENERATOR_POST, CRITICAL_ANALYSIS_POST, BLOG_POST];
+export const RUBRIC_CALCULATOR_POST = {
+  slug: "rubric-score-calculator",
+  path: "/blog/rubric-score-calculator",
+  title: "Rubric Score Calculator for Points and Weighted Grades",
+  description: "Calculate your rubric grade as a percentage. Enter earned points, switch to weighted criteria and see which row has the most room for improvement. No sign-up.",
+  date: "2027-01-02", modified: "2027-01-02", category: "Free tools", readingMinutes: 3,
+} as const;
+
+export const BLOG_POSTS = [RUBRIC_CALCULATOR_POST, LAB_CONCLUSION_POST, PARAGRAPH_RUBRIC_POST, RESEARCH_QUESTION_POST, RUBRIC_LEVELS_POST, REVISION_MEMO_POST, RUBRIC_ZERO_POST, SINGLE_POINT_RUBRIC_POST, ANALYTIC_HOLISTIC_POST, COPY_RUBRIC_TABLE_POST, LITERATURE_REVIEW_MATRIX_POST, ANNOTATED_BIBLIOGRAPHY_POST, RUBRIC_SELF_ASSESSMENT_POST, QUOTATION_INTEGRATION_POST, PARAPHRASING_POST, THESIS_STATEMENT_POST, PARAGRAPH_TRANSITION_POST, ESSAY_CONCLUSION_POST, TOPIC_SENTENCE_POST, SOURCE_EVALUATION_POST, SYNTHESIS_PARAGRAPH_POST, REVERSE_OUTLINE_POST, RUBRIC_POINTS_POST, RUBRIC_FEEDBACK_REVISION_POST, NO_RUBRIC_ESSAY_POST, EXPLAIN_EVIDENCE_POST, COUNTERARGUMENT_POST, DISCUSSION_RESPONSE_POST, COMPARE_DRAFTS_POST, LAB_DISCUSSION_POST, REFLECTIVE_WRITING_POST, QUIZ_GENERATOR_POST, CRITICAL_ANALYSIS_POST, BLOG_POST];
 export type BlogPost = (typeof BLOG_POSTS)[number];

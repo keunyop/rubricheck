@@ -41,6 +41,8 @@ export function RubricPointsArticle() {
       <p>For a final check of the assignment itself, use the <Link href={BLOG_POST.path}>assignment requirements checklist</Link>. Once you have feedback on a draft, the <Link href={RUBRIC_FEEDBACK_REVISION_POST.path}>revision plan example</Link> shows how to turn one criterion comment into a concrete edit.</p>
     </section>
 
+    <p>Have a score for each row? Use the <Link href="/blog/rubric-score-calculator">rubric score calculator</Link> to compare a points total with a weighted grade before choosing what to revise.</p>
+
     <aside className={styles.cta} aria-labelledby="points-cta">
       <p className={styles.eyebrow}>CHECK THE CRITERIA FIRST</p>
       <h2 id="points-cta">Review your draft with the complete rubric</h2>

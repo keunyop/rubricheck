@@ -6,7 +6,7 @@ import type { SeoLandingPageContent } from "../../src/config/seoPages";
 import { FREE_TRIAL_LIMIT } from "../../src/config/plans";
 import { buildBreadcrumbSchema, buildWebPageSchema } from "../../src/lib/seo";
 import { JsonLd } from "./JsonLd";
-import { BLOG_POST, CRITICAL_ANALYSIS_POST, REFLECTIVE_WRITING_POST, LAB_DISCUSSION_POST } from "../../src/config/blog";
+import { BLOG_POST, CRITICAL_ANALYSIS_POST, REFLECTIVE_WRITING_POST, LAB_DISCUSSION_POST, RUBRIC_CALCULATOR_POST } from "../../src/config/blog";
 
 export async function SeoLandingPage({ page }: { page: SeoLandingPageContent }) {
   const t = await getTranslator();
@@ -47,6 +47,11 @@ export async function SeoLandingPage({ page }: { page: SeoLandingPageContent }) 
         </section>
 
         <section aria-label={t("Review guide")} className="grid gap-4 md:grid-cols-2">
+          {locale === "en" && ["/ai-rubric-grader", "/rubric-checker"].includes(page.path) && (
+            <p className="text-sm leading-6 text-slate-700 md:col-span-2">
+              Already have scores for each criterion? Use the <Link href={RUBRIC_CALCULATOR_POST.path} className="font-medium text-indigo-700 underline underline-offset-4">free rubric score calculator</Link> to convert points or weights into a percentage.
+            </p>
+          )}
           {page.sections.map((section) => (
             <article key={section.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-semibold">{section.title}</h2>

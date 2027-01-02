@@ -51,7 +51,9 @@ try {
   assert.equal(sitemapResponse.status, 200);
   const sitemap = await sitemapResponse.text();
   const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
-  assert.equal(urls.length, 146, "Sitemap includes 16 public pages in seven languages plus 34 English blog routes");
+  assert.equal(urls.length, 147, "Sitemap includes 16 public pages in seven languages plus 35 English blog routes");
+  const calculator = "/blog/rubric-score-calculator";
+  assert.ok(urls.some(url => url.pathname === calculator));
   assert.ok(urls.some(url => url.pathname === "/blog/lab-report-conclusion-example"));
   assert.ok(urls.some(url => url.pathname === "/blog/paragraph-rubric-example"));
   assert.ok(urls.some(url => url.pathname === "/blog/how-to-write-a-research-question"));
@@ -220,6 +222,15 @@ try {
         assert.match(html, /<figure\b/);
         assert.match(html, /<figcaption\b/);
         assert.match(html, /from=blog-synthesis-paragraph/);
+      } else if (barePath === calculator) {
+        const posting = schemas.find(schema => schema["@type"] === "BlogPosting");
+        assert.equal(posting?.datePublished, "2027-01-02");
+        assert.equal(posting?.url, url.href);
+        assert.match(html, /id="score-calculator"/);
+        assert.match(html, /id="score-result"/);
+        assert.match(html, /<figcaption/);
+        assert.match(html, /15 \+ 30 \+ 30 = 75/);
+        assert.ok(tags(html, "a").some(tag => tag.href === "/workspace?from=blog-rubric-score-calculator#rubric-checker"));
       } else if (barePath === "/blog/check-rubric-points-and-weights") {
         const posting = schemas.find((schema) => schema["@type"] === "BlogPosting");
         assert.equal(posting?.datePublished, "2026-11-17", "Rubric points guide has its editorial publication date");
@@ -351,6 +362,10 @@ try {
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/how-to-write-a-research-question"));
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/annotated-bibliography-example"), "Blog index links to the annotated bibliography guide");
   assert.ok(tags(pages.get("/blog"), "a").some(tag => tag.href === "/blog/literature-review-matrix-example"), "Blog index links to the literature review matrix guide");
+  for (const source of ["/blog", "/ai-rubric-grader", "/rubric-checker", "/blog/check-rubric-points-and-weights", "/blog/rubric-self-assessment-example"]) {
+    assert.ok(tags(pages.get(source), "a").some(tag => tag.href === calculator), source + " links to the calculator");
+  }
+  assert.match(meta(pages.get("/ai-rubric-grader"), "description"), /without signing up/);
   const home = pages.get("/");
   assert.match(home, /<title>AI Rubric Checker for Essays and Assignments \| RubriCheck<\/title>/);
   assert.match(home, /<h1[^>]*>Check your draft against your rubric<\/h1>/);

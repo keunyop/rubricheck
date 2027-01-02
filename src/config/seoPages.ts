@@ -183,11 +183,11 @@ export const SEO_LANDING_PAGES: SeoLandingPageContent[] = [
   },
   {
     "slug": "ai-rubric-grader",
-    "title": "AI Rubric Grader: Estimate Your Assignment Score",
-    "description": "Grade your draft against your own rubric with AI. See estimated score ranges and revision priorities, and learn how Standard and Strict modes differ.",
-    "h1": "AI Rubric Grader for Assignment Drafts",
+    "title": "AI Rubric Grader for Essays and Assignments",
+    "description": "Grade your draft with your own rubric. Upload the scoring criteria and your essay or assignment to preview an estimated score range and summary without signing up.",
+    "h1": "Grade your draft with your own rubric",
     "eyebrow": "Understand your estimated score",
-    "intro": "RubriCheck is an AI rubric grader that compares your assignment with the grading criteria you provide. Use the estimated score range to identify weaker areas and plan revisions before your instructor gives the official grade.",
+    "intro": "Paste or upload your essay and the grading criteria from your course. The AI rubric grader compares your draft with those criteria and gives you an estimated score range and a free summary before you sign up.",
     "primaryKeyword": "ai rubric grader",
     "keywords": [
       "ai rubric grader",
@@ -250,7 +250,7 @@ export const SEO_LANDING_PAGES: SeoLandingPageContent[] = [
       },
       {
         "question": "Do I need Pro to use an AI rubric grader?",
-        "answer": `You can start with ${FREE_TRIAL_LIMIT} free trial evaluations in Standard mode. Credits or Pro unlock detailed criterion feedback and Strict mode. Pro also provides rewrite suggestions.`
+        "answer": `You can preview one summary without signing up. A free account includes ${FREE_TRIAL_LIMIT} checks in Standard mode. Credits or Pro unlock detailed criterion feedback and Strict mode. Pro also provides rewrite suggestions.`
       }
     ],
     "ctaLabel": "Estimate my draft's score",

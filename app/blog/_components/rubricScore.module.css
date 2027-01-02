@@ -1,0 +1,29 @@
+.tool { margin-top: 22px; color: #172033; font-size: 15px; font-variant-numeric: tabular-nums; }
+.options { display: flex; background: #edf1f7; border-radius: 10px; padding: 4px; }
+.tool button { cursor: pointer; min-height: 44px; font-weight: 600; font-size: 14px; }
+.options button { flex: 1; color: #475569; padding: 6px; border-radius: 7px; }
+.options button[aria-pressed=true] { background: white; color: #4338ca; box-shadow: 0 1px 3px #17203320; }
+.tool :is(button,input):focus-visible { outline: 3px solid #4338ca; outline-offset: 2px; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 18px 20px; border-radius: 12px; background: #eef2ff; color: #312e81; margin-top: 16px; }
+.summary strong { display: block; font-size: 36px; line-height: 1.15; color: #3730a3; letter-spacing: -1px; }
+.detail { flex: 1 1 220px; line-height: 1.6; font-size: 14px; overflow-wrap: anywhere; }
+.issue { color: #9f1239; font-weight: 600; overflow-wrap: anywhere; }
+.hint { margin: 14px 0; color: #475569; font-size: 14px; line-height: 1.6; }
+.row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) 44px; align-items: end; gap: 10px; padding: 12px 0; border-bottom: 1px solid #dfe5ee; }
+.scores { display: flex; gap: 10px; }
+.row label { flex: 1; min-width: 0; display: block; font-weight: 500; font-size: 13px; color: #475569; }
+.row input { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; background: white; border: 1px solid #8493a8; border-radius: 7px; padding: 8px 10px; font-size: 16px; color: #172033; font-weight: 400; }
+.row input[aria-invalid=true] { border: 2px solid #be123c; }
+.remove { display: grid; place-items: center; color: #475569; }
+.remove:hover:not(:disabled) { color: #be123c; }
+.remove:disabled { opacity: .4; cursor: default; }
+.tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: #4338ca; }
+.tools button:hover { text-decoration: underline; }
+@media (max-width: 660px) {
+  .row { grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+  .scores { grid-column: 1 / -1; grid-row: 2; gap: 6px; }
+  .scores span { font-size: 12px; }
+  .row input { padding-inline: 6px; }
+  .summary { padding: 14px; }
+  .tool { margin-inline: -8px; }
+}

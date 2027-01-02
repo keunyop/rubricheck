@@ -20,6 +20,14 @@ test("all supported languages keep public analytics paths and suppress private r
   assert.equal(publicGrowthPath("/unsupported/pricing"), "unknown");
 });
 
+test("the calculator keeps its own landing path without scores or query parameters", () => {
+  const path = "/blog/rubric-score-calculator";
+  const touch = acquisitionTouch("https://rubricheck.com" + path + "?score=75#score-calculator", "https://www.google.com/");
+  assert.equal(touch.source, "google");
+  assert.equal(touch.landing, path);
+  assert.equal(JSON.stringify(touch).includes("75"), false);
+});
+
 test("quiz landing attribution is public in every locale without exposing queries or private quiz routes", () => {
   for (const locale of LOCALES) {
     const prefix = locale === "en" ? "" : `/${locale}`;

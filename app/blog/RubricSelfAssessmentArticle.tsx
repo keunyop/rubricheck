@@ -67,6 +67,8 @@ export function RubricSelfAssessmentArticle() {
       <p>Keep the commentary in your own voice and based on your actual work. A qualified judgment can be useful when it identifies precisely what remains unresolved.</p>
     </section>
 
+    <p>If your self-assessment includes marks, <Link href="/blog/rubric-score-calculator">calculate your weighted rubric score</Link> to see which criterion leaves the most room for improvement.</p>
+
     <aside className={styles.cta} aria-labelledby="self-assessment-cta">
       <h2 id="self-assessment-cta">Review the draft before judging the feedback</h2>
       <p>If your course permits AI feedback, add a draft and rubric you may share to RubriCheck. Compare suggestions with your criterion, passage, and judgment. Without a rubric, start with general criteria; those do not reproduce your instructor&apos;s marking scheme.</p>
